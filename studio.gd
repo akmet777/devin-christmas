@@ -586,7 +586,7 @@ func fight() -> void:
 		var c := PINK if e.pink else RED
 		if e.kind in ["block", "node", "practice"]:
 			var charging: bool = e.kind == "node" and e.charged and not e.fired
-			var charge := clampf((e.age - 0.55) / 0.35, 0.0, 1.0) if charging else 0.0
+			var charge := inverse_lerp(game.QUEUE_ORB_CHARGE_AGE, game.QUEUE_ORB_FIRE_AGE, e.age) if charging else 0.0
 			if charging:
 				draw_circle(e.p, e.radius + 7.0 + charge * 5.0, Color(GOLD, 0.30 + charge * 0.35), true, -1.0, true)
 			var half := Vector2(e.radius, e.radius)

@@ -2208,6 +2208,74 @@
         "width": 140,
         "height": 140
       }
+    },
+    "shoot_down": {
+      "frame_size": [
+        346,
+        304
+      ],
+      "frame_count": 2,
+      "fps": 24,
+      "pivot": [
+        173,
+        276
+      ],
+      "loop": false,
+      "source": "src/shoot_straight_down.kra",
+      "frames": [
+        {
+          "file": "cursor/shoot_down_0001.png",
+          "pose": "Shoot down",
+          "hold": 1,
+          "muzzle": [
+            247,
+            241
+          ]
+        },
+        {
+          "file": "cursor/shoot_down_0002.png",
+          "pose": "Shoot down recoil",
+          "hold": 2,
+          "muzzle": [
+            247,
+            235
+          ]
+        }
+      ]
+    },
+    "air_shoot_straight_down": {
+      "frame_size": [
+        346,
+        304
+      ],
+      "frame_count": 2,
+      "fps": 24,
+      "pivot": [
+        173,
+        276
+      ],
+      "loop": false,
+      "source": "src/shoot_straight_down.kra",
+      "frames": [
+        {
+          "file": "cursor/air_shoot_straight_down_0001.png",
+          "pose": "Air shoot straight down",
+          "hold": 1,
+          "muzzle": [
+            233,
+            264
+          ]
+        },
+        {
+          "file": "cursor/air_shoot_straight_down_0002.png",
+          "pose": "Air shoot straight down recoil",
+          "hold": 2,
+          "muzzle": [
+            233,
+            258
+          ]
+        }
+      ]
     }
   }
 }

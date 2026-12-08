@@ -69,6 +69,7 @@ func _run() -> void:
 	_check_boss_select(game)
 	_check_pad_mapping()
 	_check_running_shots(game)
+	_check_straight_down(game)
 	_check_player_mechanics(game)
 	_check_tuck_and_apex(game)
 	_check_retest(game)
@@ -107,6 +108,18 @@ func _run() -> void:
 	game.intro = 0.0
 	_advance_attack(game, 4.2)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [0, 1, 2, 3], "Queue enters in FIFO order")
+	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.orb_caster).map(func(e: Dictionary) -> int: return e.stage) == [1],
+		"Queue opens with a plain walker and a single later orb caster")
+	game.enemies.clear()
+	game.position_in_arena.x = 400.0
+	game.spawn_enemy(Vector2(550, 432), Vector2.ZERO, "node", false, 15, 0, true)
+	game.spawn_enemy(Vector2(670, 432), Vector2.ZERO, "node", false, 15, 1, true)
+	game._update_enemies(game.QUEUE_ORB_CHARGE_AGE)
+	_expect(not game.enemies[0].charged and game.enemies[1].charged and game.enemies.size() == 2,
+		"a caster close to Sipu stays a walker; a distant caster warns before firing")
+	game._update_enemies(game.QUEUE_ORB_FIRE_AGE - game.QUEUE_ORB_CHARGE_AGE + 0.01)
+	_expect(game.enemies.size() == 3 and game.enemies[2].kind == "orb" and game.enemies[2].pink,
+		"the warned caster fires once and keeps its parryable orb")
 
 	game.damage_boss(game.boss_hp, game.BOSS, game.GOLD, true)
 	_expect(game.phase == 2, "second clear advances to Binary Tree")
@@ -293,6 +306,41 @@ func _check_running_shots(game: Node) -> void:
 		_expect(game.studio.hero_frame() == frame and game.shots[0].p.is_equal_approx(fingertip),
 			"running shot starts at the displayed frame's fingertip")
 	game.clock = 0.0
+
+
+func _check_straight_down(game: Node) -> void:
+	var reel: RefCounted = game.studio.reel
+	for grounded in [true, false]:
+		var clip := "shoot_down" if grounded else "air_shoot_straight_down"
+		var muzzles := [Vector2(247, 241), Vector2(247, 235)] if grounded else [Vector2(233, 264), Vector2(233, 258)]
+		var shot: Dictionary = reel.frame(clip, 0.0)
+		var recoil: Dictionary = reel.frame(clip, 1.0 / 24.0)
+		_expect(shot.get("muzzle") == muzzles[0] and recoil.get("muzzle") == muzzles[1]
+			and shot.get("pivot") == Vector2(173, 276) and recoil.get("pivot") == Vector2(173, 276)
+			and shot.texture.get_size() == Vector2(346, 304) and recoil.texture.get_size() == Vector2(346, 304),
+			"%s loads the two 24 fps poses and their fingertip markers" % clip)
+		for special in [false, true]:
+			game.start_fight()
+			game.intro = 0.0
+			game.cards = 1.0
+			game.grounded = grounded
+			game.position_in_arena.y = game.GROUND if grounded else 260.0
+			if grounded:
+				Input.action_press("lock")
+			Input.action_press("down")
+			if special:
+				game.pending_special = true
+			else:
+				Input.action_press("shoot")
+			game._update_player(1.0 / 60.0)
+			var drawn: Dictionary = game.studio.hero_frame() if grounded else game.studio.air_shot_frame(game.muzzle_aim, 0.0)
+			var expected: Vector2 = game.position_in_arena + (shot.muzzle - shot.pivot) * reel.sprite_scale
+			_expect(drawn == shot and game.shots.size() == 1 and game.shots[0].p.is_equal_approx(expected)
+				and game.shots[0].v.normalized().is_equal_approx(Vector2.DOWN),
+				"%s uses its vertical-down pose and muzzle for %s" % [clip, "EX" if special else "Pen"])
+			Input.action_release("down")
+			Input.action_release("lock")
+			Input.action_release("shoot")
 
 
 func _check_pad_mapping() -> void:
