@@ -2,31 +2,31 @@
   "character": "Cursor",
   "facing": "right",
   "frame_size": [
-    256,
-    224
+    346,
+    304
   ],
   "fps": 24,
   "pivot": [
-    128,
-    204
+    173,
+    276
   ],
   "suggested_hitbox": {
-    "x": -25,
-    "y": -133,
-    "width": 50,
-    "height": 133
+    "x": -34,
+    "y": -180,
+    "width": 68,
+    "height": 180
   },
   "animations": {
     "idle": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 16,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": true,
       "source": "src/idle_loop.kra",
@@ -115,14 +115,14 @@
     },
     "run": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 16,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": true,
       "source": "src/run_loop.kra",
@@ -211,14 +211,14 @@
     },
     "jump": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 9,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_actions.kra",
@@ -272,14 +272,14 @@
     },
     "dash": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 4,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_actions.kra",
@@ -308,14 +308,14 @@
     },
     "shoot_straight": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 2,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/ground_shots.kra",
@@ -325,8 +325,8 @@
           "pose": "Shoot straight 1",
           "hold": 1,
           "muzzle": [
-            210,
-            94
+            284,
+            128
           ]
         },
         {
@@ -334,22 +334,22 @@
           "pose": "Shoot straight 2",
           "hold": 2,
           "muzzle": [
-            191,
-            95
+            258,
+            129
           ]
         }
       ]
     },
     "shoot_diagonal_up": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 1,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/ground_shots.kra",
@@ -359,22 +359,22 @@
           "pose": "Shoot diagonal up 1",
           "hold": 2,
           "muzzle": [
-            210,
-            46
+            284,
+            63
           ]
         }
       ]
     },
     "shoot_up": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 1,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/ground_shots.kra",
@@ -384,22 +384,22 @@
           "pose": "Shoot up 1",
           "hold": 2,
           "muzzle": [
-            174,
-            35
+            235,
+            48
           ]
         }
       ]
     },
     "run_shoot_straight": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 16,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": true,
       "source": "src/run_shoot_straight_loop.kra",
@@ -409,8 +409,8 @@
           "pose": "run_shoot_straight 01",
           "hold": 1,
           "muzzle": [
-            205,
-            105
+            277,
+            142
           ]
         },
         {
@@ -418,8 +418,8 @@
           "pose": "run_shoot_straight 02",
           "hold": 1,
           "muzzle": [
-            206,
-            107
+            278,
+            145
           ]
         },
         {
@@ -427,8 +427,8 @@
           "pose": "run_shoot_straight 03",
           "hold": 1,
           "muzzle": [
-            206,
-            108
+            278,
+            146
           ]
         },
         {
@@ -436,8 +436,8 @@
           "pose": "run_shoot_straight 04",
           "hold": 1,
           "muzzle": [
-            207,
-            107
+            280,
+            145
           ]
         },
         {
@@ -445,8 +445,8 @@
           "pose": "run_shoot_straight 05",
           "hold": 1,
           "muzzle": [
-            207,
-            105
+            280,
+            142
           ]
         },
         {
@@ -454,8 +454,8 @@
           "pose": "run_shoot_straight 06",
           "hold": 1,
           "muzzle": [
-            207,
-            102
+            280,
+            138
           ]
         },
         {
@@ -463,8 +463,8 @@
           "pose": "run_shoot_straight 07",
           "hold": 1,
           "muzzle": [
-            206,
-            100
+            278,
+            136
           ]
         },
         {
@@ -472,8 +472,8 @@
           "pose": "run_shoot_straight 08",
           "hold": 1,
           "muzzle": [
-            206,
-            102
+            278,
+            138
           ]
         },
         {
@@ -481,8 +481,8 @@
           "pose": "run_shoot_straight 09",
           "hold": 1,
           "muzzle": [
-            205,
-            105
+            277,
+            142
           ]
         },
         {
@@ -490,8 +490,8 @@
           "pose": "run_shoot_straight 10",
           "hold": 1,
           "muzzle": [
-            204,
-            107
+            276,
+            145
           ]
         },
         {
@@ -499,8 +499,8 @@
           "pose": "run_shoot_straight 11",
           "hold": 1,
           "muzzle": [
-            204,
-            108
+            276,
+            146
           ]
         },
         {
@@ -508,8 +508,8 @@
           "pose": "run_shoot_straight 12",
           "hold": 1,
           "muzzle": [
-            203,
-            107
+            274,
+            145
           ]
         },
         {
@@ -517,8 +517,8 @@
           "pose": "run_shoot_straight 13",
           "hold": 1,
           "muzzle": [
-            203,
-            105
+            274,
+            142
           ]
         },
         {
@@ -526,8 +526,8 @@
           "pose": "run_shoot_straight 14",
           "hold": 1,
           "muzzle": [
-            203,
-            102
+            274,
+            138
           ]
         },
         {
@@ -535,8 +535,8 @@
           "pose": "run_shoot_straight 15",
           "hold": 1,
           "muzzle": [
-            204,
-            100
+            276,
+            136
           ]
         },
         {
@@ -544,22 +544,22 @@
           "pose": "run_shoot_straight 16",
           "hold": 1,
           "muzzle": [
-            204,
-            102
+            276,
+            138
           ]
         }
       ]
     },
     "run_shoot_diagonal_up": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 16,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": true,
       "source": "src/run_shoot_diagonal_up_loop.kra",
@@ -569,8 +569,8 @@
           "pose": "run_shoot_diagonal_up 01",
           "hold": 1,
           "muzzle": [
-            204,
-            67
+            276,
+            91
           ]
         },
         {
@@ -578,8 +578,8 @@
           "pose": "run_shoot_diagonal_up 02",
           "hold": 1,
           "muzzle": [
-            205,
-            69
+            277,
+            94
           ]
         },
         {
@@ -587,8 +587,8 @@
           "pose": "run_shoot_diagonal_up 03",
           "hold": 1,
           "muzzle": [
-            205,
-            70
+            277,
+            95
           ]
         },
         {
@@ -596,8 +596,8 @@
           "pose": "run_shoot_diagonal_up 04",
           "hold": 1,
           "muzzle": [
-            206,
-            69
+            278,
+            94
           ]
         },
         {
@@ -605,8 +605,8 @@
           "pose": "run_shoot_diagonal_up 05",
           "hold": 1,
           "muzzle": [
-            206,
-            67
+            278,
+            91
           ]
         },
         {
@@ -614,8 +614,8 @@
           "pose": "run_shoot_diagonal_up 06",
           "hold": 1,
           "muzzle": [
-            206,
-            64
+            278,
+            87
           ]
         },
         {
@@ -623,8 +623,8 @@
           "pose": "run_shoot_diagonal_up 07",
           "hold": 1,
           "muzzle": [
-            205,
-            62
+            277,
+            84
           ]
         },
         {
@@ -632,8 +632,8 @@
           "pose": "run_shoot_diagonal_up 08",
           "hold": 1,
           "muzzle": [
-            205,
-            64
+            277,
+            87
           ]
         },
         {
@@ -641,8 +641,8 @@
           "pose": "run_shoot_diagonal_up 09",
           "hold": 1,
           "muzzle": [
-            204,
-            67
+            276,
+            91
           ]
         },
         {
@@ -650,8 +650,8 @@
           "pose": "run_shoot_diagonal_up 10",
           "hold": 1,
           "muzzle": [
-            203,
-            69
+            274,
+            94
           ]
         },
         {
@@ -659,8 +659,8 @@
           "pose": "run_shoot_diagonal_up 11",
           "hold": 1,
           "muzzle": [
-            203,
-            70
+            274,
+            95
           ]
         },
         {
@@ -668,8 +668,8 @@
           "pose": "run_shoot_diagonal_up 12",
           "hold": 1,
           "muzzle": [
-            202,
-            69
+            273,
+            94
           ]
         },
         {
@@ -677,8 +677,8 @@
           "pose": "run_shoot_diagonal_up 13",
           "hold": 1,
           "muzzle": [
-            202,
-            67
+            273,
+            91
           ]
         },
         {
@@ -686,8 +686,8 @@
           "pose": "run_shoot_diagonal_up 14",
           "hold": 1,
           "muzzle": [
-            202,
-            64
+            273,
+            87
           ]
         },
         {
@@ -695,8 +695,8 @@
           "pose": "run_shoot_diagonal_up 15",
           "hold": 1,
           "muzzle": [
-            203,
-            62
+            274,
+            84
           ]
         },
         {
@@ -704,22 +704,22 @@
           "pose": "run_shoot_diagonal_up 16",
           "hold": 1,
           "muzzle": [
-            203,
-            64
+            274,
+            87
           ]
         }
       ]
     },
     "hurt": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 5,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_actions.kra",
@@ -753,14 +753,14 @@
     },
     "parry": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 6,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_actions.kra",
@@ -799,14 +799,14 @@
     },
     "death": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 1,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hurt_parry_death.kra",
@@ -820,14 +820,14 @@
     },
     "defeat": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 1,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_actions.kra",
@@ -841,14 +841,14 @@
     },
     "victory": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 16,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": true,
       "source": "src/hero_actions.kra",
@@ -937,14 +937,14 @@
     },
     "intro": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 5,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_actions.kra",
@@ -978,14 +978,14 @@
     },
     "duck_enter": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 6,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_prone_ultimate.kra",
@@ -1024,14 +1024,14 @@
     },
     "duck_idle": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 12,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": true,
       "source": "src/hero_prone_ultimate.kra",
@@ -1100,14 +1100,14 @@
     },
     "duck_shoot": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 12,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": true,
       "source": "src/hero_prone_ultimate.kra",
@@ -1117,8 +1117,8 @@
           "pose": "Duck fire 01",
           "hold": 1,
           "muzzle": [
-            210,
-            178
+            284,
+            241
           ]
         },
         {
@@ -1126,8 +1126,8 @@
           "pose": "Duck fire 02",
           "hold": 1,
           "muzzle": [
-            207,
-            178
+            280,
+            241
           ]
         },
         {
@@ -1135,8 +1135,8 @@
           "pose": "Duck fire 03",
           "hold": 1,
           "muzzle": [
-            208,
-            178
+            281,
+            241
           ]
         },
         {
@@ -1144,8 +1144,8 @@
           "pose": "Duck fire 04",
           "hold": 1,
           "muzzle": [
-            209,
-            178
+            282,
+            241
           ]
         },
         {
@@ -1153,8 +1153,8 @@
           "pose": "Duck fire 05",
           "hold": 1,
           "muzzle": [
-            209,
-            178
+            282,
+            241
           ]
         },
         {
@@ -1162,8 +1162,8 @@
           "pose": "Duck fire 06",
           "hold": 1,
           "muzzle": [
-            209,
-            178
+            282,
+            241
           ]
         },
         {
@@ -1171,8 +1171,8 @@
           "pose": "Duck fire 07",
           "hold": 1,
           "muzzle": [
-            209,
-            178
+            282,
+            241
           ]
         },
         {
@@ -1180,8 +1180,8 @@
           "pose": "Duck fire 08",
           "hold": 1,
           "muzzle": [
-            206,
-            178
+            278,
+            241
           ]
         },
         {
@@ -1189,8 +1189,8 @@
           "pose": "Duck fire 09",
           "hold": 1,
           "muzzle": [
-            207,
-            179
+            280,
+            242
           ]
         },
         {
@@ -1198,8 +1198,8 @@
           "pose": "Duck fire 10",
           "hold": 1,
           "muzzle": [
-            209,
-            179
+            282,
+            242
           ]
         },
         {
@@ -1207,8 +1207,8 @@
           "pose": "Duck fire 11",
           "hold": 1,
           "muzzle": [
-            210,
-            179
+            284,
+            242
           ]
         },
         {
@@ -1216,22 +1216,22 @@
           "pose": "Duck fire 12",
           "hold": 1,
           "muzzle": [
-            210,
-            178
+            284,
+            241
           ]
         }
       ]
     },
     "duck_exit": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 5,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_prone_ultimate.kra",
@@ -1265,14 +1265,14 @@
     },
     "ultimate": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 16,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_prone_ultimate.kra",
@@ -1282,12 +1282,12 @@
           "pose": "Ultimate gather 1",
           "hold": 1,
           "icon_anchor": [
-            130,
-            10
+            176,
+            14
           ],
           "beam_origin": [
-            169,
-            13
+            228,
+            18
           ]
         },
         {
@@ -1295,12 +1295,12 @@
           "pose": "Ultimate gather 2",
           "hold": 1,
           "icon_anchor": [
-            130,
-            7
+            176,
+            10
           ],
           "beam_origin": [
-            169,
-            10
+            228,
+            14
           ]
         },
         {
@@ -1308,12 +1308,12 @@
           "pose": "Ultimate leap 1",
           "hold": 1,
           "icon_anchor": [
-            130,
-            -20
+            176,
+            -26
           ],
           "beam_origin": [
-            169,
-            -17
+            228,
+            -22
           ]
         },
         {
@@ -1321,12 +1321,12 @@
           "pose": "Ultimate leap 2",
           "hold": 1,
           "icon_anchor": [
-            130,
-            -20
+            176,
+            -26
           ],
           "beam_origin": [
-            169,
-            -17
+            228,
+            -22
           ]
         },
         {
@@ -1334,12 +1334,12 @@
           "pose": "Ultimate arms up 1",
           "hold": 1,
           "icon_anchor": [
-            130,
-            -20
+            176,
+            -26
           ],
           "beam_origin": [
-            169,
-            -17
+            228,
+            -22
           ]
         },
         {
@@ -1347,12 +1347,12 @@
           "pose": "Ultimate arms up 2",
           "hold": 1,
           "icon_anchor": [
-            130,
-            -20
+            176,
+            -26
           ],
           "beam_origin": [
-            169,
-            -17
+            228,
+            -22
           ]
         },
         {
@@ -1360,12 +1360,12 @@
           "pose": "Ultimate summon 1",
           "hold": 1,
           "icon_anchor": [
-            130,
-            15
+            176,
+            21
           ],
           "beam_origin": [
-            169,
-            18
+            228,
+            25
           ]
         },
         {
@@ -1373,12 +1373,12 @@
           "pose": "Ultimate summon 2",
           "hold": 1,
           "icon_anchor": [
-            130,
-            11
+            176,
+            15
           ],
           "beam_origin": [
-            169,
-            14
+            228,
+            20
           ]
         },
         {
@@ -1386,12 +1386,12 @@
           "pose": "Ultimate brace 1",
           "hold": 1,
           "icon_anchor": [
-            130,
-            17
+            176,
+            24
           ],
           "beam_origin": [
-            169,
-            20
+            228,
+            28
           ]
         },
         {
@@ -1399,12 +1399,12 @@
           "pose": "Ultimate brace 2",
           "hold": 1,
           "icon_anchor": [
-            130,
-            14
+            176,
+            20
           ],
           "beam_origin": [
-            169,
-            17
+            228,
+            24
           ]
         },
         {
@@ -1412,12 +1412,12 @@
           "pose": "Ultimate fire 1",
           "hold": 1,
           "icon_anchor": [
-            130,
-            21
+            176,
+            29
           ],
           "beam_origin": [
-            169,
-            24
+            228,
+            33
           ]
         },
         {
@@ -1425,12 +1425,12 @@
           "pose": "Ultimate fire 2",
           "hold": 1,
           "icon_anchor": [
-            130,
-            17
+            176,
+            24
           ],
           "beam_origin": [
-            169,
-            20
+            228,
+            28
           ]
         },
         {
@@ -1438,12 +1438,12 @@
           "pose": "Ultimate hold 1",
           "hold": 1,
           "icon_anchor": [
-            130,
-            21
+            176,
+            29
           ],
           "beam_origin": [
-            169,
-            24
+            228,
+            33
           ]
         },
         {
@@ -1451,12 +1451,12 @@
           "pose": "Ultimate hold 2",
           "hold": 1,
           "icon_anchor": [
-            130,
-            18
+            176,
+            25
           ],
           "beam_origin": [
-            169,
-            21
+            228,
+            29
           ]
         },
         {
@@ -1464,12 +1464,12 @@
           "pose": "Ultimate landing 1",
           "hold": 1,
           "icon_anchor": [
-            130,
-            17
+            176,
+            24
           ],
           "beam_origin": [
-            169,
-            20
+            228,
+            28
           ]
         },
         {
@@ -1477,154 +1477,26 @@
           "pose": "Ultimate landing 2",
           "hold": 1,
           "icon_anchor": [
-            130,
-            14
+            176,
+            20
           ],
           "beam_origin": [
-            169,
-            17
+            228,
+            24
           ]
-        }
-      ]
-    },
-    "jump_roll": {
-      "frame_size": [
-        256,
-        224
-      ],
-      "frame_count": 12,
-      "fps": 24,
-      "pivot": [
-        128,
-        112
-      ],
-      "loop": true,
-      "source": "src/jump_roll.kra",
-      "frames": [
-        {
-          "file": "cursor/jump_roll_0001.png",
-          "pose": "Jump roll 01",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0002.png",
-          "pose": "Jump roll 02",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0003.png",
-          "pose": "Jump roll 03",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0004.png",
-          "pose": "Jump roll 04",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0005.png",
-          "pose": "Jump roll 05",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0006.png",
-          "pose": "Jump roll 06",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0007.png",
-          "pose": "Jump roll 07",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0008.png",
-          "pose": "Jump roll 08",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0009.png",
-          "pose": "Jump roll 09",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0010.png",
-          "pose": "Jump roll 10",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0011.png",
-          "pose": "Jump roll 11",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0012.png",
-          "pose": "Jump roll 12",
-          "hold": 1
-        }
-      ],
-      "suggested_hitbox": {
-        "x": -52,
-        "y": -52,
-        "width": 104,
-        "height": 104
-      }
-    },
-    "jump_roll_land": {
-      "frame_size": [
-        256,
-        224
-      ],
-      "frame_count": 6,
-      "fps": 24,
-      "pivot": [
-        128,
-        204
-      ],
-      "loop": false,
-      "source": "src/jump_roll.kra",
-      "frames": [
-        {
-          "file": "cursor/jump_roll_land_0001.png",
-          "pose": "Roll uncurl",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_land_0002.png",
-          "pose": "Roll reach",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_land_0003.png",
-          "pose": "Roll landing squash",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_land_0004.png",
-          "pose": "Roll rebound",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_land_0005.png",
-          "pose": "Roll recover",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_land_0006.png",
-          "pose": "Roll settle",
-          "hold": 1
         }
       ]
     },
     "crouch_shoot": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 2,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_stances.kra",
@@ -1634,8 +1506,8 @@
           "pose": "Crouch shoot",
           "hold": 1,
           "muzzle": [
-            212,
-            134
+            286,
+            182
           ]
         },
         {
@@ -1643,22 +1515,22 @@
           "pose": "Crouch shoot recoil",
           "hold": 2,
           "muzzle": [
-            216,
-            135
+            292,
+            183
           ]
         }
       ]
     },
     "air_shoot": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 2,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_stances.kra",
@@ -1668,8 +1540,8 @@
           "pose": "Air shoot",
           "hold": 1,
           "muzzle": [
-            207,
-            94
+            280,
+            128
           ]
         },
         {
@@ -1677,22 +1549,22 @@
           "pose": "Air shoot recoil",
           "hold": 2,
           "muzzle": [
-            211,
-            97
+            285,
+            132
           ]
         }
       ]
     },
     "air_shoot_down": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 2,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_stances.kra",
@@ -1702,8 +1574,8 @@
           "pose": "Air shoot down",
           "hold": 1,
           "muzzle": [
-            188,
-            189
+            254,
+            256
           ]
         },
         {
@@ -1711,22 +1583,22 @@
           "pose": "Air shoot down recoil",
           "hold": 2,
           "muzzle": [
-            189,
-            190
+            255,
+            257
           ]
         }
       ]
     },
     "shoot_diagonal_down": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 2,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_stances.kra",
@@ -1736,8 +1608,8 @@
           "pose": "Shoot diagonal down",
           "hold": 1,
           "muzzle": [
-            201,
-            152
+            272,
+            206
           ]
         },
         {
@@ -1745,22 +1617,22 @@
           "pose": "Shoot diagonal down recoil",
           "hold": 2,
           "muzzle": [
-            204,
-            153
+            276,
+            207
           ]
         }
       ]
     },
     "crouch": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 8,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": true,
       "source": "src/hero_stances.kra",
@@ -1809,14 +1681,14 @@
     },
     "aim_lock": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 8,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": true,
       "source": "src/hero_stances.kra",
@@ -1826,8 +1698,8 @@
           "pose": "Aim lock 01",
           "hold": 1,
           "muzzle": [
-            204,
-            102
+            276,
+            138
           ]
         },
         {
@@ -1835,8 +1707,8 @@
           "pose": "Aim lock 02",
           "hold": 1,
           "muzzle": [
-            204,
-            100
+            276,
+            136
           ]
         },
         {
@@ -1844,8 +1716,8 @@
           "pose": "Aim lock 03",
           "hold": 1,
           "muzzle": [
-            204,
-            100
+            276,
+            136
           ]
         },
         {
@@ -1853,8 +1725,8 @@
           "pose": "Aim lock 04",
           "hold": 1,
           "muzzle": [
-            203,
-            100
+            274,
+            136
           ]
         },
         {
@@ -1862,8 +1734,8 @@
           "pose": "Aim lock 05",
           "hold": 1,
           "muzzle": [
-            203,
-            102
+            274,
+            138
           ]
         },
         {
@@ -1871,8 +1743,8 @@
           "pose": "Aim lock 06",
           "hold": 1,
           "muzzle": [
-            203,
-            103
+            274,
+            140
           ]
         },
         {
@@ -1880,8 +1752,8 @@
           "pose": "Aim lock 07",
           "hold": 1,
           "muzzle": [
-            203,
-            103
+            274,
+            140
           ]
         },
         {
@@ -1889,22 +1761,22 @@
           "pose": "Aim lock 08",
           "hold": 1,
           "muzzle": [
-            204,
-            103
+            276,
+            140
           ]
         }
       ]
     },
     "ex_windup": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 4,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_stances.kra",
@@ -1933,14 +1805,14 @@
     },
     "ex_release": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 4,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_stances.kra",
@@ -1950,8 +1822,8 @@
           "pose": "EX fire",
           "hold": 1,
           "muzzle": [
-            204,
-            76
+            276,
+            103
           ]
         },
         {
@@ -1959,8 +1831,8 @@
           "pose": "EX extension",
           "hold": 1,
           "muzzle": [
-            204,
-            76
+            276,
+            103
           ]
         },
         {
@@ -1968,8 +1840,8 @@
           "pose": "EX follow-through",
           "hold": 1,
           "muzzle": [
-            204,
-            77
+            276,
+            105
           ]
         },
         {
@@ -1977,22 +1849,22 @@
           "pose": "EX recoil",
           "hold": 1,
           "muzzle": [
-            206,
-            77
+            278,
+            105
           ]
         }
       ]
     },
     "ex": {
       "frame_size": [
-        256,
-        224
+        346,
+        304
       ],
       "frame_count": 8,
       "fps": 24,
       "pivot": [
-        128,
-        204
+        173,
+        276
       ],
       "loop": false,
       "source": "src/hero_stances.kra",
@@ -2022,8 +1894,8 @@
           "pose": "EX fire",
           "hold": 1,
           "muzzle": [
-            204,
-            76
+            276,
+            103
           ]
         },
         {
@@ -2031,8 +1903,8 @@
           "pose": "EX extension",
           "hold": 1,
           "muzzle": [
-            204,
-            76
+            276,
+            103
           ]
         },
         {
@@ -2040,8 +1912,8 @@
           "pose": "EX follow-through",
           "hold": 1,
           "muzzle": [
-            204,
-            77
+            276,
+            105
           ]
         },
         {
@@ -2049,11 +1921,293 @@
           "pose": "EX recoil",
           "hold": 1,
           "muzzle": [
-            206,
-            77
+            278,
+            105
           ]
         }
       ]
+    },
+    "jump_ball": {
+      "frame_size": [
+        346,
+        304
+      ],
+      "frame_count": 12,
+      "fps": 24,
+      "pivot": [
+        173,
+        152
+      ],
+      "loop": true,
+      "source": "src/jump_ball.kra",
+      "frames": [
+        {
+          "file": "cursor/jump_ball_0001.png",
+          "pose": "Jump ball 01",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0002.png",
+          "pose": "Jump ball 02",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0003.png",
+          "pose": "Jump ball 03",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0004.png",
+          "pose": "Jump ball 04",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0005.png",
+          "pose": "Jump ball 05",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0006.png",
+          "pose": "Jump ball 06",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0007.png",
+          "pose": "Jump ball 07",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0008.png",
+          "pose": "Jump ball 08",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0009.png",
+          "pose": "Jump ball 09",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0010.png",
+          "pose": "Jump ball 10",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0011.png",
+          "pose": "Jump ball 11",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0012.png",
+          "pose": "Jump ball 12",
+          "hold": 1
+        }
+      ],
+      "suggested_hitbox": {
+        "x": -70,
+        "y": -70,
+        "width": 140,
+        "height": 140
+      }
+    },
+    "jump_ball_enter": {
+      "frame_size": [
+        346,
+        304
+      ],
+      "frame_count": 3,
+      "fps": 24,
+      "pivot": [
+        173,
+        152
+      ],
+      "loop": false,
+      "source": "src/jump_ball.kra",
+      "frames": [
+        {
+          "file": "cursor/jump_ball_enter_0001.png",
+          "pose": "Ball enter stretch",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_enter_0002.png",
+          "pose": "Ball enter tuck",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_enter_0003.png",
+          "pose": "Ball enter curl",
+          "hold": 1
+        }
+      ]
+    },
+    "jump_ball_land": {
+      "frame_size": [
+        346,
+        304
+      ],
+      "frame_count": 3,
+      "fps": 24,
+      "pivot": [
+        173,
+        152
+      ],
+      "loop": false,
+      "source": "src/jump_ball.kra",
+      "frames": [
+        {
+          "file": "cursor/jump_ball_land_0001.png",
+          "pose": "Ball land uncurl",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_land_0002.png",
+          "pose": "Ball land squash",
+          "hold": 1,
+          "ground_contact": [
+            173,
+            276
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_land_0003.png",
+          "pose": "Ball land settle",
+          "hold": 1,
+          "ground_contact": [
+            173,
+            276
+          ]
+        }
+      ]
+    },
+    "jump_ball_shoot": {
+      "frame_size": [
+        346,
+        304
+      ],
+      "frame_count": 12,
+      "fps": 24,
+      "pivot": [
+        173,
+        152
+      ],
+      "loop": true,
+      "source": "src/jump_ball.kra",
+      "frames": [
+        {
+          "file": "cursor/jump_ball_shoot_0001.png",
+          "pose": "Jump ball shoot 01",
+          "hold": 1,
+          "muzzle": [
+            303,
+            151
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0002.png",
+          "pose": "Jump ball shoot 02",
+          "hold": 1,
+          "muzzle": [
+            303,
+            151
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0003.png",
+          "pose": "Jump ball shoot 03",
+          "hold": 1,
+          "muzzle": [
+            303,
+            151
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0004.png",
+          "pose": "Jump ball shoot 04",
+          "hold": 1,
+          "muzzle": [
+            303,
+            151
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0005.png",
+          "pose": "Jump ball shoot 05",
+          "hold": 1,
+          "muzzle": [
+            303,
+            151
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0006.png",
+          "pose": "Jump ball shoot 06",
+          "hold": 1,
+          "muzzle": [
+            303,
+            151
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0007.png",
+          "pose": "Jump ball shoot 07",
+          "hold": 1,
+          "muzzle": [
+            303,
+            151
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0008.png",
+          "pose": "Jump ball shoot 08",
+          "hold": 1,
+          "muzzle": [
+            303,
+            151
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0009.png",
+          "pose": "Jump ball shoot 09",
+          "hold": 1,
+          "muzzle": [
+            303,
+            151
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0010.png",
+          "pose": "Jump ball shoot 10",
+          "hold": 1,
+          "muzzle": [
+            303,
+            151
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0011.png",
+          "pose": "Jump ball shoot 11",
+          "hold": 1,
+          "muzzle": [
+            303,
+            151
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0012.png",
+          "pose": "Jump ball shoot 12",
+          "hold": 1,
+          "muzzle": [
+            303,
+            151
+          ]
+        }
+      ],
+      "suggested_hitbox": {
+        "x": -70,
+        "y": -70,
+        "width": 140,
+        "height": 140
+      }
     }
   }
 }

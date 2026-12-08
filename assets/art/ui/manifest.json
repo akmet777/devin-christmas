@@ -591,6 +591,390 @@
         112
       ],
       "source": "src/buttons.kra"
+    },
+    "buttons/return_to_title_normal": {
+      "file": "buttons/return_to_title_normal.png",
+      "frame_size": [
+        528,
+        224
+      ],
+      "pivot": [
+        264,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/return_to_title_hover": {
+      "file": "buttons/return_to_title_hover.png",
+      "frame_size": [
+        528,
+        224
+      ],
+      "pivot": [
+        264,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/return_to_title_pressed": {
+      "file": "buttons/return_to_title_pressed.png",
+      "frame_size": [
+        528,
+        224
+      ],
+      "pivot": [
+        264,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/keep_playing_normal": {
+      "file": "buttons/keep_playing_normal.png",
+      "frame_size": [
+        500,
+        224
+      ],
+      "pivot": [
+        250,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/keep_playing_hover": {
+      "file": "buttons/keep_playing_hover.png",
+      "frame_size": [
+        500,
+        224
+      ],
+      "pivot": [
+        250,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/keep_playing_pressed": {
+      "file": "buttons/keep_playing_pressed.png",
+      "frame_size": [
+        500,
+        224
+      ],
+      "pivot": [
+        250,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/prologue_normal": {
+      "file": "buttons/prologue_normal.png",
+      "frame_size": [
+        452,
+        224
+      ],
+      "pivot": [
+        226,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/prologue_hover": {
+      "file": "buttons/prologue_hover.png",
+      "frame_size": [
+        452,
+        224
+      ],
+      "pivot": [
+        226,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/prologue_pressed": {
+      "file": "buttons/prologue_pressed.png",
+      "frame_size": [
+        452,
+        224
+      ],
+      "pivot": [
+        226,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/leave_exam_normal": {
+      "file": "buttons/leave_exam_normal.png",
+      "frame_size": [
+        484,
+        224
+      ],
+      "pivot": [
+        242,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/leave_exam_hover": {
+      "file": "buttons/leave_exam_hover.png",
+      "frame_size": [
+        484,
+        224
+      ],
+      "pivot": [
+        242,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/leave_exam_pressed": {
+      "file": "buttons/leave_exam_pressed.png",
+      "frame_size": [
+        484,
+        224
+      ],
+      "pivot": [
+        242,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "loadout_panel": {
+      "file": "loadout_panel.png",
+      "frame_size": [
+        996,
+        826
+      ],
+      "pivot": [
+        498,
+        413
+      ],
+      "source": "src/loadout_panel.svg"
+    },
+    "loadout_weapon_slot": {
+      "file": "loadout_weapon_slot.png",
+      "frame_size": [
+        842,
+        58
+      ],
+      "pivot": [
+        421,
+        29
+      ],
+      "source": "src/loadout_weapon_slot.svg"
+    },
+    "loadout_weapon_slot_hover": {
+      "file": "loadout_weapon_slot_hover.png",
+      "frame_size": [
+        842,
+        58
+      ],
+      "pivot": [
+        421,
+        29
+      ],
+      "source": "src/loadout_weapon_slot_hover.svg"
+    },
+    "loadout_footer": {
+      "file": "loadout_footer.png",
+      "frame_size": [
+        558,
+        64
+      ],
+      "pivot": [
+        279,
+        32
+      ],
+      "source": "src/loadout_footer.svg"
+    },
+    "hud_weapon_box": {
+      "file": "hud_weapon_box.png",
+      "frame_size": [
+        464,
+        144
+      ],
+      "pivot": [
+        232,
+        72
+      ],
+      "source": "src/hud_weapon_box.svg"
+    },
+    "hud_boss_clock_box": {
+      "file": "hud_boss_clock_box.png",
+      "frame_size": [
+        692,
+        144
+      ],
+      "pivot": [
+        346,
+        72
+      ],
+      "source": "src/hud_boss_clock_box.svg"
+    },
+    "hud_super_box": {
+      "file": "hud_super_box.png",
+      "frame_size": [
+        470,
+        144
+      ],
+      "pivot": [
+        235,
+        72
+      ],
+      "source": "src/hud_super_box.svg"
+    },
+    "hud_weapon_chip": {
+      "file": "hud_weapon_chip.png",
+      "frame_size": [
+        50,
+        48
+      ],
+      "pivot": [
+        25,
+        24
+      ],
+      "source": "src/hud_weapon_chip.svg"
+    },
+    "hud_weapon_chip_active": {
+      "file": "hud_weapon_chip_active.png",
+      "frame_size": [
+        50,
+        48
+      ],
+      "pivot": [
+        25,
+        24
+      ],
+      "source": "src/hud_weapon_chip_active.svg"
+    },
+    "hud_super_card_empty": {
+      "file": "hud_super_card_empty.png",
+      "frame_size": [
+        40,
+        68
+      ],
+      "pivot": [
+        20,
+        34
+      ],
+      "source": "src/hud_super_card_empty.svg"
+    },
+    "hud_super_card_filled": {
+      "file": "hud_super_card_filled.png",
+      "frame_size": [
+        40,
+        68
+      ],
+      "pivot": [
+        20,
+        34
+      ],
+      "source": "src/hud_super_card_filled.svg"
+    },
+    "tutorial_hint": {
+      "file": "tutorial_hint.png",
+      "frame_size": [
+        300,
+        52
+      ],
+      "pivot": [
+        150,
+        26
+      ],
+      "source": "src/tutorial_hint.svg",
+      "nine_slice": {
+        "left": 25,
+        "top": 12,
+        "right": 25,
+        "bottom": 12
+      }
+    },
+    "ribbon_banner": {
+      "file": "ribbon_banner.png",
+      "frame_size": [
+        840,
+        200
+      ],
+      "pivot": [
+        420,
+        100
+      ],
+      "source": "src/ribbon_banner.svg",
+      "nine_slice": {
+        "left": 170,
+        "top": 44,
+        "right": 170,
+        "bottom": 45
+      }
+    },
+    "comic_skip_footer": {
+      "file": "comic_skip_footer.png",
+      "frame_size": [
+        900,
+        50
+      ],
+      "pivot": [
+        450,
+        25
+      ],
+      "source": "src/comic_skip_footer.svg"
+    },
+    "title_see_me_after_class": {
+      "file": "title_see_me_after_class.png",
+      "frame_size": [
+        600,
+        110
+      ],
+      "pivot": [
+        300,
+        55
+      ],
+      "source": "src/title_see_me_after_class.svg"
+    },
+    "title_intermission": {
+      "file": "title_intermission.png",
+      "frame_size": [
+        600,
+        110
+      ],
+      "pivot": [
+        300,
+        55
+      ],
+      "source": "src/title_intermission.svg"
+    },
+    "title_leave_this_exam": {
+      "file": "title_leave_this_exam.png",
+      "frame_size": [
+        600,
+        110
+      ],
+      "pivot": [
+        300,
+        55
+      ],
+      "source": "src/title_leave_this_exam.svg"
+    },
+    "exam_progress_frame": {
+      "file": "exam_progress_frame.png",
+      "frame_size": [
+        664,
+        30
+      ],
+      "pivot": [
+        332,
+        15
+      ],
+      "source": "src/exam_progress_frame.svg"
+    },
+    "exam_progress_fill": {
+      "file": "exam_progress_fill.png",
+      "frame_size": [
+        652,
+        18
+      ],
+      "pivot": [
+        326,
+        9
+      ],
+      "source": "src/exam_progress_fill.svg"
     }
   },
   "buttons": {
@@ -638,6 +1022,26 @@
       "normal": "buttons/back_normal",
       "hover": "buttons/back_hover",
       "pressed": "buttons/back_pressed"
+    },
+    "return_to_title": {
+      "normal": "buttons/return_to_title_normal",
+      "hover": "buttons/return_to_title_hover",
+      "pressed": "buttons/return_to_title_pressed"
+    },
+    "keep_playing": {
+      "normal": "buttons/keep_playing_normal",
+      "hover": "buttons/keep_playing_hover",
+      "pressed": "buttons/keep_playing_pressed"
+    },
+    "prologue": {
+      "normal": "buttons/prologue_normal",
+      "hover": "buttons/prologue_hover",
+      "pressed": "buttons/prologue_pressed"
+    },
+    "leave_exam": {
+      "normal": "buttons/leave_exam_normal",
+      "hover": "buttons/leave_exam_hover",
+      "pressed": "buttons/leave_exam_pressed"
     }
   },
   "screens": {
@@ -660,7 +1064,8 @@
       "grade_b",
       "grade_c",
       "grade_d",
-      "grade_f"
+      "grade_f",
+      "buttons/return_to_title_normal"
     ]
   },
   "title_screen": {
