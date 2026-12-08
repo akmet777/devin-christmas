@@ -9,6 +9,11 @@ const NAVY := Color("#22305a")
 const GREEN := Color("#3d6b4f")
 const BLUE := Color("#3f5f9c")
 const ART := "res://assets/art/"
+const BOSS_MANIFEST := ART + "boss/manifest.json"
+const FX_MANIFEST := ART + "fx/manifest.json"
+const BOSS_KEYS := ["stack", "queue", "binary_tree"]
+const SHOT_KEYS := ["pen_shot", "paper_spread", "highlighter_homing", "eraser_lob"]
+const IMPACT_KEYS := ["pen_impact", "paper_impact", "highlighter_impact", "eraser_impact"]
 const Reel := preload("res://hero_reel.gd")
 const DISPLAY := preload("res://assets/fonts/Limelight-Regular.ttf")
 const BODY := preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
@@ -35,6 +40,8 @@ var game: Node2D
 var art := {}
 var snow := PackedVector2Array()
 var reel: RefCounted
+var boss_reels := {}
+var fx := {}
 var world_view := false
 var world: Node2D
 var film: ColorRect
@@ -46,7 +53,16 @@ func _ready() -> void:
 		return
 	scale = Vector2(2, 2)
 	reel = Reel.new()
-	for key in ["arena", "stack", "queue", "binary_tree", "title", "paper", "intro/page_1", "intro/page_2"]:
+	for key in BOSS_KEYS:
+		boss_reels[key] = Reel.new(BOSS_MANIFEST, key)
+	var sprites: Dictionary = Reel.read_manifest(FX_MANIFEST).get("sprites", {})
+	for key in sprites:
+		var entry: Dictionary = sprites[key]
+		var path := FX_MANIFEST.get_base_dir().path_join(entry.file)
+		if ResourceLoader.exists(path, "Texture2D"):
+			fx[key] = {"texture": load(path), "pivot": Vector2(entry.pivot[0], entry.pivot[1]),
+				"parryable": entry.get("parryable", false)}
+	for key in ["arena", "title", "paper", "intro/page_1", "intro/page_2"]:
 		var path: String = ART + key + ".png"
 		if ResourceLoader.exists(path, "Texture2D"):
 			art[key] = load(path)
@@ -61,6 +77,8 @@ func _ready() -> void:
 	world.art = art
 	world.snow = snow
 	world.reel = reel
+	world.boss_reels = boss_reels
+	world.fx = fx
 	add_child(world)
 	var layer := CanvasLayer.new()
 	layer.layer = 6
@@ -331,7 +349,12 @@ func fight() -> void:
 	for item in game.tower:
 		var top: bool = item == game.tower.back() and game.attack_windup() > 0
 		var p: Vector2 = game.stack_position(item.tier, top)
-		plate(Rect2(p - Vector2(16, 14), Vector2(32, 28)), GOLD if top else (CREAM if item.pink else RED), 3)
+		if item.get("parried", false):
+			continue
+		if top:
+			draw_arc(p, 21, 0, TAU, 24, GOLD, 3.0, true)
+		if not draw_fx("enemy_parry_box" if item.pink else "stack_block", p, 34.0, 0.0, 1.0, item.pink):
+			plate(Rect2(p - Vector2(16, 14), Vector2(32, 28)), PINK if item.pink else RED, 3)
 		center(str(item.tier + 1), p + Vector2(0, 5), 15, INK)
 		if item.pink:
 			star(p + Vector2(22, 0), 6, GOLD)
@@ -339,7 +362,9 @@ func fight() -> void:
 		var c := PINK if e.pink else RED
 		if e.kind in ["block", "node"]:
 			var half := Vector2(e.radius, e.radius)
-			plate(Rect2(e.p - half, half * 2), c, 3)
+			var sprite := ("enemy_parry_box" if e.pink else "stack_throw_block") if e.kind == "block" else "queue_red_box"
+			if not draw_fx(sprite, e.p, e.radius * 2.5, 0.0, 1.0, e.pink):
+				plate(Rect2(e.p - half, half * 2), c, 3)
 			center(str(e.stage + 1), e.p + Vector2(0, 6), 17, INK)
 			if e.kind == "node":
 				for k in [-1, 1]:
@@ -351,8 +376,10 @@ func fight() -> void:
 					star(socket, 4 + (e.age - 0.55) * 22.0, CREAM)
 		else:
 			draw_line(e.p, e.p - e.v.normalized() * 21.0, c.darkened(0.2), 7, true)
-			token(e.p, e.radius, c)
-			draw_circle(e.p - Vector2(4, 4), e.radius * 0.25, CREAM)
+			var sprite := ("tree_parry_node" if e.pink else "tree_red_node") if e.kind == "seed" else ("queue_parry_box" if e.pink else "enemy_red_bauble")
+			if not draw_fx(sprite, e.p, e.radius * 2.45, 0.0, 1.0, e.pink):
+				token(e.p, e.radius, c)
+				draw_circle(e.p - Vector2(4, 4), e.radius * 0.25, CREAM)
 			if e.kind == "seed" and e.stage < 2 and e.age >= game.SPLIT_TIME - 0.30:
 				var reverse: Vector2 = -e.v.normalized()
 				for branch in [-1, 1]:
@@ -373,9 +400,11 @@ func fight() -> void:
 		c.a = minf(1.0, e.life * 6)
 		draw_circle(e.p, e.r * minf(1.0, e.life * 10), c)
 	if game.muzzle > 0:
-		var point := weapon_muzzle(game.muzzle_aim, game.crouched)
+		var point: Vector2 = game.muzzle_point
 		var tint: Color = game.COLORS[game.muzzle_weapon]
-		star(point, (23 if game.muzzle_special else 15) * game.muzzle / 0.115 + 3, tint)
+		var strength: float = game.muzzle / 0.115
+		if game.muzzle_weapon != 0 or not draw_fx("pen_muzzle", point, 30.0 + 16.0 * strength, game.muzzle_aim.angle(), strength):
+			star(point, (23 if game.muzzle_special else 15) * strength + 3, tint)
 		draw_circle(point, 3.0 if game.muzzle_special else 2.0, CREAM)
 
 
@@ -391,12 +420,14 @@ func draw_feedback() -> void:
 	if game.parry_confirm > 0.0:
 		var t: float = 1.0 - game.parry_confirm / 0.125
 		draw_arc(game.parry_point, 12 + 39 * t, 0, TAU, 33, Color(PINK, 1.0 - t), 5, true)
-		star(game.parry_point, 25 * (1.0 - t) + 4, Color(CREAM, 1.0 - t * 0.7))
+		if not draw_fx("parry_burst", game.parry_point, 37.0 + 24.0 * t, 0.0, 1.0 - t):
+			star(game.parry_point, 25 * (1.0 - t) + 4, Color(CREAM, 1.0 - t * 0.7))
 	for impact in game.impacts:
 		var t: float = 1.0 - impact.life / impact.duration
 		var p: Vector2 = impact.p
 		var radius := 30.0 if impact.special else (16.0 if impact.weapon in [1, 3] else 10.0)
-		star(p, radius * (1.0 - t * 0.65), Color(impact.color, 1.0 - t * 0.65))
+		if impact.weapon < 0 or not draw_fx(IMPACT_KEYS[impact.weapon], p, radius * 2.5, impact.v.angle(), 1.0 - t):
+			star(p, radius * (1.0 - t * 0.65), Color(impact.color, 1.0 - t * 0.65))
 		if impact.special:
 			draw_arc(p, 17 + t * 39, 0, TAU, 32, Color(CREAM, 1.0 - t), 4, true)
 	if game.super_charge > 0.0:
@@ -416,6 +447,16 @@ func draw_shot(s: Dictionary) -> void:
 	var c: Color = game.COLORS[s.weapon]
 	var p: Vector2 = s.p
 	var direction: Vector2 = s.v.normalized()
+	var key: String = SHOT_KEYS[s.weapon]
+	if s.special and s.weapon in [0, 1]:
+		key = "pen_ex" if s.weapon == 0 else "paper_ex"
+	elif s.weapon == 1 and s.life - s.age < 0.08:
+		key = "paper_unfold"
+	var angle: float = (s.age * 12.0 if s.rolling else s.age * -5.0) if s.weapon == 3 else direction.angle()
+	if s.special and s.weapon in [0, 2]:
+		draw_line(p - direction * 38, p, c, 6, true)
+	if draw_fx(key, p, s.radius * (3.0 if s.special else 3.4), angle):
+		return
 	if s.special and s.weapon == 0:
 		draw_line(p - direction * 46, p, c.darkened(0.52), 10, true)
 		draw_set_transform(p, direction.angle())
@@ -442,6 +483,19 @@ func draw_shot(s: Dictionary) -> void:
 	else:
 		draw_line(p - direction * 13, p, c, 3, true)
 		token(p, s.radius, c)
+
+
+func draw_fx(key: String, point: Vector2, width: float, angle: float = 0.0,
+		opacity: float = 1.0, parryable: bool = false) -> bool:
+	if not fx.has(key) or fx[key].parryable != parryable:
+		return false
+	var sprite: Dictionary = fx[key]
+	var texture: Texture2D = sprite.texture
+	var ratio := width / texture.get_width()
+	draw_set_transform(point, angle)
+	draw_texture_rect(texture, Rect2(-sprite.pivot * ratio, texture.get_size() * ratio), false, Color(1, 1, 1, opacity))
+	draw_set_transform(Vector2.ZERO)
+	return true
 
 
 func hero(p: Vector2, direction: float, size: float, pose: bool, opacity: float = 1.0) -> void:
@@ -543,14 +597,58 @@ func weapon_muzzle(direction: Vector2, crouch: bool) -> Vector2:
 	return game.position_in_arena + offset
 
 
+func boss_frame(key: String, defeated: bool) -> Dictionary:
+	var clips: RefCounted = boss_reels[key]
+	var pose := "idle"
+	var age: float = game.clock
+	var windup: float = game.attack_windup()
+	if defeated:
+		pose = "boss_knockout"
+		age = 2.25 - game.victory_timer
+	elif game.intro > 0.0:
+		pose = "transition" if key == "queue" else "intro"
+		age = 1.35 - game.intro
+	elif windup > 0.0:
+		pose = "telegraph"
+		age = windup * game.WINDUP
+	elif game.flash > 0.0:
+		pose = "hurt"
+		age = 0.083 - game.flash
+	elif game.attack_index > 0:
+		var release := -1.0
+		match key:
+			"stack":
+				if game.attack_index <= 3:
+					pose = "attack_push"
+					release = 0.16 + (game.attack_index - 1) * 0.25
+				if game.attack_index >= 4:
+					pose = "attack_throw"
+					release = game.STACK_POP[game.attack_index - 4]
+			"queue":
+				pose = "attack_enqueue"
+				release = (game.QUEUE_OPEN if game.attack_cycle == 0 else game.QUEUE_SPAWN)[game.attack_index - 1]
+			"binary_tree":
+				pose = "attack_nodes"
+				release = game.TREE_SHOOT[game.attack_index - 1]
+		age = game.attack_time - release
+		if age > 0.17:
+			pose = "idle"
+			age = game.clock
+	var frame: Dictionary = clips.frame(pose, age)
+	return clips.frame("idle", game.clock) if frame.is_empty() else frame
+
+
 func boss() -> void:
 	var p: Vector2 = game.BOSS + Vector2(0, sin(game.clock * 5) * 5)
 	var defeated: bool = game.state in ["victory", "grade"]
 	var slump: float = ease(clampf((2.25 - game.victory_timer) / 0.48, 0.0, 1.0), 0.55) if defeated else 0.0
 	p.y += slump * 47
-	var key: String = ["stack", "queue", "binary_tree"][game.phase]
-	if art.has(key):
-		draw_texture_rect(art[key], Rect2(p - Vector2(133, 162), Vector2(266, 290)), false, CREAM if game.flash > 0 else Color.WHITE)
+	var frame := boss_frame(BOSS_KEYS[game.phase], defeated)
+	if not frame.is_empty():
+		var feet := Vector2(game.BOSS.x, game.GROUND)
+		oval(feet, Vector2(96, 8), Color(0.08, 0.04, 0.08, 0.45))
+		var texture: Texture2D = frame.texture
+		draw_texture_rect(texture, Rect2(feet - frame.pivot * Reel.ART_SCALE, texture.get_size() * Reel.ART_SCALE), false)
 		return
 	var color: Color = [Color("#ae724f"), BLUE, GREEN][game.phase]
 	if game.flash > 0:

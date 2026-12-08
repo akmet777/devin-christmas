@@ -7,20 +7,17 @@ var clips: Dictionary = {}
 var body := Rect2(-12.5, -66.5, 25, 66.5)
 
 
-func _init() -> void:
-	var manifest: String = HERO.manifest
-	if not FileAccess.file_exists(manifest):
-		return
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest))
-	if not data is Dictionary:
-		return
+func _init(manifest: String = HERO.manifest, phase: String = "") -> void:
+	var data := read_manifest(manifest)
+	if not phase.is_empty():
+		data = data.get("phases", {}).get(phase, {})
 	var box: Dictionary = data.get("suggested_hitbox", {})
 	if not box.is_empty():
 		body = Rect2(box.x, box.y, box.width, box.height)
 		body = Rect2(body.position * ART_SCALE, body.size * ART_SCALE)
 	var folder := manifest.get_base_dir()
 	var default_pivot := _vec(data.get("pivot", [128, 204]))
-	for key in data.animations:
+	for key in data.get("animations", {}):
 		var clip: Dictionary = data.animations[key]
 		var pivot := _vec(clip.get("pivot", [default_pivot.x, default_pivot.y]))
 		var frames: Array[Dictionary] = []
@@ -36,6 +33,14 @@ func _init() -> void:
 				"muzzle": _vec(entry.muzzle) if entry.has("muzzle") else Vector2.INF})
 		if not frames.is_empty():
 			clips[key] = {"frames": frames, "duration": duration, "loop": clip.get("loop", false)}
+
+
+static func read_manifest(path: String) -> Dictionary:
+	if FileAccess.file_exists(path):
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if data is Dictionary:
+			return data
+	return {}
 
 
 func frame(name: String, age: float, index: int = -1) -> Dictionary:

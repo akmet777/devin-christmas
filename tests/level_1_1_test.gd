@@ -3,6 +3,7 @@ extends SceneTree
 const SCENE := preload("res://main.tscn")
 
 var failures := 0
+var checks := 0
 
 
 func _initialize() -> void:
@@ -14,6 +15,13 @@ func _run() -> void:
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.audio.toggle_mute()
+
+	for key in game.studio.BOSS_KEYS:
+		var clips: RefCounted = game.studio.boss_reels[key]
+		_expect(not clips.frame("idle", 0.0).is_empty() and not clips.frame("boss_knockout", 0.25).is_empty(),
+			"%s manifest supplies idle and boss defeat poses" % key)
+	_expect(game.studio.fx.enemy_parry_box.parryable and not game.studio.fx.enemy_red_block.parryable,
+		"FX manifest keeps parryable art separate from damage-only art")
 
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
@@ -51,7 +59,7 @@ func _run() -> void:
 	game.start_fight()
 	_expect(game.phase == 0 and game.hp == 3 and game.cards == 0.0, "retry resets combat state")
 	if failures == 0:
-		print("Level 1-1: 13 checks passed")
+		print("Level 1-1: %d checks passed" % checks)
 	game.free()
 	quit(1 if failures else 0)
 
@@ -62,6 +70,7 @@ func _advance_attack(game: Node, seconds: float) -> void:
 
 
 func _expect(condition: bool, message: String) -> void:
+	checks += 1
 	if not condition:
 		failures += 1
 		push_error(message)
