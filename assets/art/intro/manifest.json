@@ -7,11 +7,19 @@
   "frames": [
     {
       "file": "page_1.png",
-      "source": "src/page_1.svg"
+      "source": "src/page_1.svg",
+      "sketch": {
+        "file": "page_1_sketch.png",
+        "source": "src/page_1_sketch.svg"
+      }
     },
     {
       "file": "page_2.png",
-      "source": "src/page_2.svg"
+      "source": "src/page_2.svg",
+      "sketch": {
+        "file": "page_2_sketch.png",
+        "source": "src/page_2_sketch.svg"
+      }
     }
   ]
 }

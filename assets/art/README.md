@@ -42,3 +42,4 @@
 - `intro/src/` contains the editable SVG illustrations for the PNG exports.
 - The unrevealed-panel overlays are UI sprites, `comic_panel_cover` for half-width panels and `comic_panel_cover_wide` for full-width panels. Draw the selected cover to the exact panel rectangle and fade its opacity as that panel reveals. The page PNGs are unchanged.
 - Page 2 embeds the released `hero/cursor/run_shoot_straight_0001.png` and `boss/stack/intro_0001.png` drawings for Sipu and Stack.
+- Each frame's `sketch.file` is a full-size pencil underlay registered to the finished page; `sketch.source` is its editable SVG. Draw the sketch in the same page rectangle, then reveal the finished art over it one panel at a time, using the same source region for each panel.
