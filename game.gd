@@ -43,8 +43,11 @@ const STACK_JUMP_LAUNCH := 0.90
 const STACK_JUMP_END := 3.55
 const STACK_PINK_TIER := 1
 const QUEUE_SPAWN := [0.54, 1.99, 3.44, 4.89]
-const QUEUE_OPEN := [0.64, 4.42, 5.87, 7.32]
+const QUEUE_OPEN := [2.0, 6.72, 8.17, 9.62]
 const QUEUE_WINDUP := 0.60
+const QUEUE_ENTRY := Vector2(684, 432)
+const QUEUE_WALK_SPEED := 172.0
+const QUEUE_OPEN_WALK_SPEED := 140.0
 const TREE_SHOOT := [0.90, 2.85]
 const TREE_SEED_SPEED := 206.0
 const QUEUE_GATE := 44.0
@@ -1108,6 +1111,10 @@ func stack_pop_times() -> Array:
 	return STACK_OPEN if attack_cycle == 0 else STACK_POP
 
 
+func queue_opening_warning() -> bool:
+	return phase == 1 and attack_cycle == 0 and attack_index == 0 and attack_windup() > 0.0
+
+
 func stack_lane(tier: int) -> Vector2:
 	var alternate := attack_cycle >= 2 and attack_cycle % 2 == 1
 	var heights := [399, 377, 426] if alternate else [423, 364, 423]
@@ -1158,7 +1165,8 @@ func _update_attack(dt: float) -> void:
 			var queue_times := QUEUE_OPEN if attack_cycle == 0 else QUEUE_SPAWN
 			if attack_index < queue_times.size() and attack_time >= queue_times[attack_index]:
 				var orb_caster := attack_index == (2 if attack_cycle > 0 and attack_cycle % 2 == 0 else 1)
-				spawn_enemy(Vector2(684, 432), Vector2(-172, 0), "node", false, 15, attack_index, orb_caster)
+				var speed := QUEUE_OPEN_WALK_SPEED if attack_cycle == 0 and attack_index == 0 else QUEUE_WALK_SPEED
+				spawn_enemy(QUEUE_ENTRY, Vector2(-speed, 0), "node", false, 15, attack_index, orb_caster)
 				attack_index += 1
 				audio.play_cue("spawn")
 			elif attack_time >= queue_times.back() + 1.45:

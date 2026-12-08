@@ -177,7 +177,7 @@ func load_arena() -> void:
 	for key in ["bg_far", "bg_mid"]:
 		if data.layers.has(key):
 			add_arena_layer(data.layers[key], float(data.layers[key].parallax), true)
-	for key in ["garland", "snowy_papers", "tree"]:
+	for key in ["garland", "snowy_papers", "corner_books", "tree"]:
 		if data.get("props", {}).has(key):
 			var prop: Dictionary = data.props[key]
 			add_arena_layer(prop, 1.1, false)
@@ -594,10 +594,10 @@ func fight() -> void:
 	oval(Vector2(game.position_in_arena.x, 451), Vector2(25, 5), Color(0.09, 0.05, 0.1, 0.45))
 	boss()
 	if game.phase == 1:
-		for side in [Vector2(game.QUEUE_GATE, 455), Vector2(684, 455)]:
+		for side in [Vector2(game.QUEUE_GATE, 455), Vector2(game.QUEUE_ENTRY.x, 455)]:
 			draw_line(side - Vector2(20, 0), side + Vector2(20, 0), GOLD, 2, true)
 		center("OUT", Vector2(game.QUEUE_GATE, 474), 13, CREAM)
-		center("IN", Vector2(684, 474), 13, CREAM)
+		center("IN", Vector2(game.QUEUE_ENTRY.x, 474), 13, CREAM)
 	if game.phase == 2 and game.attack_windup() > 0.0:
 		var origin: Vector2 = game.tree_socket(game.attack_index)
 		draw_arc(origin, 8 + game.attack_windup() * 9, 0, TAU, 25, GOLD, 3, true)
@@ -626,10 +626,17 @@ func draw_combat_layers() -> void:
 	draw_muzzle()
 	draw_feedback()
 	for e in game.enemies:
-		if not e.pink:
+		if not e.pink and e.kind != "node":
 			draw_enemy(e)
 	draw_fight_tells()
 	draw_fighter_effects()
+	for e in game.enemies:
+		if e.kind == "node" and not e.pink:
+			draw_enemy(e)
+			if e.orb_caster and not e.fired:
+				queue_orb_tell(e)
+	if game.queue_opening_warning():
+		queue_entry_tell()
 	draw_stack_tower(true)
 	for e in game.enemies:
 		if e.pink:
@@ -644,10 +651,6 @@ func draw_fight_tells() -> void:
 			var top: Dictionary = game.tower.back()
 			if not top.get("parried", false):
 				stack_lane_tell(top)
-	if game.phase == 1:
-		for e in game.enemies:
-			if e.kind == "node" and e.orb_caster and not e.fired:
-				queue_orb_tell(e)
 	if game.phase == 2:
 		for e in game.enemies:
 			if e.kind == "seed" and e.stage < 2 and e.age >= game.SPLIT_TIME - 0.30:
@@ -675,7 +678,7 @@ func draw_fighter_effects() -> void:
 
 func draw_enemy(e: Dictionary) -> void:
 	var c := PINK if e.pink else RED
-	if e.pink or (e.kind == "block" and not game.stack_lane_is_high(e.p.y)):
+	if e.pink or e.kind == "node" or (e.kind == "block" and not game.stack_lane_is_high(e.p.y)):
 		var outline: float = e.radius * 1.25 + 4.0
 		draw_arc(e.p, outline, 0, TAU, 24, INK, 6, true)
 		draw_arc(e.p, outline, 0, TAU, 24, PINK.lightened(0.5) if e.pink else GOLD, 3, true)
@@ -757,6 +760,18 @@ func tree_split_tell(e: Dictionary) -> void:
 			if flight <= 1.2 and floor_point.x >= 32.0:
 				draw_line(floor_point - Vector2(10, 0), floor_point + Vector2(10, 0), INK, 7, true)
 				draw_line(floor_point - Vector2(8, 0), floor_point + Vector2(8, 0), color, 3, true)
+
+
+func queue_entry_tell() -> void:
+	var point: Vector2 = game.QUEUE_ENTRY - Vector2(42, 0)
+	if not draw_fx("lane_warning", point, 60):
+		var tail := point + Vector2(24, 0)
+		var tip := point - Vector2(24, 0)
+		draw_line(tail, tip, INK, 10, true)
+		draw_line(tail, tip, GOLD, 5, true)
+		for side in [-1, 1]:
+			draw_line(tip, tip + Vector2(13, side * 10), INK, 10, true)
+			draw_line(tip, tip + Vector2(13, side * 10), GOLD, 5, true)
 
 
 func queue_orb_tell(e: Dictionary) -> void:

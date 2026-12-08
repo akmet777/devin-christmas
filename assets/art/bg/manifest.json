@@ -58,17 +58,6 @@
         0
       ]
     },
-    "lamp_books": {
-      "file": "props/lamp_books.png",
-      "frame_size": [
-        394,
-        556
-      ],
-      "position": [
-        -144,
-        668
-      ]
-    },
     "snowy_papers": {
       "file": "props/snowy_papers.png",
       "frame_size": [
@@ -79,6 +68,18 @@
         -58,
         935
       ]
+    },
+    "corner_books": {
+      "file": "props/corner_books.png",
+      "frame_size": [
+        76,
+        60
+      ],
+      "position": [
+        54,
+        950
+      ],
+      "source": "src/corner_books.kra"
     },
     "tree": {
       "file": "props/tree.png",

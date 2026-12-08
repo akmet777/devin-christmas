@@ -133,6 +133,9 @@ func _run() -> void:
 	var layers: Array[Dictionary] = game.studio.arena_layers
 	_expect(layers[2].node.position.x < layers[1].node.position.x and layers[1].node.position.x < layers[0].node.position.x,
 		"foreground pans faster than hall and distant campus")
+	var books: Texture2D = load("res://assets/art/bg/props/corner_books.png")
+	_expect(books.get_size() == Vector2(76, 60) and layers.size() == 6 and layers[4].parallax == 1.1,
+		"Bardock's corner books load as a foreground prop after the snowy papers")
 	game.position_in_arena.x = 150.0
 	game.intro = 0.0
 	game.position_in_arena.x = game.ARENA_END
@@ -169,12 +172,22 @@ func _run() -> void:
 	game.damage_boss(game.boss_hp + 25.0, game.BOSS, game.GOLD, true)
 	_expect(game.phase == 1 and game.enemies.is_empty(), "first clear advances to an empty Queue arena")
 	_expect(game.boss_hp == game.PHASE_HP[1] and game.cards == 0.0, "overkill does not carry into Queue or earn Super cards on EX")
+	game._physics_process(0.5)
+	_expect(game.intro > 0.0 and game.attack_time == 0.0 and not game.queue_opening_warning(),
+		"the Queue opener does not count down or show the entry arrow during NEXT QUESTION")
 	game.intro = 0.0
-	_advance_attack(game, game.QUEUE_OPEN.back() + 0.06)
+	_advance_attack(game, 1.5)
+	_expect(game.enemies.is_empty() and game.queue_opening_warning(), "the floor arrow warns during Queue's two-second grace")
+	_advance_attack(game, 0.55)
+	_expect(game.enemies.size() == 1 and game.enemies[0].p == game.QUEUE_ENTRY
+		and game.enemies[0].v == Vector2(-game.QUEUE_OPEN_WALK_SPEED, 0) and not game.queue_opening_warning(),
+		"the first walker enters slowly from the right and clears the arrow")
+	_advance_attack(game, game.QUEUE_OPEN.back() - 2.0 + 0.06)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [0, 1, 2, 3], "Queue enters in FIFO order")
 	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.orb_caster).map(func(e: Dictionary) -> int: return e.stage) == [1],
 		"Queue opens with a plain walker and a single later orb caster")
-	_expect(is_equal_approx(game.QUEUE_WINDUP, 0.60) and game.QUEUE_OPEN[1] - game.QUEUE_OPEN[0] > (684.0 - game.QUEUE_GATE) / 172.0,
+	_expect(is_equal_approx(game.QUEUE_WINDUP, 0.60) and game.QUEUE_OPEN[1] - game.QUEUE_OPEN[0]
+		> (game.QUEUE_ENTRY.x - game.QUEUE_GATE) / game.QUEUE_OPEN_WALK_SPEED,
 		"the 600 ms wind-up precedes the opening caster, whose predecessor has crossed OUT")
 	game.enemies.clear()
 	game.position_in_arena.x = 400.0
@@ -544,6 +557,31 @@ func _check_player_mechanics(game: Node) -> void:
 
 
 func _check_tuck_and_apex(game: Node) -> void:
+	for x in [32.0, 120.0, 390.0]:
+		game.start_fight()
+		game.phase = 1
+		game.intro = 0.0
+		game.position_in_arena.x = x
+		game.spawn_enemy(Vector2(x + 48, game.QUEUE_ENTRY.y), Vector2(-game.QUEUE_OPEN_WALK_SPEED, 0), "node", false, 15)
+		Input.action_press("jump")
+		game.pending_jump = true
+		for i in 42:
+			game._update_player(1.0 / 60.0)
+			game._update_enemies(1.0 / 60.0)
+		Input.action_release("jump")
+		_expect(game.hp == 3 and (game.enemies.is_empty() or game.enemies[0].p.x < x - 34),
+			"a normal jump clears the opening Queue walker at x=%d" % x)
+	game.start_fight()
+	game.phase = 1
+	game.intro = 0.0
+	game.position_in_arena.x = 32.0
+	game.spawn_enemy(Vector2(69, game.QUEUE_ENTRY.y), Vector2(-game.QUEUE_OPEN_WALK_SPEED, 0), "node", false, 15)
+	game.pending_dash = true
+	for i in 18:
+		game._update_player(1.0 / 60.0)
+		game._update_enemies(1.0 / 60.0)
+	_expect(game.hp == 3 and game.position_in_arena.x > 100.0 and game.invulnerable == 0.0,
+		"a dash toward an oncoming walker at the wall crosses it without damage")
 	game.start_fight()
 	game.intro = 0.0
 	game.grounded = false
@@ -708,14 +746,15 @@ func _check_combat_draw_order(game: Node) -> void:
 	game.shots.append({"delay": 0.0})
 	game.spawn_enemy(Vector2.ZERO, Vector2.ZERO, "practice", true, 14.0)
 	game.spawn_enemy(Vector2.ZERO, Vector2.ZERO, "block", false, 14.0)
+	game.spawn_enemy(Vector2.ZERO, Vector2.ZERO, "node", false, 15.0)
 	game.spawn_enemy(Vector2.ZERO, Vector2.ZERO, "orb", true, 10.0)
 	game.spawn_enemy(Vector2.ZERO, Vector2.ZERO, "seed", true, 10.0)
 	var probe := CombatDrawProbe.new()
 	probe.game = game
 	probe.draw_combat_layers()
 	_expect(probe.calls == ["red tower", "shot", "muzzle", "impact", "block", "tells",
-		"particles and beam", "pink tower", "practice", "orb", "seed"],
-		"pink tower blocks and every pink enemy draw once, above player fire, impact and beam effects")
+		"particles and beam", "node", "pink tower", "practice", "orb", "seed"],
+		"walkers and pink hazards draw once, above player fire, impact and beam effects")
 	probe.free()
 
 

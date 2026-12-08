@@ -25,6 +25,7 @@
 
 - `bg/manifest.json` gives the back-to-front draw order: snowy campus (`bg_far`, 0.1), hall (`bg_mid`, 0.3), and foreground decor (`bg_front`, 1.1). The far layer has 96 px horizontal and 54 px vertical overscan on each side. Transparent window panes in the hall reveal the campus.
 - At 1920 × 1080, the plank band begins at y=925 and the suggested contact baseline is y=1010. Use either `bg_front.png` or the positioned sprites in `bg/props/`, not both.
+- The 76 × 60 `corner_books` prop replaces the lamp-and-books at the lower left. Draw it after `snowy_papers` at **(54, 950)** with foreground parallax (1.1).
 - `bg/src/` contains the layered Krita composite and the full overscan campus painting.
 
 ## UI
