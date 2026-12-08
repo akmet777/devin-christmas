@@ -632,8 +632,6 @@ func fight() -> void:
 		var origin: Vector2 = game.tree_socket(game.attack_index)
 		draw_arc(origin, 8 + game.attack_windup() * 9, 0, TAU, 25, GOLD, 3, true)
 		star(origin, 4 + game.attack_windup() * 8, CREAM)
-		if game.tree_is_sweep(game.attack_index):
-			draw_lane_arrow(origin - Vector2(40, 0))
 	draw_combat_layers()
 
 
@@ -658,7 +656,7 @@ func draw_combat_layers() -> void:
 	draw_muzzle()
 	draw_feedback()
 	for e in game.enemies:
-		if not e.pink and e.kind not in ["node", "orb"]:
+		if not e.pink and e.kind not in ["node", "orb", "seed"]:
 			draw_enemy(e)
 	draw_fight_tells()
 	draw_fighter_effects()
@@ -667,7 +665,7 @@ func draw_combat_layers() -> void:
 			draw_enemy(e)
 			if e.orb_caster and not e.fired:
 				queue_orb_tell(e)
-		elif e.kind == "orb" and not e.pink:
+		elif e.kind in ["orb", "seed"] and not e.pink:
 			draw_enemy(e)
 	if game.queue_opening_warning():
 		queue_entry_tell()
@@ -677,6 +675,10 @@ func draw_combat_layers() -> void:
 	for e in game.enemies:
 		if e.pink:
 			draw_enemy(e)
+	if game.tree_sweep_warning():
+		var badge: Vector2 = game.tree_socket(game.attack_index) - Vector2(120, 0)
+		draw_lane_arrow(badge)
+		draw_lane_action(badge, "JUMP")
 
 
 func draw_fight_tells() -> void:
@@ -798,7 +800,10 @@ func stack_lane_tell(item: Dictionary) -> void:
 	draw_fx("lane_warning", badge + Vector2(54, 0), 60.0)
 	plate(Rect2(badge - Vector2(19, 18), Vector2(38, 36)), color, 4)
 	center("#" + str(item.tier + 1), badge + Vector2(0, 7), 20, INK, true)
-	var action: String = "DUCK" if lane.y < 410.0 else "JUMP"
+	draw_lane_action(badge, "DUCK" if lane.y < 410.0 else "JUMP")
+
+
+func draw_lane_action(badge: Vector2, action: String) -> void:
 	plate(Rect2(badge + Vector2(-32, -44), Vector2(64, 23)), CREAM, 2.5)
 	center(action, badge + Vector2(0, -27), 15, INK, true)
 

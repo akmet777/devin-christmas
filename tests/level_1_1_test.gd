@@ -886,6 +886,24 @@ func _check_combat_draw_order(game: Node) -> void:
 	_expect(probe.calls == ["red tower", "shot", "muzzle", "impact", "block", "tells",
 		"particles and beam", "node", "pink tower", "practice", "orb", "seed"],
 		"walkers and pink hazards draw once, above player fire, impact and beam effects")
+	game.phase = 2
+	game.spawn_enemy(Vector2.ZERO, Vector2.LEFT, "seed", false, 16.0)
+	game.spawn_enemy(Vector2.ZERO, Vector2.LEFT, "seed", false, 9.0, 2)
+	probe.calls.clear()
+	probe.draw_combat_layers()
+	_expect(probe.calls == ["red tower", "shot", "muzzle", "impact", "block", "tells",
+		"particles and beam", "node", "seed", "seed", "pink tower", "practice", "orb", "seed"],
+		"red Tree sweeps and branches draw once, above shots, muzzle, impacts, particles and beam")
+	game.intro = 0.0
+	game.attack_cycle = 1
+	game.attack_index = 1
+	game.attack_time = game.TREE_SHOOT[1] - game.TREE_SWEEP_WINDUP - 0.01
+	_expect(not game.tree_sweep_warning(), "the floor warning is off before the sweep wind-up")
+	game._update_attack(0.02)
+	_expect(game.tree_sweep_warning(), "the floor warning starts before the floor seed launches")
+	game._update_attack(game.TREE_SWEEP_WINDUP)
+	_expect(not game.tree_sweep_warning() and game.enemies.back().p == game.tree_socket(1),
+		"the floor warning clears on the actual sweep launch")
 	probe.free()
 
 

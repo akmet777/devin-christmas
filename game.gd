@@ -60,6 +60,7 @@ const QUEUE_FLOOR_ORB_TIME := 2.45
 const TREE_SHOOT := [0.90, 2.85]
 const TREE_SEED_SPEED := 206.0
 const TREE_SWEEP_SPEED := 160.0
+const TREE_SWEEP_WINDUP := 0.60
 const QUEUE_GATE := 44.0
 const QUEUE_ORB_CHARGE_AGE := 0.42
 const QUEUE_ORB_FIRE_AGE := 1.02
@@ -1213,6 +1214,8 @@ func attack_windup() -> float:
 				launch = TREE_SHOOT[attack_index]
 	var until := launch - attack_time
 	var duration := QUEUE_WINDUP if phase == 1 else WINDUP
+	if phase == 2 and tree_is_sweep(attack_index):
+		duration = TREE_SWEEP_WINDUP
 	return 1.0 - until / duration if launch >= 0.0 and until >= 0.0 and until < duration else 0.0
 
 
@@ -1263,6 +1266,10 @@ func tree_socket(index: int) -> Vector2:
 
 func tree_is_sweep(index: int) -> bool:
 	return attack_cycle % 2 == 1 and index == 1
+
+
+func tree_sweep_warning() -> bool:
+	return phase == 2 and tree_is_sweep(attack_index) and attack_windup() > 0.0
 
 
 func _update_attack(dt: float) -> void:
