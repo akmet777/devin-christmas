@@ -534,6 +534,10 @@ func fight() -> void:
 	for e in game.enemies:
 		var c := PINK if e.pink else RED
 		if e.kind in ["block", "node", "practice"]:
+			var charging: bool = e.kind == "node" and e.charged and not e.fired
+			var charge := clampf((e.age - 0.55) / 0.35, 0.0, 1.0) if charging else 0.0
+			if charging:
+				draw_circle(e.p, e.radius + 7.0 + charge * 5.0, Color(GOLD, 0.30 + charge * 0.35), true, -1.0, true)
 			var half := Vector2(e.radius, e.radius)
 			var sprite := "enemy_parry_box" if e.pink else ("stack_throw_block" if e.kind == "block" else "queue_red_box")
 			if not draw_fx(sprite, e.p, e.radius * 2.5, 0.0, 1.0, e.pink):
@@ -546,10 +550,13 @@ func fight() -> void:
 				for k in [-1, 1]:
 					var tilt: float = sin(e.age * 19 + k) * 7
 					draw_line(e.p + Vector2(k * 8, 15), e.p + Vector2(k * 8 + tilt, 24), INK, 4, true)
-				if e.charged and not e.fired:
+				if charging:
+					draw_arc(e.p, e.radius + 4.0, 0, TAU, 32, GOLD, 3.5, true)
 					var socket: Vector2 = e.p - Vector2(12, 58)
-					draw_arc(socket, 5 + (e.age - 0.55) * 31.0, 0, TAU, 20, GOLD, 2, true)
-					star(socket, 4 + (e.age - 0.55) * 22.0, CREAM)
+					draw_line(e.p - Vector2(8, 12), socket, Color(GOLD, 0.65), 3, true)
+					draw_circle(socket, 9.0 + charge * 9.0, Color(GOLD, 0.25 + charge * 0.4), true, -1.0, true)
+					draw_arc(socket, 8.0 + charge * 7.0, 0, TAU, 24, GOLD, 3, true)
+					star(socket, 5.0 + charge * 8.0, CREAM)
 		else:
 			draw_line(e.p, e.p - e.v.normalized() * 21.0, c.darkened(0.2), 7, true)
 			var sprite := ("tree_parry_node" if e.pink else "tree_red_node") if e.kind == "seed" else ("queue_parry_box" if e.pink else "enemy_red_bauble")
@@ -1049,7 +1056,7 @@ func hud() -> void:
 			draw_rect(Rect2(x + 2, 60, 92 * game.boss_hp / game.PHASE_HP[i], 6), RED)
 		elif i > game.phase:
 			draw_rect(Rect2(x + 2, 60, 92, 6), Color("#8b8391"))
-	center("DEADLINE  " + game.formatted_deadline(), Vector2(480, 84), 15, NAVY)
+	center("DEADLINE  " + game.formatted_deadline(), Vector2(480, 82), 15, NAVY)
 	draw_ui("endterm_clock", Rect2(610, 28, 31, 35))
 	draw_ui("hud_super_box", Rect2(701, 24, 235, 72))
 	for i in 5:
@@ -1061,13 +1068,13 @@ func hud() -> void:
 			draw_ui_fill("hud_super_card_filled", filled, progress, true)
 	var card_tint := GOLD if game.cards >= 1.0 else CREAM
 	label("Y • EX" if game.using_pad else "V • EX", Vector2(850, 50), 14, card_tint)
-	label("L3 • ULT" if game.using_pad else "B • ULT", Vector2(850, 67), 14, card_tint)
+	label("RB • ULT" if game.using_pad else "B • ULT", Vector2(850, 67), 14, card_tint)
 	center("E L T E   U N I V E R S I T Y    •    W I N T E R   E X A M I N A T I O N S", Vector2(480, 515), 13, CREAM)
 
 
 func control_summary() -> String:
 	if game.using_pad:
-		return "MOVE  D-PAD/STICK   •   JUMP/PARRY  A   •   SHOOT  RT/X   •   DASH  B   •   AIM LOCK  LT   •   SWAP  RB   •   EX  Y   •   ULT  L3"
+		return "MOVE  D-PAD/STICK   •   JUMP/PARRY  A   •   SHOOT  RT/X   •   DASH  B   •   AIM LOCK  LT   •   SWAP  LB   •   EX  Y   •   ULT  RB"
 	return "MOVE  WASD/ARROWS   •   JUMP/PARRY  SPACE/Z   •   SHOOT  X   •   DASH  C   •   AIM LOCK  SHIFT   •   SWAP  Q   •   EX  V   •   ULT  B"
 
 
@@ -1078,7 +1085,7 @@ func fight_hints() -> void:
 	if parry_teaching:
 		hint("Jump, then tap %s near pink" % ("A" if game.using_pad else "Space/Z"), Vector2(480, 146))
 	elif game.parries == 1 and game.elapsed < game.first_parry_time + 4.0:
-		hint("Parries fill cards. 1 card = Ultimate (%s) or EX (%s)" % (["L3", "Y"] if game.using_pad else ["B", "V"]), Vector2(480, 118))
+		hint("Parries fill cards. 1 card = Ultimate (%s) or EX (%s)" % (["RB", "Y"] if game.using_pad else ["B", "V"]), Vector2(480, 118))
 	elif game.spread_hint > 0.0 and (game.phase != 0 or game.elapsed >= 2.1):
 		hint("Paper Spread is close range. Move closer!", Vector2(480, 118))
 
@@ -1123,7 +1130,7 @@ func dialog() -> void:
 			button(PRIMARY, "retry", game.menu_focus == 0)
 			button(SECONDARY, "continue", game.menu_focus == 1)
 		"demo_end":
-			center("Winter Break!", Vector2(480, 225), 48, INK, true)
+			draw_ui("title_winter_break", Rect2(330, 188, 300, 55))
 			center("Sipu passed Data Structures.", Vector2(480, 277), 23, NAVY)
 			center("END OF LEVEL 1–1  •  THANKS FOR PLAYING", Vector2(480, 315), 16, NAVY)
 			button(Rect2(386, 374, 188, 46), "return_to_title", true)

@@ -24,6 +24,9 @@ func _run() -> void:
 		"FX manifest keeps parryable art separate from damage-only art")
 	_expect(game.studio.ui.size() >= 49 and game.studio.ui.has("buttons/continue_pressed"),
 		"drawn UI loads from the manifest with button states")
+	var winter_break: Texture2D = game.studio.ui.get("title_winter_break")
+	_expect(winter_break != null and winter_break.get_size() == Vector2(600, 110),
+		"the end screen has Bardock's full-size title plate")
 	var button_call := RegEx.create_from_string("(?m)^\\s*button\\(.*?, \"([^\"]+)\",")
 	var button_calls := button_call.search_all(FileAccess.get_file_as_string("res://studio.gd"))
 	_expect(button_calls.size() >= 9, "find every drawn menu button call")
@@ -46,6 +49,7 @@ func _run() -> void:
 	_expect(game.studio.reel.frame("idle", 0.001) == game.studio.reel.frame("idle", idle.duration + 0.001),
 		"idle wraps through the manifest beginning")
 	_check_story(game)
+	_check_pad_mapping()
 	_check_running_shots(game)
 	_check_player_mechanics(game)
 	_check_retest(game)
@@ -53,6 +57,7 @@ func _run() -> void:
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
 	game.start_fight()
+	_expect(game.formatted_deadline() == "15:00", "a new exam starts with fifteen minutes remaining")
 	_expect(is_equal_approx(game.GROUND + game.studio.arena_floor_shift, 505.0), "painted arena foot line aligns to y=1010")
 	game.position_in_arena.x = game.ARENA_END
 	game.studio.camera_x = 0.0
@@ -220,6 +225,27 @@ func _check_running_shots(game: Node) -> void:
 		_expect(game.studio.hero_frame() == frame and game.shots[0].p.is_equal_approx(fingertip),
 			"running shot starts at the displayed frame's fingertip")
 	game.clock = 0.0
+
+
+func _check_pad_mapping() -> void:
+	var buttons := {"left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT,
+		"up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN, "jump": JOY_BUTTON_A,
+		"shoot": JOY_BUTTON_X, "dash": JOY_BUTTON_B, "swap": JOY_BUTTON_LEFT_SHOULDER,
+		"special": JOY_BUTTON_Y, "ultimate": JOY_BUTTON_RIGHT_SHOULDER,
+		"pause": JOY_BUTTON_START, "accept": JOY_BUTTON_X, "back": JOY_BUTTON_B, "replay": JOY_BUTTON_Y}
+	for action in buttons:
+		var event := InputEventJoypadButton.new()
+		event.button_index = buttons[action]
+		_expect(InputMap.action_has_event(action, event), "%s has its documented controller button" % action)
+	var axes := {"left": Vector2(JOY_AXIS_LEFT_X, -1), "right": Vector2(JOY_AXIS_LEFT_X, 1),
+		"up": Vector2(JOY_AXIS_LEFT_Y, -1), "down": Vector2(JOY_AXIS_LEFT_Y, 1),
+		"lock": Vector2(JOY_AXIS_TRIGGER_LEFT, 1), "shoot": Vector2(JOY_AXIS_TRIGGER_RIGHT, 1)}
+	for action in axes:
+		var event := InputEventJoypadMotion.new()
+		event.axis = int(axes[action].x)
+		event.axis_value = axes[action].y
+		_expect(InputMap.action_has_event(action, event) and is_equal_approx(InputMap.action_get_deadzone(action), 0.35),
+			"%s has its documented analog mapping and deadzone" % action)
 
 
 func _check_player_mechanics(game: Node) -> void:

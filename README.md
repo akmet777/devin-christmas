@@ -14,3 +14,24 @@ Visit http://localhost:8080/. If you already have a server on that port, use
 `python3 serve_web.py --port 8081`. A static host can serve the ordinary export
 or negotiate gzip with the sidecar files from `python3 serve_web.py --compress-only`;
 WebAssembly must be served as `application/wasm`.
+
+On a phone, pair your Bluetooth controller before opening the link, rotate to
+landscape, then tap **Tap to play** to focus the game and request fullscreen.
+If the browser does not allow fullscreen, the game stays playable inline.
+
+| Action | Xbox | PlayStation |
+| --- | --- | --- |
+| Move / aim / navigate menus | Left stick or D-pad | Left stick or D-pad |
+| Duck (grounded, aim lock off) | Down | Down |
+| Jump / airborne parry | A | Cross |
+| Shoot | RT or X | R2 or Square |
+| Dash / menu back | B | Circle |
+| Aim lock (hold) | LT | L2 |
+| Weapon swap | LB | L1 |
+| EX (1 card) | Y | Triangle |
+| Ultimate (1 card) | RB | R1 |
+| Pause / resume | Menu | Options |
+| Confirm menu selection | X | Square |
+| Comic advance / hold to skip | A or X | Cross or Square |
+| Comic immediate skip | B or Menu | Circle or Options |
+| Replay comic from loadout | Y | Triangle |
