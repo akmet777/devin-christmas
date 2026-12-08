@@ -18,7 +18,7 @@ const BALL_LAND_TIME := 0.125
 const DUCK_TRANSITION := 0.125
 const SUPER_CHARGE_TIME := 0.40
 const SUPER_BEAM_TIME := 0.66
-const SUPER_DAMAGE := 180.0
+const SUPER_DAMAGE := 60.0
 const CARDS_PER_DAMAGE := 0.0015
 const PARRY_LESSON_TIME := 2.25
 const PARRY_LESSON_TRIES := 2
@@ -123,6 +123,7 @@ var cooldowns := [0.0, 0.0]
 var shot_gap := 0.0
 var pending_swap := false
 var pending_special := false
+var pending_ultimate := false
 var swap_pulse := 0.0
 var card_pulse := 0.0
 var flash := 0.0
@@ -159,6 +160,7 @@ func _ready() -> void:
 	_bind("lock", [KEY_SHIFT], [JOY_BUTTON_LEFT_SHOULDER], [Vector2(JOY_AXIS_TRIGGER_LEFT, 1)])
 	_bind("swap", [KEY_Q], [JOY_BUTTON_RIGHT_SHOULDER])
 	_bind("special", [KEY_V, KEY_L], [JOY_BUTTON_Y])
+	_bind("ultimate", [KEY_B], [JOY_BUTTON_LEFT_STICK])
 	_bind("accept", [KEY_ENTER], [JOY_BUTTON_X])
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
 	_bind("back", [KEY_BACKSPACE], [JOY_BUTTON_B])
@@ -248,6 +250,7 @@ func start_fight() -> void:
 	shot_gap = 0.0
 	pending_swap = false
 	pending_special = false
+	pending_ultimate = false
 	swap_pulse = 0.0
 	card_pulse = 0.0
 	flash = 0.0
@@ -426,6 +429,7 @@ func _physics_process(dt: float) -> void:
 	_decay_feedback(dt)
 	pending_swap = pending_swap or Input.is_action_just_pressed("swap")
 	pending_special = pending_special or Input.is_action_just_pressed("special")
+	pending_ultimate = pending_ultimate or Input.is_action_just_pressed("ultimate")
 	pending_jump = pending_jump or Input.is_action_just_pressed("jump")
 	pending_jump_release = pending_jump_release or Input.is_action_just_released("jump")
 	pending_dash = pending_dash or Input.is_action_just_pressed("dash")
@@ -673,6 +677,7 @@ func _update_player(dt: float, actions_enabled: bool = true) -> void:
 	if not actions_enabled:
 		return
 	if super_charge > 0.0:
+		pending_ultimate = false
 		super_charge -= dt
 		if super_charge <= 0.0:
 			_release_super()
@@ -680,7 +685,11 @@ func _update_player(dt: float, actions_enabled: bool = true) -> void:
 	if hurt_stun > 0.0:
 		return
 	var trigger_special := pending_special
+	var trigger_ultimate := pending_ultimate
 	pending_special = false
+	pending_ultimate = false
+	if trigger_ultimate and _try_ultimate():
+		return
 	if trigger_special and cards >= 1:
 		_fire(loadout[selected], true)
 	elif Input.is_action_pressed("shoot") and cooldowns[selected] <= 0.0 and shot_gap <= 0.0:
@@ -689,19 +698,6 @@ func _update_player(dt: float, actions_enabled: bool = true) -> void:
 
 func _fire(weapon: int, special: bool) -> void:
 	var origin: Vector2 = studio.weapon_muzzle(aim, crouched, special)
-	var full := special and cards >= 5
-	if full:
-		cards -= 5
-		supers_used += 1
-		super_origin = position_in_arena - Vector2(0, 111)
-		super_aim = Vector2.RIGHT if absf(super_origin.y - BOSS.y) <= 82.0 else super_origin.direction_to(BOSS)
-		super_charge = SUPER_CHARGE_TIME
-		invulnerable = maxf(invulnerable, SUPER_CHARGE_TIME + SUPER_BEAM_TIME)
-		hit_stop = maxf(hit_stop, 0.075)
-		kick(5.0, -super_aim)
-		audio.play_cue("super_charge")
-		burst(super_origin, GOLD, 24, super_aim)
-		return
 	if special:
 		cards -= 1
 	audio.play_cue("ex" if special else WEAPON_CUES[weapon])
@@ -712,7 +708,7 @@ func _fire(weapon: int, special: bool) -> void:
 		and aim.x > 0.0 and origin.x + 550.0 * SPREAD_LIFETIME < BOSS.x - 94.0}
 	for i in count:
 		var angle := (i - (count - 1) * 0.5) * (0.13 if weapon == 1 else 0.26)
-		if special and weapon == 1 and not full:
+		if special and weapon == 1:
 			angle = TAU * i / count
 		var velocity := aim.rotated(angle) * float([710, 550, 400, 460][weapon])
 		if weapon == 3:
@@ -737,6 +733,22 @@ func _fire(weapon: int, special: bool) -> void:
 	if special or weapon == 3:
 		kick(3.0 if special else 2.0, -aim)
 	burst(origin, COLORS[weapon], 5 if not special else 12)
+
+
+func _try_ultimate() -> bool:
+	if cards < 1.0 or super_charge > 0.0 or super_beam > 0.0:
+		return false
+	cards -= 1.0
+	supers_used += 1
+	super_origin = position_in_arena - Vector2(0, 111)
+	super_aim = Vector2.RIGHT if absf(super_origin.y - BOSS.y) <= 82.0 else super_origin.direction_to(BOSS)
+	super_charge = SUPER_CHARGE_TIME
+	invulnerable = maxf(invulnerable, SUPER_CHARGE_TIME + SUPER_BEAM_TIME)
+	hit_stop = maxf(hit_stop, 0.075)
+	kick(5.0, -super_aim)
+	audio.play_cue("super_charge")
+	burst(super_origin, GOLD, 24, super_aim)
+	return true
 
 
 func _release_super() -> void:

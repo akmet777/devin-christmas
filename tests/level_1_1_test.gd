@@ -277,15 +277,26 @@ func _check_player_mechanics(game: Node) -> void:
 	Input.action_release("jump")
 	game.start_fight()
 	game.intro = 0.0
-	game.cards = 4.0
+	game.cards = 0.0
+	_expect(not game._try_ultimate(), "Ultimate requires at least one full card")
 	game._confirm_parry(game.position_in_arena)
-	_expect(game.cards == 5.0, "parry fills one complete Super card")
-	game._fire(0, true)
+	_expect(game.cards == 1.0, "parry fills one complete card")
+	game.pending_ultimate = true
+	game._update_player(1.0 / 60.0)
 	_expect(game.cards == 0.0 and game.super_charge > 0.0 and game.super_origin.y < game.GROUND - 90.0,
-		"five cards summon the ultimate above Sipu")
+		"the Ultimate input spends one card and summons the icon above Sipu")
 	game._release_super()
-	_expect(game.super_beam == game.SUPER_BEAM_TIME and game.boss_hp == game.PHASE_HP[0] - 180.0 and game.hit_stop >= 0.1,
+	_expect(game.super_beam == game.SUPER_BEAM_TIME and game.boss_hp == game.PHASE_HP[0] - game.SUPER_DAMAGE and game.hit_stop >= 0.1,
 		"ultimate casts a heavy beam across the arena")
+	game.cards = 5.0
+	_expect(not game._try_ultimate() and game.cards == 5.0, "an active beam blocks another cast without a charge")
+	game.start_fight()
+	game.intro = 0.0
+	game.cards = 5.0
+	game.pending_special = true
+	game._update_player(1.0 / 60.0)
+	_expect(game.cards == 4.0 and game.super_charge == 0.0 and game.shots[0].special,
+		"EX still spends one card on its own shot even with a full meter")
 	game.start_fight()
 
 
@@ -303,8 +314,8 @@ func _check_retest(game: Node) -> void:
 	game.pending_jump = true
 	game._update_player(1.0 / 60.0)
 	_expect(game.parry_window > 0.0 and game.dash == 0.0, "an unavailable dash does not suppress air parry")
-	game.cards = 5.0
-	game._fire(0, true)
+	game.cards = 1.0
+	game._try_ultimate()
 	game._release_super()
 	_expect(game.super_aim.y > 0.0 and game.boss_hp == game.PHASE_HP[0] - game.SUPER_DAMAGE, "Super fired at high altitude aims down and hits once")
 	game.start_fight()

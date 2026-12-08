@@ -1049,7 +1049,7 @@ func hud() -> void:
 			draw_rect(Rect2(x + 2, 60, 92 * game.boss_hp / game.PHASE_HP[i], 6), RED)
 		elif i > game.phase:
 			draw_rect(Rect2(x + 2, 60, 92, 6), Color("#8b8391"))
-	center("DEADLINE  " + game.formatted_deadline(), Vector2(480, 88), 17, NAVY)
+	center("DEADLINE  " + game.formatted_deadline(), Vector2(480, 84), 15, NAVY)
 	draw_ui("endterm_clock", Rect2(610, 28, 31, 35))
 	draw_ui("hud_super_box", Rect2(701, 24, 235, 72))
 	for i in 5:
@@ -1059,15 +1059,16 @@ func hud() -> void:
 		draw_ui("hud_super_card_empty", filled)
 		if progress > 0.0:
 			draw_ui_fill("hud_super_card_filled", filled, progress, true)
-	label("V/Y • SUPER" if game.cards >= 5.0 else ("V/Y • EX" if game.cards >= 1.0 else "CHARGING"),
-		Vector2(850, 59), 15, GOLD if game.cards >= 1.0 else CREAM)
+	var card_tint := GOLD if game.cards >= 1.0 else CREAM
+	label("Y • EX" if game.using_pad else "V • EX", Vector2(850, 50), 14, card_tint)
+	label("L3 • ULT" if game.using_pad else "B • ULT", Vector2(850, 67), 14, card_tint)
 	center("E L T E   U N I V E R S I T Y    •    W I N T E R   E X A M I N A T I O N S", Vector2(480, 515), 13, CREAM)
 
 
 func control_summary() -> String:
 	if game.using_pad:
-		return "MOVE  D-PAD/STICK   •   JUMP/PARRY  A   •   SHOOT  RT/X   •   DASH  B   •   AIM LOCK  LT   •   SWAP  RB   •   EX  Y"
-	return "MOVE  WASD/ARROWS   •   JUMP/PARRY  SPACE/Z   •   SHOOT  X   •   DASH  C   •   AIM LOCK  SHIFT   •   SWAP  Q   •   EX  V"
+		return "MOVE  D-PAD/STICK   •   JUMP/PARRY  A   •   SHOOT  RT/X   •   DASH  B   •   AIM LOCK  LT   •   SWAP  RB   •   EX  Y   •   ULT  L3"
+	return "MOVE  WASD/ARROWS   •   JUMP/PARRY  SPACE/Z   •   SHOOT  X   •   DASH  C   •   AIM LOCK  SHIFT   •   SWAP  Q   •   EX  V   •   ULT  B"
 
 
 func fight_hints() -> void:
@@ -1077,7 +1078,7 @@ func fight_hints() -> void:
 	if parry_teaching:
 		hint("Jump, then tap %s near pink" % ("A" if game.using_pad else "Space/Z"), Vector2(480, 146))
 	elif game.parries == 1 and game.elapsed < game.first_parry_time + 4.0:
-		hint("Parries fill cards. At 5 cards, press %s for Super!" % ("Y" if game.using_pad else "V"), Vector2(480, 118))
+		hint("Parries fill cards. 1 card = Ultimate (%s) or EX (%s)" % (["L3", "Y"] if game.using_pad else ["B", "V"]), Vector2(480, 118))
 	elif game.spread_hint > 0.0 and (game.phase != 0 or game.elapsed >= 2.1):
 		hint("Paper Spread is close range. Move closer!", Vector2(480, 118))
 
