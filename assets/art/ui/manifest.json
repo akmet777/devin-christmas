@@ -151,12 +151,12 @@
     "endterm_clock": {
       "file": "endterm_clock.png",
       "frame_size": [
-        217,
-        246
+        304,
+        344
       ],
       "pivot": [
-        108,
-        123
+        152,
+        172
       ],
       "source": "src/hud.kra"
     },
