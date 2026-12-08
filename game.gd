@@ -61,6 +61,8 @@ const TREE_SHOOT := [0.90, 2.85]
 const TREE_SEED_SPEED := 206.0
 const TREE_SWEEP_SPEED := 160.0
 const TREE_SWEEP_WINDUP := 0.60
+const TREE_SWEEP_JUMP_LEAD := 1.0 / 3.0
+enum TreeSweepTell { NONE, WAIT, JUMP }
 const QUEUE_GATE := 44.0
 const QUEUE_ORB_CHARGE_AGE := 0.42
 const QUEUE_ORB_FIRE_AGE := 1.02
@@ -1268,8 +1270,20 @@ func tree_is_sweep(index: int) -> bool:
 	return attack_cycle % 2 == 1 and index == 1
 
 
-func tree_sweep_warning() -> bool:
-	return phase == 2 and tree_is_sweep(attack_index) and attack_windup() > 0.0
+func tree_sweep_warning() -> TreeSweepTell:
+	if phase != 2 or state != "fight":
+		return TreeSweepTell.NONE
+	if tree_is_sweep(attack_index) and attack_windup() > 0.0:
+		return TreeSweepTell.WAIT
+	for enemy in enemies:
+		if enemy.get("floor_sweep", false) and enemy.p.x >= position_in_arena.x:
+			return TreeSweepTell.JUMP if _tree_sweep_in_jump_range(enemy) else TreeSweepTell.WAIT
+	return TreeSweepTell.NONE
+
+
+func _tree_sweep_in_jump_range(enemy: Dictionary) -> bool:
+	var until_contact: float = (enemy.p.x - position_in_arena.x - HERO_HALF_WIDTH - enemy.radius) / -enemy.v.x
+	return until_contact <= TREE_SWEEP_JUMP_LEAD
 
 
 func _update_attack(dt: float) -> void:
@@ -1278,7 +1292,7 @@ func _update_attack(dt: float) -> void:
 		if not enemies.any(func(e: Dictionary) -> bool: return e.kind == "node" and e.stage == 0):
 			queue_followup = attack_time + QUEUE_WINDUP
 	var charging := attack_windup() > 0.0
-	if charging and not attack_charging:
+	if charging and not attack_charging and not (phase == 2 and tree_is_sweep(attack_index)):
 		audio.play_cue(["stack_tell", "queue_tell", "tree_tell"][phase])
 	attack_charging = charging
 	match phase:
@@ -1323,6 +1337,7 @@ func _update_attack(dt: float) -> void:
 				spawn_enemy(origin, velocity, "seed", attack_index == 1 and not sweep, 16, 0)
 				if sweep:
 					enemies.back().split_after = 4.55
+					enemies.back().floor_sweep = true
 				attack_index += 1
 				audio.play_cue("spawn")
 			elif attack_time >= 4.95:
@@ -1387,6 +1402,10 @@ func _update_enemies(dt: float) -> void:
 		enemy.age += dt
 		if enemy.kind != "node" or not enemy.charged or before >= QUEUE_ORB_FIRE_AGE + QUEUE_ORB_RECOVERY:
 			enemy.p += enemy.v * dt
+		if enemy.get("floor_sweep", false) and not enemy.get("jump_cued", false) \
+				and enemy.p.x >= position_in_arena.x and _tree_sweep_in_jump_range(enemy):
+			enemy.jump_cued = true
+			audio.play_cue("tree_tell")
 		var split_after: float = enemy.get("split_after", INF)
 		if enemy.stage < 2 and before < split_after - WINDUP and enemy.age >= split_after - WINDUP:
 			audio.play_cue("tree_tell")

@@ -123,6 +123,7 @@ func _run() -> void:
 	_check_audio(game)
 	_check_fairness(game)
 	_check_combat_draw_order(game)
+	_check_tree_sweep_warning(game)
 
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
@@ -894,17 +895,57 @@ func _check_combat_draw_order(game: Node) -> void:
 	_expect(probe.calls == ["red tower", "shot", "muzzle", "impact", "block", "tells",
 		"particles and beam", "node", "seed", "seed", "pink tower", "practice", "orb", "seed"],
 		"red Tree sweeps and branches draw once, above shots, muzzle, impacts, particles and beam")
+	probe.free()
+
+
+func _check_tree_sweep_warning(game: Node) -> void:
+	var deadline: float = game.exam_remaining
+	game.starting_phase = 2
+	game.start_fight()
 	game.intro = 0.0
 	game.attack_cycle = 1
 	game.attack_index = 1
 	game.attack_time = game.TREE_SHOOT[1] - game.TREE_SWEEP_WINDUP - 0.01
-	_expect(not game.tree_sweep_warning(), "the floor warning is off before the sweep wind-up")
+	_expect(game.tree_sweep_warning() == game.TreeSweepTell.NONE, "the floor warning is off before the sweep wind-up")
 	game._update_attack(0.02)
-	_expect(game.tree_sweep_warning(), "the floor warning starts before the floor seed launches")
+	_expect(game.tree_sweep_warning() == game.TreeSweepTell.WAIT, "WAIT starts before the floor seed launches")
 	game._update_attack(game.TREE_SWEEP_WINDUP)
-	_expect(not game.tree_sweep_warning() and game.enemies.back().p == game.tree_socket(1),
-		"the floor warning clears on the actual sweep launch")
-	probe.free()
+	_expect(game.tree_sweep_warning() == game.TreeSweepTell.WAIT and game.enemies.back().p == game.tree_socket(1),
+		"WAIT persists when the floor seed launches")
+	game.enemies.back().p.x = 702.0
+	game.position_in_arena.x = 620.0
+	_expect(game.tree_sweep_warning() == game.TreeSweepTell.JUMP, "an approaching seed prompts JUMP")
+	game.position_in_arena.x = 500.0
+	_expect(game.tree_sweep_warning() == game.TreeSweepTell.WAIT, "moving away recomputes the jump timing")
+	for x in [150.0, 500.0, 620.0]:
+		for delay_ticks in [6, 9, 15]:
+			game.start_fight()
+			game.intro = 0.0
+			game.position_in_arena.x = x
+			game.attack_cycle = 1
+			game.attack_index = 1
+			game.attack_time = game.TREE_SHOOT[1] - game.TREE_SWEEP_WINDUP
+			var cue_tick := -1
+			var jumped := false
+			var passed := false
+			for tick in 280:
+				game._physics_process(1.0 / 60.0)
+				if cue_tick < 0 and game.tree_sweep_warning() == game.TreeSweepTell.JUMP:
+					cue_tick = tick
+				if cue_tick >= 0 and tick == cue_tick + delay_ticks - 1:
+					Input.action_press("jump")
+					game.pending_jump = true
+				jumped = jumped or not game.grounded
+				if not game.enemies.is_empty() and game.enemies.front().get("floor_sweep", false):
+					passed = game.enemies.front().p.x < x - game.HERO_HALF_WIDTH - game.enemies.front().radius
+				if passed and game.grounded or game.hp < 3:
+					break
+			Input.action_release("jump")
+			_expect(cue_tick >= 0 and jumped and passed and game.hp == 3,
+				"jump %.0f ms after JUMP clears the sweep at x=%d" % [delay_ticks * 1000.0 / 60.0, x])
+	game.starting_phase = 0
+	game.start_fight()
+	game.exam_remaining = deadline
 
 
 func _check_fairness(game: Node) -> void:

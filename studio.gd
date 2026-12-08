@@ -660,6 +660,7 @@ func draw_combat_layers() -> void:
 			draw_enemy(e)
 	draw_fight_tells()
 	draw_fighter_effects()
+	draw_tree_sweep_tell()
 	for e in game.enemies:
 		if e.kind == "node" and not e.pink:
 			draw_enemy(e)
@@ -675,10 +676,16 @@ func draw_combat_layers() -> void:
 	for e in game.enemies:
 		if e.pink:
 			draw_enemy(e)
-	if game.tree_sweep_warning():
-		var badge: Vector2 = game.tree_socket(game.attack_index) - Vector2(120, 0)
-		draw_lane_arrow(badge)
-		draw_lane_action(badge, "JUMP")
+
+
+func draw_tree_sweep_tell() -> void:
+	var sweep_tell: int = game.tree_sweep_warning()
+	if sweep_tell != game.TreeSweepTell.NONE:
+		var badge := Vector2(game.position_in_arena.x + 88.0, game.QUEUE_ENTRY.y)
+		var jump_now: bool = sweep_tell == game.TreeSweepTell.JUMP
+		draw_lane_arrow(badge, not jump_now)
+		var paper := GOLD.lerp(CREAM, 0.3 + 0.3 * sin(game.clock * 24.0)) if jump_now else CREAM
+		draw_lane_action(badge, "JUMP" if jump_now else "WAIT", paper)
 
 
 func draw_fight_tells() -> void:
@@ -803,8 +810,8 @@ func stack_lane_tell(item: Dictionary) -> void:
 	draw_lane_action(badge, "DUCK" if lane.y < 410.0 else "JUMP")
 
 
-func draw_lane_action(badge: Vector2, action: String) -> void:
-	plate(Rect2(badge + Vector2(-32, -44), Vector2(64, 23)), CREAM, 2.5)
+func draw_lane_action(badge: Vector2, action: String, paper: Color = CREAM) -> void:
+	plate(Rect2(badge + Vector2(-32, -44), Vector2(64, 23)), paper, 2.5)
 	center(action, badge + Vector2(0, -27), 15, INK, true)
 
 
@@ -840,15 +847,16 @@ func queue_entry_tell() -> void:
 	draw_lane_arrow(game.QUEUE_ENTRY - Vector2(42, 0))
 
 
-func draw_lane_arrow(point: Vector2) -> void:
-	if not draw_fx("lane_warning", point, 60):
+func draw_lane_arrow(point: Vector2, neutral: bool = false) -> void:
+	if neutral or not draw_fx("lane_warning", point, 60):
 		var tail := point + Vector2(24, 0)
 		var tip := point - Vector2(24, 0)
+		var color := CREAM if neutral else GOLD
 		draw_line(tail, tip, INK, 10, true)
-		draw_line(tail, tip, GOLD, 5, true)
+		draw_line(tail, tip, color, 5, true)
 		for side in [-1, 1]:
 			draw_line(tip, tip + Vector2(13, side * 10), INK, 10, true)
-			draw_line(tip, tip + Vector2(13, side * 10), GOLD, 5, true)
+			draw_line(tip, tip + Vector2(13, side * 10), color, 5, true)
 
 
 func queue_orb_tell(e: Dictionary) -> void:
