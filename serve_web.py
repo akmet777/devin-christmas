@@ -10,12 +10,14 @@ import shutil
 class WebHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         if Path(self.translate_path(self.path)).suffix in {"", ".html"}:
-            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
     def send_head(self):
         original = Path(self.translate_path(self.path))
         if original.suffix not in {".wasm", ".js", ".pck"}:
+            if original.suffix in {"", ".html"} and "If-Modified-Since" in self.headers:
+                del self.headers["If-Modified-Since"]
             return super().send_head()
         compressed = original.with_name(original.name + ".gz")
         if not original.is_file():
@@ -37,11 +39,20 @@ class WebHandler(SimpleHTTPRequestHandler):
             source = payload.open("rb")
         except OSError:
             return super().send_head()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/wasm" if original.suffix == ".wasm" else self.guess_type(self.path))
-        self.send_header("Content-Length", str(payload.stat().st_size))
+        stat = payload.stat()
+        etag = f'"{stat.st_ino:x}-{stat.st_mtime_ns:x}-{stat.st_size:x}"'
+        fresh = any(tag.strip().removeprefix("W/") in {etag, "*"}
+                    for tag in self.headers.get("If-None-Match", "").split(","))
+        self.send_response(304 if fresh else 200)
+        self.send_header("ETag", etag)
         self.send_header("Vary", "Accept-Encoding")
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", "no-cache, must-revalidate")
+        if fresh:
+            source.close()
+            self.end_headers()
+            return None
+        self.send_header("Content-Type", "application/wasm" if original.suffix == ".wasm" else self.guess_type(self.path))
+        self.send_header("Content-Length", str(stat.st_size))
         if use_gzip:
             self.send_header("Content-Encoding", "gzip")
         self.end_headers()

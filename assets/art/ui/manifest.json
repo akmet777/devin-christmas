@@ -4,6 +4,12 @@
     1080
   ],
   "sprites": {
+    "focus_pointer": {
+      "file": "focus_pointer.png",
+      "frame_size": [64, 64],
+      "pivot": [62, 23],
+      "source": "src/focus_pointer.svg"
+    },
     "title_logo": {
       "file": "title_logo.png",
       "frame_size": [

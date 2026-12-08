@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="glove" x2="0" y2="1">
+      <stop stop-color="#fff9e7"/>
+      <stop offset=".59" stop-color="#fff1cf"/>
+      <stop offset="1" stop-color="#eac18d"/>
+    </linearGradient>
+    <linearGradient id="cuff" x2=".3" y2="1">
+      <stop stop-color="#fff5d8"/>
+      <stop offset="1" stop-color="#dab079"/>
+    </linearGradient>
+    <linearGradient id="sleeve" x2="1" y2="1">
+      <stop stop-color="#55404a"/>
+      <stop offset="1" stop-color="#2b211e"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#302018" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="url(#sleeve)" stroke-width="2.35" d="M4 44.5 10.5 39.8 20.9 51 12.4 55.2Q9.3 56.7 4 51.9 1.1 48.7 4 44.5Z"/>
+    <path fill="url(#glove)" stroke-width="2.45" d="M13.3 38.4C16.6 35.5 16.1 31.7 19 27.6 21.7 23.7 26.2 20.1 32.8 19.9 39.8 19.7 49.5 18.9 55.6 18.8 59 18.7 61.7 20.2 61.7 23.2 61.7 26.1 59.6 27.6 55.9 27.9L40.3 28.8C45.5 29.6 47 32 46.1 34.4Q45.5 36.3 43.4 37.3C44.5 39.3 43.8 41.6 42 42.7Q40.8 43.4 38.9 43.2C39.5 45.6 36.8 47.1 33.5 47.5 28.5 48.1 26 49.7 22.5 50.5 17.2 50.8 12.4 45.2 13.3 38.4Z"/>
+    <path fill="#ba7d51" opacity=".27" stroke="none" d="M17.8 41.3Q22 46.9 29.5 44.8C33 43.4 35.7 43.7 38.7 44.4Q37.7 46 33.1 46.6C28.4 47.2 25.7 49.2 22.5 49.3Q18.5 47.9 17.8 41.3Z"/>
+    <path fill="none" stroke="#fffefa" stroke-width="1.6" d="M22.4 27.5Q26.4 22.8 33 22.6L53.8 21.4M56.9 21.2Q58.2 21.2 59 22"/>
+    <path fill="none" stroke-width="1.7" d="M24.1 37.8Q23.8 34.5 26.9 32.2C29.2 30.4 32.1 29.8 35.2 31.4 38.1 32.9 39.3 34.9 37.6 36.4Q36.3 37.7 33.7 36.4L31.9 35.5M43.4 37.3Q42 37.9 39.7 37.2M38.9 43.2Q36.8 43.1 34.6 41.9"/>
+    <path fill="none" stroke="#8d6649" stroke-width="1.1" d="M19.9 32.4 21.1 30.8M20.7 34.6 22 32.9"/>
+    <path fill="url(#cuff)" stroke-width="2.2" d="M9.5 37.8Q11.2 36.2 13.4 35.9 15.3 35.6 16.1 38.4 18.3 44.9 23.3 48.9 25 50.3 23.6 52.1 22.1 53.9 19.6 54.4 17.9 55 15.8 53 10.8 48.9 8.1 42.8 6.8 39.8 9.5 37.8Z"/>
+    <path fill="none" stroke="#fff9e6" stroke-width="1.15" d="M10.7 39.1Q11.7 38.4 12.9 38.2M10.2 41.5Q12 46.1 16.1 50"/>
+  </g>
+</svg>

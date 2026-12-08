@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/jump_0002.png-002ae37de22f2d5b414fd82a8e92bfa
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

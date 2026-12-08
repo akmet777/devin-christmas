@@ -12,9 +12,8 @@
 			display: grid; place-items: center; container-type: size; padding:
 			env(safe-area-inset-top) env(safe-area-inset-right)
 			env(safe-area-inset-bottom) env(safe-area-inset-left); }
-		canvas { display: block; width: min(100%, calc(100vh * 16 / 9));
-			width: min(100cqw, calc(100cqh * 16 / 9)); height: auto;
-			outline: none; touch-action: none; }
+		canvas { display: block; width: min(100cqw, calc(100cqh * 16 / 9)); height: auto;
+			contain: size layout paint; outline: none; touch-action: none; }
 		#status { position: absolute; text-align: center; color: #f4ead5; font: 1rem system-ui, sans-serif; }
 		#activate { position: absolute; color: #1a1423; background: #f4ead5;
 			border: 2px solid #1a1423; border-radius: .5rem; padding: .7rem 1rem;
@@ -23,7 +22,7 @@
 </head>
 <body>
 	<main>
-		<canvas id="canvas" width="1280" height="720" tabindex="0">
+		<canvas id="canvas" width="960" height="540" tabindex="0">
 			This browser does not support canvas.
 		</canvas>
 		<div id="status" role="status"><p>Loading the winter exam…</p><progress></progress></div>
@@ -36,6 +35,28 @@
 		const progress = status.querySelector('progress');
 		const activate = document.getElementById('activate');
 		const view = document.querySelector('main');
+		let resizeFrame = 0;
+		function fitCanvas() {
+			const style = getComputedStyle(view);
+			const safeWidth = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+			const safeHeight = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+			const viewport = window.visualViewport;
+			const width = Math.min(view.clientWidth, viewport?.width ?? Infinity) - safeWidth;
+			const height = Math.min(view.clientHeight, viewport?.height ?? Infinity) - safeHeight;
+			const fit = Math.max(0, Math.min(width, height * 16 / 9));
+			canvas.style.width = fit + 'px';
+			canvas.style.height = (fit * 9 / 16) + 'px';
+		}
+		function scheduleFit() {
+			cancelAnimationFrame(resizeFrame);
+			resizeFrame = requestAnimationFrame(fitCanvas);
+		}
+		new ResizeObserver(scheduleFit).observe(view);
+		window.addEventListener('resize', scheduleFit);
+		window.addEventListener('orientationchange', scheduleFit);
+		document.addEventListener('fullscreenchange', scheduleFit);
+		window.visualViewport?.addEventListener('resize', scheduleFit);
+		fitCanvas();
 		canvas.addEventListener('pointerdown', () => canvas.focus({ preventScroll: true }));
 		canvas.addEventListener('pointerup', () => {
 			if (activate.hidden) return;
@@ -54,6 +75,7 @@
 				}
 			}
 		}).then(() => {
+			scheduleFit();
 			status.hidden = true;
 			if (matchMedia('(pointer: coarse)').matches) {
 				activate.hidden = false;

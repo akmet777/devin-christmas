@@ -25,6 +25,9 @@ func _run() -> void:
 	_expect(game.studio.ui.size() >= 49 and game.studio.ui.has("buttons/continue_pressed"),
 		"drawn UI loads from the manifest with button states")
 	var winter_break: Texture2D = game.studio.ui.get("title_winter_break")
+	var focus_pointer: Texture2D = game.studio.ui.get("focus_pointer")
+	_expect(focus_pointer != null and focus_pointer.get_size() == Vector2(64, 64),
+		"the manifest loads Bardock's focus glove at its native 64 px")
 	_expect(winter_break != null and winter_break.get_size() == Vector2(600, 110),
 		"the end screen has Bardock's full-size title plate")
 	var button_call := RegEx.create_from_string("(?m)^\\s*button\\(.*?, \"([^\"]+)\",")
@@ -54,6 +57,7 @@ func _run() -> void:
 	_check_running_shots(game)
 	_check_player_mechanics(game)
 	_check_retest(game)
+	_check_audio(game)
 
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
@@ -122,6 +126,7 @@ func _run() -> void:
 	game._fire(1, false)
 	game._update_shots(game.SPREAD_LIFETIME)
 	_expect(game.spread_hint > 0.0 and game.spread_hint_shown, "out-of-range Paper Spread teaches range on expiry")
+	_expect(game.studio.primary_fight_hint().begins_with("Paper Spread"), "the range hint gets the first line even during the opening lesson")
 	game._update_attack(0.16)
 	game._update_attack(0.25)
 	game.position_in_arena = game.stack_position(1, false) + Vector2(-37, 39)
@@ -314,7 +319,7 @@ func _check_player_mechanics(game: Node) -> void:
 		game._update_shots(1.0 / 60.0)
 	_expect(is_equal_approx(game.boss_hp, game.PHASE_HP[0] - 3.8 - 45.0), "prone Pen Shot and EX both hit the boss's feet")
 	_expect(not game.impacts.is_empty() and game.impacts.all(func(impact: Dictionary) -> bool:
-		return is_equal_approx(impact.p.x, 718.0) and impact.p.y >= game.GROUND - 27.0),
+		return is_equal_approx(impact.p.x, 739.0) and impact.p.y >= game.GROUND - 27.0),
 		"low Pen hit marks appear on Stack's painted foot, not at the left edge of the damage box")
 	game.spawn_enemy(game.position_in_arena - Vector2(0, 46), Vector2.ZERO, "block", false, 8.0)
 	game._update_enemies(1.0 / 60.0)
@@ -366,8 +371,18 @@ func _check_player_mechanics(game: Node) -> void:
 		"the Ultimate input spends one card and summons the icon above Sipu")
 	_expect(game.need_card_hint == 0.0, "a successful Ultimate clears the card warning")
 	game._release_super()
-	_expect(game.super_beam == game.SUPER_BEAM_TIME and game.boss_hp == game.PHASE_HP[0] - game.SUPER_DAMAGE and game.hit_stop >= 0.1,
-		"ultimate casts a heavy beam across the arena")
+	var contact: float = game.super_contact_age
+	_expect(game.super_beam == game.SUPER_BEAM_TIME and contact > 0.16 and game.boss_hp == game.PHASE_HP[0],
+		"the far beam does not deal damage on release")
+	game.super_beam -= contact - 0.01
+	game._update_super_contact()
+	_expect(game.boss_hp == game.PHASE_HP[0], "startup leaves HP intact until the beam reaches the boss")
+	game.super_beam -= 0.02
+	game._update_super_contact()
+	game._update_super_contact()
+	_expect(game.boss_hp == game.PHASE_HP[0] - game.SUPER_DAMAGE and game.hit_stop >= 0.1
+		and game.impacts.back().p == game.super_hit_point and game.super_bar_from == game.PHASE_HP[0] and game.super_bar_left > 0.0,
+		"beam contact damages once, at the drawn impact point, and starts the HUD drain")
 	game.cards = 5.0
 	_expect(not game._try_ultimate() and game.cards == 5.0, "an active beam blocks another cast without a charge")
 	game.start_fight()
@@ -397,7 +412,16 @@ func _check_retest(game: Node) -> void:
 	game.cards = 1.0
 	game._try_ultimate()
 	game._release_super()
+	game.super_beam -= game.super_contact_age + 0.01
+	game._update_super_contact()
 	_expect(game.super_aim.y > 0.0 and game.boss_hp == game.PHASE_HP[0] - game.SUPER_DAMAGE, "Super fired at high altitude aims down and hits once")
+	game.start_fight()
+	game.intro = 0.0
+	game.position_in_arena.x = game.ARENA_END
+	game.cards = 1.0
+	game._try_ultimate()
+	game._release_super()
+	_expect(game.super_contact_age < 0.17 and game.boss_hp == game.PHASE_HP[0], "a close beam reaches its target on an earlier startup frame")
 	game.start_fight()
 	Input.action_press("lock")
 	Input.action_press("down")
@@ -414,9 +438,33 @@ func _check_retest(game: Node) -> void:
 	game.intro = 0.0
 	game._physics_process(1.0 / 60.0)
 	_expect(game.enemies.size() == 1 and game.enemies[0].kind == "practice" and game.tower.is_empty(), "the opening parry lesson has one pink and no red attacks")
+	for moving in [false, true]:
+		game.start_fight()
+		game.intro = 0.0
+		game._physics_process(1.0 / 60.0)
+		if moving:
+			Input.action_press("right")
+		Input.action_press("jump")
+		game.pending_jump = true
+		for frame in range(15):
+			if frame == (5 if moving else 2):
+				Input.action_release("jump")
+				game.pending_jump_release = true
+			if frame == (7 if moving else 8):
+				game.pending_jump = true
+			game._physics_process(1.0 / 60.0)
+		Input.action_release("right")
+		_expect(game.parries == 1, "the practice target accepts a %s hop and second tap" % ("moving" if moving else "stationary"))
 	var deadline: float = game.exam_remaining
 	game.start_fight()
 	_expect(game.exam_remaining == deadline and game.elapsed == 0.0, "retry keeps the deadline but resets the grade timer")
+	game._physics_process(0.2)
+	_expect(game.exam_remaining == deadline, "READY does not spend the deadline")
+	game.state = "pause"
+	game._physics_process(0.2)
+	_expect(game.exam_remaining == deadline, "Intermission freezes the deadline")
+	game.state = "fight"
+	game.intro = 0.0
 	game.exam_remaining = 0.01
 	game._physics_process(0.02)
 	_expect(game.state == "timeout" and game.hp == 3, "an expired exam ends live combat even with full health")
@@ -425,6 +473,39 @@ func _check_retest(game: Node) -> void:
 	game.menu_choose(0)
 	_expect(game.state == "fight" and game.exam_remaining == game.EXAM_DEADLINE,
 		"retrying an expired exam opens a fresh deadline")
+	game.exam_remaining = 717.0
+	game.state = "dead"
+	game.menu_choose(1)
+	game.title_armed = true
+	game.open_boss_select()
+	game.boss_select_armed = true
+	game.choose_boss(0)
+	game.loadout_armed = true
+	game.choose_loadout_action()
+	_expect(game.exam_remaining == game.EXAM_DEADLINE, "a fresh title and boss-select route starts a new fifteen-minute exam")
+
+
+func _check_audio(game: Node) -> void:
+	var audio: Node = game.audio
+	for cue in audio.CUES:
+		_expect(audio.players[cue].stream != null and audio.players[cue].bus == &"SFX", "%s loads onto the effects bus" % cue)
+	for name in audio.TRACKS:
+		_expect(audio.tracks[name].loop == (name not in ["victory", "defeat"]), "%s uses the intended loop mode" % name)
+	audio.music_for_state("fight", 1)
+	_expect(audio.track == "queue", "Queue selects its own music")
+	audio.music_for_state("pause", 1)
+	_expect(audio.track == "queue", "Intermission continues the fight track")
+	var sliders: Array = game.studio.VOLUME_CONTROLS
+	var music: Rect2 = game.studio.volume_track(0)
+	var sfx: Rect2 = game.studio.volume_track(1)
+	_expect(game.studio.volume_control_at(sliders[0].get_center()) == 0 and game.studio.volume_control_at(sliders[1].get_center()) == 1,
+		"the pause panel gives each audio bus a separate slider")
+	game.studio.adjust_volume(0, music.position.x + music.size.x * 0.5)
+	game.studio.adjust_volume(1, sfx.position.x)
+	_expect(is_equal_approx(audio.gain[0], 0.5) and AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")),
+		"the Music slider changes gain independently of the SFX mute")
+	audio.set_volume(0, 0.68)
+	audio.set_volume(1, 0.8)
 
 
 func _advance_attack(game: Node, seconds: float) -> void:

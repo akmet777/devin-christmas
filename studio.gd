@@ -32,6 +32,7 @@ const STORY := Rect2(375, 364, 139, 49)
 const LOADOUT := [Rect2(93, 285, 421, 29), Rect2(93, 322, 421, 29)]
 const PRIMARY := Rect2(284, 374, 188, 46)
 const SECONDARY := Rect2(488, 374, 188, 46)
+const VOLUME_CONTROLS := [Rect2(305, 307, 163, 38), Rect2(492, 307, 163, 38)]
 const COMIC_PAGE := Rect2(60, 9, 840, 472.5)
 const COMIC_PANELS := [
 	[Rect2(23, 34, 914, 233), Rect2(23, 278, 453, 228), Rect2(482, 278, 455, 228)],
@@ -53,6 +54,9 @@ var reel: RefCounted
 var boss_reels := {}
 var fx := {}
 var fx_reel: RefCounted
+var button_ink_left: Dictionary = {}
+var low_detail := false
+var slow_frames_for := 0.0
 var ui := {}
 var ui_slices := {}
 var menu_backdrop: Texture2D = CAMPUS
@@ -96,6 +100,9 @@ func _ready() -> void:
 			ui[key] = load(path)
 			if cards[key].has("nine_slice"):
 				ui_slices[key] = cards[key].nine_slice
+			if key.begins_with("buttons/") and key.ends_with("_hover"):
+				var pixels: Image = ui[key].get_image()
+				button_ink_left[key] = pixels.get_used_rect().position.x
 	load_title_layout(ui_manifest.get("title_screen", {}))
 	for key in ["arena", "title", "paper", "intro/page_1", "intro/page_2"]:
 		var path: String = ART + key + ".png"
@@ -199,14 +206,28 @@ func update_view() -> void:
 		world.position = Vector2.ZERO
 	if painted_arena:
 		var target: float = clampf((game.position_in_arena.x - 320.0) * 0.065, -22, 22)
-		camera_x = lerpf(camera_x, target, 0.13) if world.visible and game.state != "loadout" else 0.0
+		camera_x = lerpf(camera_x, target, 0.13) if world.visible and game.state != "loadout" and not low_detail else 0.0
 		world.position.y += arena_floor_shift
 		arena.position.y = -arena_floor_shift
 		for layer in arena_layers:
-			layer.node.position.x = -camera_x * layer.parallax
-	film.visible = game.film_enabled and game.state != "title"
-	world.queue_redraw()
+			if not is_zero_approx(layer.node.position.x - -camera_x * layer.parallax):
+				layer.node.position.x = -camera_x * layer.parallax
+	film.visible = game.film_enabled and game.state != "title" and not low_detail
+	if world.visible:
+		world.queue_redraw()
 	queue_redraw()
+
+
+func _process(dt: float) -> void:
+	if world_view or low_detail or not OS.has_feature("web"):
+		return
+	if game.state == "fight" and Engine.get_frames_per_second() < 40:
+		slow_frames_for += dt
+		if slow_frames_for > 1.25:
+			low_detail = true
+			world.low_detail = true
+	else:
+		slow_frames_for = 0.0
 
 
 func click(p: Vector2) -> void:
@@ -334,7 +355,7 @@ func background() -> void:
 			draw_line(Vector2(x, 452), Vector2((x - 480) * 1.65 + 480, 540), Color("#674245"), 2)
 		draw_line(Vector2(0, 473), Vector2(960, 473), Color("#ad7960"), 2)
 		draw_line(Vector2(0, 502), Vector2(960, 502), Color("#674245"), 2)
-	for i in snow.size():
+	for i in range(0, snow.size(), 5 if low_detail else 1):
 		var p := Vector2(fposmod(snow[i].x + sin(game.clock * 0.6 + i) * 17, 960),
 			fposmod(snow[i].y + game.clock * (12 + (i % 5) * 4), 448) - (42 if painted_arena else 0))
 		draw_circle(p, 0.7 + (i % 7) * 0.25, Color(0.91, 0.94, 1.0, 0.36 + (i % 4) * 0.08))
@@ -574,9 +595,14 @@ func fight() -> void:
 				plate(Rect2(e.p - half, half * 2), c, 3)
 			if e.kind == "practice":
 				draw_arc(e.p, 21 + sin(game.clock * 9.0) * 3.0, 0, TAU, 28, PINK, 2.5, true)
-			else:
+			elif e.kind != "node":
 				center(str(e.stage + 1), e.p + Vector2(0, 6), 17, INK)
 			if e.kind == "node":
+				var badge: Vector2 = e.p + Vector2(10, -28)
+				var leaving: bool = e.p.x - game.QUEUE_GATE < 44.0
+				draw_circle(badge, 13, GOLD if leaving else CREAM, true, -1, true)
+				draw_circle(badge, 11, INK, true, -1, true)
+				center(str(e.stage + 1), badge + Vector2(0, 7), 20, GOLD if leaving else CREAM, true)
 				for k in [-1, 1]:
 					var tilt: float = sin(e.age * 19 + k) * 7
 					draw_line(e.p + Vector2(k * 8, 15), e.p + Vector2(k * 8 + tilt, 24), INK, 4, true)
@@ -609,7 +635,8 @@ func fight() -> void:
 		reel_pose(reel.frame("death", 0.0), game.position_in_arena - Vector2(0, 45 + game.defeat_time * 65),
 			game.facing, Vector2.ONE, 1.0, maxf(0.0, 0.85 - game.defeat_time * 0.55))
 	draw_feedback()
-	for e in game.effects:
+	for i in range(0, game.effects.size(), 4 if low_detail else 1):
+		var e: Dictionary = game.effects[i]
 		var c: Color = e.color
 		c.a = minf(1.0, e.life * 6)
 		draw_circle(e.p, e.r * minf(1.0, e.life * 10), c)
@@ -629,7 +656,7 @@ func draw_feedback() -> void:
 		draw_circle(target, 2, CREAM)
 	if game.parry_window > 0.0:
 		var glove: Vector2 = game.position_in_arena + Vector2(game.facing * 26, -48)
-		draw_fx("parry_smear", glove, 48, 0.0 if game.facing > 0.0 else PI, game.parry_window / 0.19)
+		draw_fx("parry_smear", glove, 48, 0.0 if game.facing > 0.0 else PI, game.parry_window / game.PARRY_WINDOW_TIME)
 		draw_arc(glove, 12, 0, TAU, 18, PINK, 4, true)
 		star(glove, 7, CREAM)
 	if game.parry_confirm > 0.0:
@@ -649,6 +676,17 @@ func draw_feedback() -> void:
 		draw_ultimate()
 
 
+func beam_contact_age(distance: float) -> float:
+	var clip: Dictionary = fx_reel.clips.get("devin_beam_start", {})
+	var frames: Array = clip.get("frames", [])
+	# Visible core's leading edge in each 640 px startup frame.
+	var reach := [40.0, 56.0, 81.0, 103.0, 305.0, 640.0]
+	for i in mini(frames.size(), reach.size()):
+		if distance <= reach[i] / 640.0 * game.SUPER_BEAM_LENGTH:
+			return 0.0 if i == 0 else frames[i - 1].end
+	return clip.get("duration", 0.0)
+
+
 func draw_ultimate() -> void:
 	var source: Vector2 = game.super_origin
 	if game.super_charge > 0.0:
@@ -659,8 +697,8 @@ func draw_ultimate() -> void:
 	var start_time: float = fx_reel.clips.get("devin_beam_start", {}).get("duration", 0.0)
 	var end_time: float = fx_reel.clips.get("devin_beam_end", {}).get("duration", 0.0)
 	var aim: Vector2 = game.super_aim
-	var start := source + aim * 28.0
-	var beam_scale := Vector2(1040.0 / 640.0, Reel.ART_SCALE)
+	var start: Vector2 = source + aim * game.SUPER_BEAM_OFFSET
+	var beam_scale := Vector2(game.SUPER_BEAM_LENGTH / 640.0, Reel.ART_SCALE)
 	draw_set_transform(start, aim.angle())
 	if age < start_time:
 		ultimate_fx("devin_beam_start", Vector2.ZERO, age, beam_scale)
@@ -669,10 +707,10 @@ func draw_ultimate() -> void:
 	else:
 		ultimate_fx("devin_beam_loop", Vector2.ZERO, age - start_time, beam_scale)
 	draw_set_transform(Vector2.ZERO)
-	var impact := Geometry2D.get_closest_point_to_segment(game.BOSS, source, source + aim * 1040.0)
 	var impact_time: float = fx_reel.clips.get("devin_beam_impact", {}).get("duration", 0.0)
-	if age >= start_time and age < start_time + impact_time:
-		ultimate_fx("devin_beam_impact", impact, age - start_time, Vector2.ONE * Reel.ART_SCALE)
+	var impact_age: float = age - game.super_contact_age
+	if game.super_bar_phase == game.phase and game.super_bar_left > 0.0 and impact_age >= 0.0 and impact_age < impact_time:
+		ultimate_fx("devin_beam_impact", game.super_hit_point, impact_age, Vector2.ONE * Reel.ART_SCALE)
 	var fade_time: float = fx_reel.clips.get("devin_icon_fade", {}).get("duration", 0.0)
 	var icon := source + Vector2(0, sin(age * 13.0) * 2.6)
 	if game.super_beam <= fade_time:
@@ -694,8 +732,15 @@ func draw_shot(s: Dictionary) -> void:
 	var p: Vector2 = s.p
 	var direction: Vector2 = s.v.normalized()
 	var key: String = SHOT_KEYS[s.weapon]
+	if s.weapon == 0 and not s.special and fx_reel.clips.has("pen_shot_loop"):
+		draw_set_transform(p, direction.angle())
+		ultimate_fx("pen_shot_loop", Vector2.ZERO, s.age, Vector2.ONE * Reel.ART_SCALE)
+		draw_set_transform(Vector2.ZERO)
+		return
 	if s.special and s.weapon == 2:
-		if draw_fx("highlighter_ex", p, s.radius * 3.0, direction.angle()):
+		if draw_fx("highlighter_ex", p, shot_width("highlighter_ex", s.radius * 6.0), direction.angle()):
+			return
+		if draw_fx(key, p, s.radius * 6.0, direction.angle()):
 			return
 		draw_line(p - direction * 38, p, c, 7, true)
 		draw_line(p - direction * 35, p, CREAM, 3, true)
@@ -711,7 +756,7 @@ func draw_shot(s: Dictionary) -> void:
 	var angle: float = (s.age * 12.0 if s.rolling else s.age * -5.0) if s.weapon == 3 else direction.angle()
 	if s.special and s.weapon in [0, 2]:
 		draw_line(p - direction * 38, p, c, 6, true)
-	if draw_fx(key, p, s.radius * (3.0 if s.special else 3.4), angle):
+	if draw_fx(key, p, shot_width(key, s.radius * (6.0 if s.special else 6.8)), angle):
 		return
 	if s.special and s.weapon == 0:
 		draw_line(p - direction * 46, p, c.darkened(0.52), 10, true)
@@ -739,6 +784,12 @@ func draw_shot(s: Dictionary) -> void:
 	else:
 		draw_line(p - direction * 13, p, c, 3, true)
 		token(p, s.radius, c)
+
+
+func shot_width(key: String, fallback: float) -> float:
+	if fx.has(key) and (key == "highlighter_ex" or (key == "pen_shot" and fx[key].texture.get_width() >= 120)):
+		return fx[key].texture.get_width() * Reel.ART_SCALE
+	return fallback
 
 
 func draw_fx(key: String, point: Vector2, width: float, angle: float = 0.0,
@@ -858,7 +909,7 @@ func hero_frame() -> Dictionary:
 		var index := floori((1.0 - game.dash / game.DASH_TIME) * maxi(1, frames.size() - 1))
 		return reel.frame("dash", 0.0, index)
 	if game.parry_window > 0.0 or game.parry_confirm > 0.0:
-		return reel.frame("parry", 0.19 - game.parry_window + (0.125 - game.parry_confirm if game.parry_confirm > 0.0 else 0.0))
+		return reel.frame("parry", game.PARRY_WINDOW_TIME - game.parry_window + (0.125 - game.parry_confirm if game.parry_confirm > 0.0 else 0.0))
 	var duck := duck_frame()
 	if not duck.is_empty():
 		return duck
@@ -1085,7 +1136,13 @@ func hud() -> void:
 		var x := float(331 + 101 * i)
 		draw_rect(Rect2(x, 58, 96, 10), INK)
 		if i == game.phase:
+			if i == game.super_bar_phase and game.super_bar_left > 0.0:
+				var drain: float = minf(1.0, game.super_bar_left / game.SUPER_BAR_DRAIN)
+				var trail: float = lerpf(game.boss_hp, game.super_bar_from, drain)
+				draw_rect(Rect2(x + 2, 60, 92 * trail / game.PHASE_HP[i], 6), GOLD)
 			draw_rect(Rect2(x + 2, 60, 92 * game.boss_hp / game.PHASE_HP[i], 6), RED)
+			if i == game.super_bar_phase and game.super_bar_left > game.SUPER_BAR_DRAIN:
+				draw_rect(Rect2(x, 58, 96, 10), Color(CREAM, (game.super_bar_left - game.SUPER_BAR_DRAIN) / game.SUPER_BAR_HOLD * 0.65))
 		elif i > game.phase:
 			draw_rect(Rect2(x + 2, 60, 92, 6), Color("#8b8391"))
 	center("DEADLINE  " + game.formatted_deadline(), Vector2(480, 82), 15, NAVY)
@@ -1112,17 +1169,24 @@ func control_summary() -> String:
 
 
 func fight_hints() -> void:
-	if game.need_card_hint > 0.0:
-		hint("Need a card • Parry pink to fill a card", Vector2(480, 118))
-	elif game.phase == 0 and game.elapsed < 2.1 and game.parries == 0:
-		hint("Hold RT to shoot   •   A to jump   •   Down to duck" if game.using_pad else "Hold X to shoot   •   Space/Z to jump   •   Down to duck", Vector2(480, 118))
+	var primary := primary_fight_hint()
+	if not primary.is_empty():
+		hint(primary, Vector2(480, 118))
 	var parry_teaching: bool = game.parries == 0 and game.phase == 0 and game.enemies.any(func(e: Dictionary) -> bool: return e.pink and e.kind in ["block", "practice"])
 	if parry_teaching:
-		hint("Jump, then tap %s near pink" % ("A" if game.using_pad else "Space/Z"), Vector2(480, 146))
-	elif game.need_card_hint <= 0.0 and game.parries == 1 and game.elapsed < game.first_parry_time + 4.0:
-		hint("Parries fill cards. 1 card = Ultimate (%s) or EX (%s)" % (["RB", "Y"] if game.using_pad else ["B", "V"]), Vector2(480, 118))
-	elif game.need_card_hint <= 0.0 and game.spread_hint > 0.0 and (game.phase != 0 or game.elapsed >= 2.1):
-		hint("Paper Spread is close range. Move closer!", Vector2(480, 118))
+		hint("Tap %s to hop toward pink, then tap again near it" % ("A" if game.using_pad else "Space/Z"), Vector2(480, 146))
+
+
+func primary_fight_hint() -> String:
+	if game.need_card_hint > 0.0:
+		return "Need a card • Parry pink to fill a card"
+	if game.spread_hint > 0.0:
+		return "Paper Spread is close range. Move closer!"
+	if game.phase == 0 and game.elapsed < 2.1 and game.parries == 0:
+		return "Hold RT to shoot   •   A to jump   •   Down to duck" if game.using_pad else "Hold X to shoot   •   Space/Z to jump   •   Down to duck"
+	if game.parries == 1 and game.elapsed < game.first_parry_time + 4.0:
+		return "Parries fill cards. 1 card = Ultimate (%s) or EX (%s)" % (["RB", "Y"] if game.using_pad else ["B", "V"])
+	return ""
 
 
 func hint(value: String, point: Vector2) -> void:
@@ -1155,6 +1219,7 @@ func dialog() -> void:
 			center("EXAM PROGRESS  •  %d%%" % int(game.progress() * 100), Vector2(480, 276), 16, NAVY)
 			draw_ui("exam_progress_frame", Rect2(314, 293, 332, 15))
 			draw_ui_fill("exam_progress_fill", Rect2(317, 296, 326, 9), game.progress())
+			center("TIME’S UP!  •  Retry starts a fresh deadline" if game.exam_remaining <= 0.0 else "The deadline keeps counting through Retry", Vector2(480, 335), 16, NAVY)
 			button(PRIMARY, "retry", game.menu_focus == 0)
 			button(SECONDARY, "return_to_title", game.menu_focus == 1)
 		"grade":
@@ -1173,13 +1238,42 @@ func dialog() -> void:
 
 
 func draw_pause() -> void:
-	center("Deadline  " + game.formatted_deadline() + "   •   Attempt  " + game.formatted_time(), Vector2(480, 265), 20, NAVY)
+	center("Deadline paused: " + game.formatted_deadline() + "   •   Attempt  " + game.formatted_time(), Vector2(480, 265), 20, NAVY)
 	var controls := control_summary().split("   •   ")
-	center("   •   ".join(controls.slice(0, 4)), Vector2(480, 287), 13, NAVY)
-	center("   •   ".join(controls.slice(4)), Vector2(480, 305), 13, NAVY)
-	center("M: Sound %s   •   F: Film %s" % ["off" if game.audio.muted else "on", "on" if game.film_enabled else "off"], Vector2(480, 325), 18, NAVY)
+	center("   •   ".join(controls.slice(0, 4)), Vector2(480, 283), 13, NAVY)
+	center("   •   ".join(controls.slice(4)), Vector2(480, 299), 13, NAVY)
+	for i in VOLUME_CONTROLS.size():
+		var r: Rect2 = VOLUME_CONTROLS[i]
+		var track: Rect2 = volume_track(i)
+		var gain: float = game.audio.gain[i]
+		var selected: bool = not game.using_pointer and game.menu_focus == i + 2
+		var title := "%s  %d%%" % [["Music", "SFX"][i], roundi(gain * 100.0)]
+		center(title, Vector2(r.get_center().x, r.position.y + 14.0), 17, RED if selected else NAVY)
+		draw_ui("exam_progress_frame", track)
+		draw_ui_fill("exam_progress_fill", track.grow(-2), gain)
+		draw_ui("hud_weapon_chip_active" if selected else "hud_weapon_chip",
+			Rect2(track.position.x + track.size.x * gain - 6.0, track.position.y - 2.0, 12, 12))
+	center("↑ ↓  AUDIO   •   ← →  ADJUST   •   M: SOUND %s   •   F: FILM %s" %
+		["OFF" if game.audio.muted else "ON", "ON" if game.film_enabled else "OFF"], Vector2(480, 358), 13, NAVY)
 	button(PRIMARY, "resume", game.menu_focus == 0)
 	button(SECONDARY, "leave_exam", game.menu_focus == 1)
+
+
+func volume_track(index: int) -> Rect2:
+	var r: Rect2 = VOLUME_CONTROLS[index]
+	return Rect2(r.position + Vector2(6, 23), Vector2(r.size.x - 12, 8))
+
+
+func volume_control_at(point: Vector2) -> int:
+	for i in VOLUME_CONTROLS.size():
+		if VOLUME_CONTROLS[i].has_point(point):
+			return i
+	return -1
+
+
+func adjust_volume(index: int, x: float) -> void:
+	var track := volume_track(index)
+	game.audio.set_volume(index, (x - track.position.x) / track.size.x)
 
 
 func draw_results() -> void:
@@ -1250,9 +1344,22 @@ func draw_ui(key: String, r: Rect2) -> bool:
 func button(r: Rect2, sprite: String, focused: bool, overscan: bool = true) -> void:
 	var hover := r.has_point(get_local_mouse_position())
 	var down: bool = hover and game.menu_mouse_state == game.state and r.has_point(game.menu_mouse_origin)
-	var pose := "pressed" if down else ("hover" if focused or (hover and not game.using_pad) else "normal")
+	var nav_focus: bool = focused and not game.using_pointer
+	var pose := "pressed" if down else ("hover" if nav_focus or (hover and game.using_pointer) else "normal")
 	var frame := r.grow_individual(2, 13, 2, 13) if overscan else r
-	draw_ui("buttons/%s_%s" % [sprite, pose], frame)
+	if nav_focus:
+		var grow := frame.size * 0.04
+		frame = Rect2(frame.position - grow + Vector2(0, sin(game.clock * 5.0) * 2.0), frame.size + grow * 2.0)
+	var key := "buttons/%s_%s" % [sprite, pose]
+	draw_ui(key, frame)
+	if nav_focus:
+		var hover_key := "buttons/%s_hover" % sprite
+		if not ui.has(hover_key):
+			return
+		var dimensions: Vector2 = ui[hover_key].get_size()
+		var fit := minf(frame.size.x / dimensions.x, frame.size.y / dimensions.y)
+		var inset: float = (frame.size.x - dimensions.x * fit) * 0.5 + button_ink_left.get(hover_key, 0) * fit
+		draw_ui("focus_pointer", Rect2(frame.position.x + inset - 38.0 + sin(game.clock * 5.0) * 2.0, frame.get_center().y - 12.0, 32, 32))
 
 
 func plate(r: Rect2, color: Color, width: float) -> void:

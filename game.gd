@@ -19,6 +19,9 @@ const DUCK_TRANSITION := 0.125
 const SUPER_CHARGE_TIME := 0.40
 const SUPER_BEAM_TIME := 0.66
 const SUPER_DAMAGE := 55.0
+const SUPER_BEAM_OFFSET := 28.0
+const SUPER_BEAM_LENGTH := 1040.0
+const PARRY_WINDOW_TIME := 0.22
 const NEED_CARD_HINT_TIME := 1.6
 const CARDS_PER_DAMAGE := 0.0015
 const PARRY_LESSON_TIME := 2.25
@@ -29,7 +32,9 @@ const MUZZLE_EX_TIME := 0.167
 const PHASES := ["STACK", "QUEUE", "BINARY TREE"]
 const PHASE_HP := [550.0, 650.0, 750.0]
 const EX_DAMAGE := [45.0, 8.0, 16.0, 50.0]
-const STACK_FOOT_INK_X := 718.0
+const STACK_FOOT_INK_X := 739.0
+const SUPER_BAR_HOLD := 0.20
+const SUPER_BAR_DRAIN := 0.40
 const STACK_POP := [1.22, 1.83, 2.44]
 const QUEUE_SPAWN := [0.54, 1.20, 1.86, 2.52]
 const QUEUE_OPEN := [0.54, 2.78, 3.45, 4.12]
@@ -68,6 +73,7 @@ var loadout_armed := false
 var menu_gate_left := 0.0
 var menu_release_age := 0.0
 var menu_mouse_state := ""
+var volume_drag := -1
 var menu_mouse_origin := Vector2.ZERO
 var using_pointer := true
 var film_enabled := true
@@ -151,6 +157,12 @@ var super_charge := 0.0
 var super_beam := 0.0
 var super_origin := Vector2.ZERO
 var super_aim := Vector2.RIGHT
+var super_hit_point := Vector2.ZERO
+var super_contact_age := 0.0
+var super_target_phase := -1
+var super_bar_phase := -1
+var super_bar_from := 0.0
+var super_bar_left := 0.0
 var intro := 0.0
 var victory_timer := 0.0
 var defeat_time := 0.0
@@ -272,6 +284,8 @@ func start_fight() -> void:
 	shake = 0.0
 	super_charge = 0.0
 	super_beam = 0.0
+	super_target_phase = -1
+	super_bar_left = 0.0
 	intro = 1.35
 	victory_timer = 0.0
 	defeat_time = 0.0
@@ -326,12 +340,22 @@ func _input(event: InputEvent) -> void:
 				story_hold_button = button
 			advance_story()
 		return
+	if state == "pause" and volume_drag >= 0 and event is InputEventMouseMotion:
+		studio.adjust_volume(volume_drag, studio.get_local_mouse_position().x)
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var point := studio.get_local_mouse_position()
 		if event.pressed:
+			if state == "pause":
+				volume_drag = studio.volume_control_at(point)
+				if volume_drag >= 0:
+					studio.adjust_volume(volume_drag, point.x)
+					return
 			menu_mouse_origin = point
 			menu_mouse_state = state if (state != "title" or title_armed) and (state != "boss_select" or boss_select_armed) and (state != "loadout" or loadout_armed) else ""
 		else:
+			if volume_drag >= 0:
+				volume_drag = -1
+				return
 			if menu_mouse_state == state and point.distance_to(menu_mouse_origin) < 24.0:
 				studio.click(menu_mouse_origin)
 			menu_mouse_state = ""
@@ -353,21 +377,19 @@ func _notification(what: int) -> void:
 		story_hold_button = ""
 		story_hold = 0.0
 		menu_mouse_state = ""
+		volume_drag = -1
 		pad_debug_button = -1
 
 
 func _physics_process(dt: float) -> void:
 	clock += dt
+	audio.music_for_state(state, phase)
 	if pad_debug_button >= 0:
 		pad_debug_hold += dt
 		if pad_debug_hold >= 2.0:
 			pad_debug_button = -1
 			pad_debug_visible = not pad_debug_visible
 	need_card_hint = maxf(0.0, need_card_hint - dt)
-	if exam_remaining >= 0.0 and state not in ["victory", "grade", "demo_end"]:
-		exam_remaining = maxf(0.0, exam_remaining - dt)
-		if exam_remaining == 0.0 and state == "fight":
-			_defeat("timeout")
 	studio.update_view()
 	if Input.is_action_just_pressed("mute"):
 		audio.toggle_mute()
@@ -400,7 +422,7 @@ func _physics_process(dt: float) -> void:
 			boss_select_armed = _menu_gate_ready(dt)
 		elif Input.is_action_just_pressed("left") or Input.is_action_just_pressed("right"):
 			boss_focus = posmod(boss_focus + (-1 if Input.is_action_just_pressed("left") else 1), PHASES.size())
-			audio.play_cue("tick")
+			audio.play_cue("menu_move")
 		elif Input.is_action_just_pressed("accept"):
 			choose_boss(boss_focus)
 		return
@@ -434,6 +456,7 @@ func _physics_process(dt: float) -> void:
 		return
 	if state == "dead":
 		defeat_time += dt
+		exam_remaining = maxf(0.0, exam_remaining - dt)
 	if state == "timeout":
 		defeat_time += dt
 		if defeat_time >= TIMEOUT_RIBBON_TIME:
@@ -447,26 +470,47 @@ func _physics_process(dt: float) -> void:
 		if state == "fight":
 			state = "pause"
 			menu_focus = 0
+			audio.play_cue("menu_back")
 		elif state == "pause":
 			state = "fight"
+			audio.play_cue("menu_back")
 		elif state == "quit_confirm":
 			state = "pause"
 			menu_focus = 1
 		return
 	if state in ["pause", "dead", "grade", "quit_confirm"]:
 		if Input.is_action_just_pressed("back") and state in ["pause", "quit_confirm"]:
+			audio.play_cue("menu_back")
 			if state == "pause":
 				state = "fight"
 			else:
 				state = "pause"
 				menu_focus = 1
 			return
-		if Input.is_action_just_pressed("left") or Input.is_action_just_pressed("right"):
-			menu_focus = 1 - menu_focus
-		if Input.is_action_just_pressed("accept"):
+		if state == "pause" and (Input.is_action_just_pressed("up") or Input.is_action_just_pressed("down")):
+			menu_focus = posmod(menu_focus + (1 if Input.is_action_just_pressed("down") else -1), 4)
+			audio.play_cue("menu_move")
+		elif Input.is_action_just_pressed("left") or Input.is_action_just_pressed("right"):
+			if state == "pause" and menu_focus >= 2:
+				var channel := menu_focus - 2
+				var delta := 0.1 if Input.is_action_just_pressed("right") else -0.1
+				audio.set_volume(channel, audio.gain[channel] + delta)
+			else:
+				menu_focus = 1 - menu_focus
+			audio.play_cue("menu_move")
+		if Input.is_action_just_pressed("accept") and menu_focus < 2:
 			menu_choose(menu_focus)
 		return
+	if intro <= 0.0:
+		exam_remaining = maxf(0.0, exam_remaining - dt)
+		if exam_remaining == 0.0:
+			_defeat("timeout")
+			return
 	_decay_feedback(dt)
+	if intro <= 0.0:
+		_update_super_contact()
+		if intro > 0.0 or state == "victory":
+			return
 	pending_swap = pending_swap or Input.is_action_just_pressed("swap")
 	pending_special = pending_special or Input.is_action_just_pressed("special")
 	pending_ultimate = pending_ultimate or Input.is_action_just_pressed("ultimate")
@@ -502,6 +546,7 @@ func _physics_process(dt: float) -> void:
 
 
 func menu_choose(choice: int) -> void:
+	audio.play_cue("page_land")
 	if state == "demo_end":
 		exam_remaining = -1.0
 		_show_title()
@@ -548,6 +593,7 @@ func choose_loadout_action() -> void:
 	if not loadout_armed:
 		return
 	if loadout_focus == 2:
+		exam_remaining = EXAM_DEADLINE
 		start_fight()
 	elif loadout_focus == 3:
 		start_story()
@@ -593,6 +639,7 @@ func _leave_story() -> void:
 
 func _show_title() -> void:
 	state = "title"
+	exam_remaining = -1.0
 	title_armed = false
 	_reset_menu_gate()
 
@@ -612,6 +659,7 @@ func _decay_feedback(dt: float) -> void:
 	shake = move_toward(shake, 0.0, dt * (24.0 + shake * 6.0))
 	parry_confirm = maxf(0.0, parry_confirm - dt)
 	super_beam = maxf(0.0, super_beam - dt)
+	super_bar_left = maxf(0.0, super_bar_left - dt)
 
 
 func kick(strength: float, direction: Vector2) -> void:
@@ -648,7 +696,7 @@ func _update_player(dt: float, actions_enabled: bool = true) -> void:
 	if actions_enabled and pending_jump:
 		pending_jump = false
 		if not grounded and dash <= 0.0 and not trigger_dash:
-			parry_window = 0.19
+			parry_window = PARRY_WINDOW_TIME
 		jump_buffer = maxf(0.12, dash + dt) if grounded else 0.12
 		jump_released_since_buffer = false
 	else:
@@ -810,12 +858,24 @@ func _try_ultimate() -> bool:
 
 func _release_super() -> void:
 	super_beam = SUPER_BEAM_TIME
-	hit_stop = maxf(hit_stop, 0.10)
-	kick(11.0, -super_aim)
 	audio.play_cue("super")
-	var hit := Geometry2D.get_closest_point_to_segment(BOSS, super_origin, super_origin + super_aim * 1040)
-	if Rect2(BOSS - Vector2(96, 93), Vector2(192, 211)).grow(20).has_point(hit):
-		damage_boss(SUPER_DAMAGE, hit, GOLD, true, -1, super_aim)
+	var start := super_origin + super_aim * SUPER_BEAM_OFFSET
+	super_hit_point = Geometry2D.get_closest_point_to_segment(BOSS, start, start + super_aim * SUPER_BEAM_LENGTH)
+	super_contact_age = studio.beam_contact_age(start.distance_to(super_hit_point))
+	super_target_phase = phase
+
+
+func _update_super_contact() -> void:
+	if super_target_phase != phase or super_beam <= 0.0 or SUPER_BEAM_TIME - super_beam < super_contact_age:
+		return
+	super_target_phase = -1
+	kick(11.0, -super_aim)
+	audio.play_cue("super_hit")
+	super_bar_phase = phase
+	super_bar_from = boss_hp
+	super_bar_left = SUPER_BAR_HOLD + SUPER_BAR_DRAIN
+	damage_boss(SUPER_DAMAGE, super_hit_point, GOLD, true, -1, super_aim)
+	hit_stop = maxf(hit_stop, 0.10)
 
 
 func _update_shots(dt: float) -> void:
@@ -863,7 +923,7 @@ func _update_shots(dt: float) -> void:
 			shot.volley.marked = true
 			var contact := body if hit_body else feet
 			var impact_point: Vector2 = shot.p.clamp(contact.position, contact.end)
-			if hit_feet and phase == 0:
+			if hit_feet and phase == 0 and shot.weapon == 0:
 				impact_point.x = maxf(impact_point.x, STACK_FOOT_INK_X)
 			if shot.weapon == 1 and not shot.special:
 				spread_hint = 0.0
@@ -915,7 +975,6 @@ func damage_boss(amount: float, point: Vector2, color: Color, special: bool = fa
 		victory_timer = 2.25
 		state = "victory"
 		flash = 0.0
-		audio.play_cue("win")
 	else:
 		phase += 1
 		boss_hp = PHASE_HP[phase]
@@ -967,7 +1026,7 @@ func _update_attack(dt: float) -> void:
 	attack_time += dt
 	var charging := attack_windup() > 0.0
 	if charging and not attack_charging:
-		audio.play_cue("charge")
+		audio.play_cue(["stack_tell", "queue_tell", "tree_tell"][phase])
 	attack_charging = charging
 	match phase:
 		0:
@@ -1015,8 +1074,8 @@ func _update_parry_lesson(dt: float) -> bool:
 	if lesson_time <= 0.0:
 		lesson_time = PARRY_LESSON_TIME
 		lesson_tries += 1
-		var target_x := clampf(position_in_arena.x + 104.0, 120.0, ARENA_END + 30.0)
-		spawn_enemy(Vector2(target_x, GROUND - 72.0), Vector2(-55, 0), "practice", true, 14.0)
+		var target_x := minf(position_in_arena.x + 56.0, ARENA_END + 30.0)
+		spawn_enemy(Vector2(target_x, GROUND - 82.0), Vector2(-45, 0), "practice", true, 14.0)
 	lesson_time -= dt
 	if lesson_time <= 0.0:
 		enemies = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.kind != "practice")
@@ -1038,8 +1097,10 @@ func _update_enemies(dt: float) -> void:
 		var before: float = enemy.age
 		enemy.age += dt
 		enemy.p += enemy.v * dt
+		if enemy.kind == "practice":
+			enemy.p.y = GROUND - 82.0 - minf(enemy.age * 72.0, 31.0)
 		if enemy.kind == "seed" and enemy.stage < 2 and before < SPLIT_TIME - WINDUP and enemy.age >= SPLIT_TIME - WINDUP:
-			audio.play_cue("charge")
+			audio.play_cue("tree_tell")
 		if enemy.kind == "seed" and enemy.stage < 2 and enemy.age >= SPLIT_TIME:
 			enemies.remove_at(i)
 			for branch in [-1, 1]:
@@ -1056,7 +1117,7 @@ func _update_enemies(dt: float) -> void:
 				continue
 			if enemy.age >= 0.55 and not enemy.charged:
 				enemy.charged = true
-				audio.play_cue("charge")
+				audio.play_cue("queue_tell")
 			if enemy.age >= 0.90 and not enemy.fired:
 				enemy.fired = true
 				var velocity := Vector2(-312, -15 if attack_cycle % 2 == 0 else -42)
@@ -1067,7 +1128,8 @@ func _update_enemies(dt: float) -> void:
 			continue
 		var delta: Vector2 = enemy.p - center
 		var radius: float = enemy.radius
-		if enemy.pink and parry_window > 0.0 and delta.length() < radius + 38.0:
+		var parry_reach := 54.0 if enemy.kind == "practice" else 38.0
+		if enemy.pink and parry_window > 0.0 and (enemy.kind != "practice" or not grounded) and delta.length() < radius + parry_reach:
 			enemies.remove_at(i)
 			_confirm_parry(enemy.p)
 		elif enemy.kind != "practice" and absf(delta.x) < radius + (29.0 if crouched else HERO_HALF_WIDTH) and absf(delta.y) < radius + (12.0 if crouched else HERO_HEIGHT * 0.5) and invulnerable <= 0.0:
@@ -1095,6 +1157,7 @@ func _confirm_parry(point: Vector2) -> void:
 	kick(5.0, Vector2.UP)
 	burst(point, PINK, 23)
 	audio.play_cue("parry")
+	audio.play_cue("parry_pop")
 
 
 func _check_boss_contact() -> void:
@@ -1132,7 +1195,8 @@ func _defeat(next_state: String) -> void:
 	menu_focus = 0
 	super_charge = 0.0
 	super_beam = 0.0
-	audio.play_cue("dead")
+	if next_state == "timeout":
+		audio.play_cue("timeout")
 
 
 func _charge(amount: float) -> void:
@@ -1140,6 +1204,7 @@ func _charge(amount: float) -> void:
 	cards = minf(5.0, cards + amount)
 	if floori(cards) > before:
 		card_pulse = 0.17
+		audio.play_cue("card")
 
 
 func burst(point: Vector2, color: Color, count: int, direction: Vector2 = Vector2.ZERO) -> void:

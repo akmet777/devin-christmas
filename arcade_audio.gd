@@ -1,93 +1,129 @@
 extends Node
 
-const RATE := 22050
+const BUSES := [&"Music", &"SFX"]
 const CUES := {
-	"pen": [0.074, 660.0, 390.0, 0.05, 0.27, 0.33],
-	"paper": [0.112, 330.0, 143.0, 0.66, 0.16, 0.58],
-	"marker": [0.136, 450.0, 790.0, 0.03, 0.28, 0.38],
-	"eraser": [0.15, 175.0, 75.0, 0.25, 0.35, 0.62],
-	"ex": [0.30, 220.0, 660.0, 0.05, 0.48, 0.70],
-	"jump": [0.097, 245.0, 500.0, 0.05, 0.28, 0.41],
-	"land": [0.055, 106.0, 61.0, 0.67, 0.02, 0.36],
-	"dash": [0.145, 480.0, 118.0, 0.47, 0.24, 0.52],
-	"parry": [0.26, 660.0, 1190.0, 0.02, 0.41, 0.71],
-	"hurt": [0.22, 253.0, 63.0, 0.31, 0.38, 0.73],
-	"tick": [0.095, 180.0, 108.0, 0.32, 0.24, 0.34],
-	"spawn": [0.13, 200.0, 91.0, 0.14, 0.40, 0.48],
-	"split": [0.13, 416.0, 240.0, 0.22, 0.18, 0.48],
-	"swap": [0.082, 392.0, 812.0, 0.0, 0.28, 0.30],
-	"contact": [0.056, 260.0, 148.0, 0.17, 0.24, 0.29],
-	"heavy_contact": [0.18, 180.0, 82.0, 0.34, 0.40, 0.60],
-	"skid": [0.10, 110.0, 43.0, 0.76, 0.07, 0.38],
-	"charge": [0.23, 412.0, 587.0, 0.0, 0.14, 0.40],
-	"need_card": [0.14, 213.0, 106.0, 0.24, 0.20, 0.40],
-	"super_charge": [0.26, 175.0, 880.0, 0.09, 0.46, 0.57],
-	"super": [0.34, 565.0, 83.0, 0.27, 0.36, 0.81],
-	"page_tap": [0.078, 510.0, 210.0, 0.66, 0.06, 0.26],
-	"page_land": [0.13, 175.0, 84.0, 0.54, 0.07, 0.34],
-	"page_turn": [0.40, 630.0, 144.0, 0.81, 0.04, 0.35],
+	"pen": -12.0, "paper": -11.0, "marker": -12.0, "eraser": -10.0,
+	"ex": -5.0, "jump": -12.0, "land": -15.0, "dash": -9.0,
+	"parry": -5.0, "parry_pop": -10.0, "hurt": -4.0, "tick": -15.0,
+	"spawn": -13.0, "split": -11.0, "swap": -11.0, "contact": -13.0,
+	"heavy_contact": -6.0, "skid": -14.0, "stack_tell": -6.0, "queue_tell": -6.0,
+	"tree_tell": -6.0, "need_card": -7.0, "super_charge": -4.0,
+	"super": -4.0, "super_hit": -4.0, "page_tap": -12.0, "page_land": -8.0,
+	"page_turn": -8.0, "menu_move": -11.0, "menu_back": -9.0, "card": -9.0,
+	"start": -9.0, "phase": -8.0, "timeout": -7.0, "title_sting": -10.0,
 }
+const TRACKS := ["menu", "stack", "queue", "tree", "victory", "defeat"]
+const RAPID := ["pen", "paper", "marker", "eraser", "contact", "land", "tick"]
+const ACCENTS := ["parry", "hurt", "super_charge", "super", "super_hit", "timeout"]
+const MUSIC_LEVEL := -5.0
 
 var players: Dictionary = {}
+var gain := [0.68, 0.8]
 var muted := false
+var last_cue: Dictionary = {}
+var tracks: Dictionary = {}
+var decks: Array[AudioStreamPlayer] = []
+var deck := 0
+var track := ""
+var fade := 1.0
+var duck := 0.0
 var rng := RandomNumberGenerator.new()
+var playback_enabled := DisplayServer.get_name() != "headless"
 
 
 func _ready() -> void:
-	rng.seed = 9081
+	for i in BUSES.size():
+		if AudioServer.get_bus_index(BUSES[i]) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, BUSES[i])
+		_apply_volume(i)
 	for cue in CUES:
-		var spec: Array = CUES[cue]
-		_add_cue(cue, _tone(spec))
-	_add_cue("start", _sequence([440.0, 587.33, 880.0], 0.12))
-	_add_cue("phase", _sequence([329.63, 493.88, 659.25], 0.12))
-	_add_cue("win", _sequence([523.25, 659.25, 783.99, 1046.50], 0.16))
-	_add_cue("dead", _sequence([311.13, 261.63, 155.56], 0.17))
-	_add_cue("title_sting", _sequence([392.0, 523.25, 659.25, 783.99], 0.11))
+		var player := AudioStreamPlayer.new()
+		player.stream = load("res://assets/audio/sfx/%s.wav" % cue)
+		player.bus = BUSES[1]
+		player.volume_db = CUES[cue]
+		player.max_polyphony = 1 if cue in RAPID else 2
+		add_child(player)
+		players[cue] = player
+	for name in TRACKS:
+		var stream: AudioStreamOggVorbis = load("res://assets/audio/music/%s.ogg" % name)
+		stream.loop = name not in ["victory", "defeat"]
+		tracks[name] = stream
+	for i in 2:
+		var player := AudioStreamPlayer.new()
+		player.bus = BUSES[0]
+		add_child(player)
+		decks.append(player)
+
+
+func music_for_state(state: String, phase: int) -> void:
+	var next := "menu"
+	match state:
+		"fight", "pause", "quit_confirm":
+			next = TRACKS[phase + 1]
+		"victory", "grade":
+			next = "victory"
+		"timeout", "dead":
+			next = "defeat"
+	if next == track:
+		return
+	track = next
+	if not playback_enabled:
+		return
+	var first := not decks[deck].playing
+	deck = 1 - deck
+	decks[deck].stream = tracks[next]
+	fade = 1.0 if first else 0.0
+	decks[deck].volume_db = MUSIC_LEVEL if first else -60.0
+	decks[deck].play()
+
+
+func _process(dt: float) -> void:
+	fade = minf(1.0, fade + dt / 0.48)
+	duck = move_toward(duck, 0.0, dt * 1.8)
+	var level := MUSIC_LEVEL - 9.0 * duck
+	decks[deck].volume_db = level + linear_to_db(maxf(0.001, sqrt(fade)))
+	var other := decks[1 - deck]
+	if other.playing:
+		if fade == 1.0:
+			other.stop()
+		else:
+			other.volume_db = level + linear_to_db(maxf(0.001, sqrt(1.0 - fade)))
+
+
+func _exit_tree() -> void:
+	for player in decks:
+		player.stop()
+	for player in players.values():
+		player.stop()
 
 
 func play_cue(cue: String) -> void:
-	if not muted:
-		players[cue].play()
+	if not playback_enabled or muted or not players.has(cue):
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(last_cue.get(cue, -1000)) < (85 if cue in RAPID else 45):
+		return
+	last_cue[cue] = now
+	var player: AudioStreamPlayer = players[cue]
+	player.pitch_scale = rng.randf_range(0.95, 1.05)
+	if cue in ACCENTS:
+		duck = 1.0
+	player.play()
+
+
+func set_volume(index: int, value: float) -> void:
+	gain[index] = clampf(value, 0.0, 1.0)
+	_apply_volume(index)
+
+
+func _apply_volume(index: int) -> void:
+	var bus := AudioServer.get_bus_index(BUSES[index])
+	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(0.001, gain[index])))
+	AudioServer.set_bus_mute(bus, muted or gain[index] <= 0.0)
 
 
 func toggle_mute() -> void:
 	muted = not muted
-	if muted:
-		for player in players.values():
-			player.stop()
-
-
-func _add_cue(key: String, data: PackedByteArray) -> void:
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = RATE
-	stream.data = data
-	var player := AudioStreamPlayer.new()
-	player.stream = stream
-	player.max_polyphony = 2
-	add_child(player)
-	players[key] = player
-
-
-func _tone(spec: Array) -> PackedByteArray:
-	var data := PackedByteArray()
-	var samples := int(spec[0] * RATE)
-	data.resize(samples * 2)
-	var angle := 0.0
-	for i in samples:
-		var t := float(i) / samples
-		var frequency := lerpf(spec[1], spec[2], t)
-		var level: float = minf(1, t * 42) * pow(1.0 - t, 1.8) * spec[5]
-		var square := 1.0 if sin(angle) > 0.0 else -1.0
-		var wave: float = sin(angle) * (1.0 - spec[4]) + square * spec[4]
-		wave = lerpf(wave, rng.randf_range(-1, 1), spec[3])
-		data.encode_s16(i * 2, roundi(wave * level * 13000))
-		angle += TAU * frequency / RATE
-	return data
-
-
-func _sequence(notes: Array, duration: float) -> PackedByteArray:
-	var data := PackedByteArray()
-	for note in notes:
-		data.append_array(_tone([duration, note, note, 0.0, 0.25, 0.66]))
-	return data
+	for index in BUSES.size():
+		_apply_volume(index)
