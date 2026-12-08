@@ -18,7 +18,7 @@ const BALL_LAND_TIME := 0.125
 const DUCK_TRANSITION := 0.125
 const SUPER_CHARGE_TIME := 0.40
 const SUPER_BEAM_TIME := 0.66
-const SUPER_DAMAGE := 35.0
+const SUPER_DAMAGE := 30.0
 const SUPER_BEAM_OFFSET := 28.0
 const SUPER_BEAM_LENGTH := 1040.0
 const PARRY_WINDOW_TIME := 0.22
@@ -30,14 +30,21 @@ const EXAM_DEADLINE := 900.0
 const TIMEOUT_RIBBON_TIME := 1.25
 const MUZZLE_EX_TIME := 0.167
 const PHASES := ["STACK", "QUEUE", "BINARY TREE"]
-const PHASE_HP := [350.0, 425.0, 500.0]
-const EX_DAMAGE := [29.0, 5.0, 10.0, 32.0]
+const PHASE_HP := [300.0, 425.0, 500.0]
+const EX_DAMAGE := [29.0, 4.5, 10.0, 32.0]
 const STACK_FOOT_INK_X := 739.0
 const SUPER_BAR_HOLD := 0.20
 const SUPER_BAR_DRAIN := 0.40
 const STACK_POP := [1.22, 1.83, 2.44]
+const STACK_OPEN := [1.36, 2.27, 3.18]
+const STACK_BLOCK_SPEED := 320.0
+const STACK_JUMP_SPEED := 250.0
+const STACK_JUMP_LAUNCH := 0.90
+const STACK_JUMP_END := 3.55
+const STACK_PINK_TIER := 1
 const QUEUE_SPAWN := [0.54, 1.99, 3.44, 4.89]
-const QUEUE_OPEN := [0.54, 2.19, 3.64, 5.09]
+const QUEUE_OPEN := [0.64, 4.42, 5.87, 7.32]
+const QUEUE_WINDUP := 0.60
 const TREE_SHOOT := [0.77, 1.94]
 const QUEUE_GATE := 44.0
 const QUEUE_ORB_CHARGE_AGE := 0.42
@@ -121,6 +128,7 @@ var parries := 0
 var first_parry_time := 0.0
 var lesson_tries := 0
 var lesson_time := 0.0
+var jump_lesson := -1.0
 var supers_used := 0
 var using_pad := false
 var spread_hint := 0.0
@@ -261,6 +269,7 @@ func start_fight() -> void:
 	first_parry_time = 0.0
 	lesson_tries = 0
 	lesson_time = 0.0
+	jump_lesson = -1.0
 	supers_used = 0
 	spread_hint = 0.0
 	spread_hint_shown = false
@@ -397,7 +406,7 @@ func _physics_process(dt: float) -> void:
 			pad_debug_button = -1
 			pad_debug_visible = not pad_debug_visible
 	need_card_hint = maxf(0.0, need_card_hint - dt)
-	studio.update_view()
+	studio.request_view_update()
 	if Input.is_action_just_pressed("mute"):
 		audio.toggle_mute()
 	if Input.is_action_just_pressed("film"):
@@ -463,7 +472,6 @@ func _physics_process(dt: float) -> void:
 		return
 	if state == "dead":
 		defeat_time += dt
-		exam_remaining = maxf(0.0, exam_remaining - dt)
 	if state == "timeout":
 		defeat_time += dt
 		if defeat_time >= TIMEOUT_RIBBON_TIME:
@@ -478,7 +486,7 @@ func _physics_process(dt: float) -> void:
 			state = "pause"
 			menu_focus = 0
 			audio.play_cue("menu_back")
-		elif state == "pause":
+		elif state == "pause" and not OS.has_feature("web"):
 			state = "fight"
 			audio.play_cue("menu_back")
 		elif state == "quit_confirm":
@@ -489,7 +497,8 @@ func _physics_process(dt: float) -> void:
 		if Input.is_action_just_pressed("back") and state in ["pause", "quit_confirm"]:
 			audio.play_cue("menu_back")
 			if state == "pause":
-				state = "fight"
+				if not OS.has_feature("web"):
+					state = "fight"
 			else:
 				state = "pause"
 				menu_focus = 1
@@ -513,11 +522,6 @@ func _physics_process(dt: float) -> void:
 		if exam_remaining == 0.0:
 			_defeat("timeout")
 			return
-	_decay_feedback(dt)
-	if intro <= 0.0:
-		_update_super_contact()
-		if intro > 0.0 or state == "victory":
-			return
 	pending_swap = pending_swap or Input.is_action_just_pressed("swap")
 	pending_special = pending_special or Input.is_action_just_pressed("special")
 	pending_ultimate = pending_ultimate or Input.is_action_just_pressed("ultimate")
@@ -527,6 +531,11 @@ func _physics_process(dt: float) -> void:
 	if hit_stop > 0.0:
 		hit_stop -= dt
 		return
+	_decay_feedback(dt)
+	if intro <= 0.0:
+		_update_super_contact()
+		if intro > 0.0 or state == "victory" or hit_stop > 0.0:
+			return
 	intro = maxf(0.0, intro - dt)
 	if intro > 0.0:
 		_update_player(dt, false)
@@ -811,13 +820,13 @@ func _fire(weapon: int, special: bool) -> void:
 	audio.play_cue("ex" if special else WEAPON_CUES[weapon])
 	var count := 5 if weapon == 1 else 1
 	if special:
-		count = [1, 12, 3, 1][weapon]
+		count = [1, 7, 3, 1][weapon]
 	var volley := {"marked": false, "out_of_range": not special and weapon == 1
 		and aim.x > 0.0 and origin.x + 550.0 * SPREAD_LIFETIME < BOSS.x - 94.0}
 	for i in count:
-		var angle := (i - (count - 1) * 0.5) * (0.13 if weapon == 1 else 0.26)
+		var angle := (i - (count - 1) * 0.5) * 0.26
 		if special and weapon == 1:
-			angle = TAU * i / count
+			angle = (i - 3) * TAU / 30.0
 		var velocity := aim.rotated(angle) * float([710, 550, 400, 460][weapon])
 		if weapon == 3:
 			velocity.y -= 170
@@ -825,12 +834,13 @@ func _fire(weapon: int, special: bool) -> void:
 		if special:
 			damage = EX_DAMAGE[weapon]
 		shots.append({"p": origin, "v": velocity, "age": 0.0,
+			"delay": float(absi(i - 2)) * 0.018 if weapon == 1 and not special else 0.0,
 			"life": SPREAD_LIFETIME if weapon == 1 and not special else 2.9,
 			"damage": damage, "weapon": weapon, "low": crouched,
 			"radius": 13.0 if special else 6.0,
 			"bounces": 0, "special": special, "hit_boss": false,
 			"rolling": false, "roll_age": 0.0, "volley": volley,
-			"target": BOSS + Vector2(0, (i - 1) * 45 if count == 3 else 0)})
+			"target": BOSS + Vector2(0, (i - 1) * 45 if count == 3 else ((i - 3) * 15 if weapon == 1 and special else 0))})
 	muzzle = MUZZLE_EX_TIME if special else 0.085
 	muzzle_fx_left = studio.projectile_clip_duration("pen_muzzle_anim") if weapon == 0 else 0.0
 	muzzle_point = origin
@@ -857,7 +867,6 @@ func _try_ultimate() -> bool:
 	super_origin = position_in_arena - Vector2(0, 111)
 	super_aim = Vector2.RIGHT if absf(super_origin.y - BOSS.y) <= 82.0 else super_origin.direction_to(BOSS)
 	super_charge = SUPER_CHARGE_TIME
-	invulnerable = maxf(invulnerable, SUPER_CHARGE_TIME + SUPER_BEAM_TIME)
 	hit_stop = maxf(hit_stop, 0.075)
 	kick(5.0, -super_aim)
 	audio.play_cue("super_charge")
@@ -890,16 +899,22 @@ func _update_super_contact() -> void:
 func _update_shots(dt: float) -> void:
 	for i in range(shots.size() - 1, -1, -1):
 		var shot := shots[i]
-		shot.age += dt
-		if shot.weapon == 2:
+		var step := dt
+		if shot.delay > 0.0:
+			step = maxf(0.0, dt - shot.delay)
+			shot.delay = maxf(0.0, shot.delay - dt)
+			if step <= 0.0:
+				continue
+		shot.age += step
+		if shot.weapon == 2 or (shot.weapon == 1 and shot.special):
 			var direction: Vector2 = shot.p.direction_to(shot.target)
-			shot.v = shot.v.lerp(direction * 440, minf(1.0, dt * 12))
+			shot.v = shot.v.lerp(direction * (440 if shot.weapon == 2 else 550), minf(1.0, step * (12 if shot.weapon == 2 else 8)))
 		elif shot.weapon == 3:
 			if shot.rolling:
 				shot.roll_age += dt
 			else:
 				shot.v.y += 980 * dt
-		shot.p += shot.v * dt
+		shot.p += shot.v * step
 		if shot.weapon == 3 and not shot.rolling and shot.p.y + shot.radius >= GROUND:
 			shot.p.y = GROUND - shot.radius
 			audio.play_cue("skid")
@@ -928,12 +943,15 @@ func _update_shots(dt: float) -> void:
 			shot.hit_boss = true
 			if not shot.special or shot.weapon not in [0, 2, 3]:
 				shots.remove_at(i)
-			var mark: bool = shot.special or shot.weapon != 1 or not bool(shot.volley.marked)
+			var mark: bool = shot.weapon != 1 or not bool(shot.volley.marked)
 			shot.volley.marked = true
 			var contact := body if hit_body else feet
 			var impact_point: Vector2 = shot.p.clamp(contact.position, contact.end)
-			if hit_feet and phase == 0 and shot.weapon == 0:
-				impact_point.x = maxf(impact_point.x, STACK_FOOT_INK_X)
+			if phase == 0 and shot.weapon == 0:
+				if hit_feet:
+					impact_point.x = maxf(impact_point.x, STACK_FOOT_INK_X)
+				elif not shot.special and not shot.low and hit_body:
+					impact_point = studio.stack_impact_point(impact_point)
 			if shot.weapon == 1 and not shot.special:
 				spread_hint = 0.0
 				spread_hint_shown = true
@@ -1004,8 +1022,12 @@ func attack_windup() -> float:
 	var launch := -1.0
 	match phase:
 		0:
-			if attack_index in [3, 4, 5]:
-				launch = STACK_POP[attack_index - 3]
+			if jump_lesson >= 0.0 and jump_lesson < STACK_JUMP_LAUNCH:
+				launch = STACK_JUMP_LAUNCH
+				var until_jump := launch - jump_lesson
+				return 1.0 - until_jump / WINDUP if until_jump < WINDUP else 0.0
+			elif attack_index in [3, 4, 5]:
+				launch = stack_pop_times()[attack_index - 3]
 		1:
 			var queue_times := QUEUE_OPEN if attack_cycle == 0 else QUEUE_SPAWN
 			if attack_index < queue_times.size():
@@ -1014,14 +1036,27 @@ func attack_windup() -> float:
 			if attack_index < TREE_SHOOT.size():
 				launch = TREE_SHOOT[attack_index]
 	var until := launch - attack_time
-	return 1.0 - until / WINDUP if until >= 0.0 and until < WINDUP else 0.0
+	var duration := QUEUE_WINDUP if phase == 1 else WINDUP
+	return 1.0 - until / duration if until >= 0.0 and until < duration else 0.0
+
+
+func stack_pop_times() -> Array:
+	return STACK_OPEN if attack_cycle == 0 else STACK_POP
+
+
+func stack_lane(tier: int) -> Vector2:
+	var alternate := attack_cycle >= 2 and attack_cycle % 2 == 1
+	var heights := [399, 377, 426] if alternate else [423, 364, 423]
+	return Vector2(677, heights[tier])
+
+
+func stack_lane_is_high(height: float) -> bool:
+	return height <= 377.0
 
 
 func stack_position(tier: int, lifting: bool) -> Vector2:
 	var rest := Vector2(657, 430 - tier * 32)
-	var heights := [423, 364, 423] if attack_cycle % 2 == 0 else [399, 377, 426]
-	var lane := Vector2(677, heights[tier])
-	return rest.lerp(lane, attack_windup()) if lifting else rest
+	return rest.lerp(stack_lane(tier), attack_windup()) if lifting else rest
 
 
 func _next_attack_cycle() -> void:
@@ -1044,17 +1079,16 @@ func _update_attack(dt: float) -> void:
 		0:
 			if attack_index < 3:
 				if attack_time >= 0.16 + attack_index * 0.25:
-					tower.push_back({"tier": attack_index, "pink": attack_index == 1})
+					tower.push_back({"tier": attack_index, "pink": attack_index == STACK_PINK_TIER})
 					attack_index += 1
 					audio.play_cue("tick")
-			elif attack_index < 6 and attack_time >= STACK_POP[attack_index - 3]:
+			elif attack_index < 6 and attack_time >= stack_pop_times()[attack_index - 3]:
 				var block: Dictionary = tower.pop_back()
-				var heights := [423, 364, 423] if attack_cycle % 2 == 0 else [399, 377, 426]
 				if not block.get("parried", false):
-					spawn_enemy(Vector2(677, heights[block.tier]), Vector2(-380, 0), "block", block.pink, 14, block.tier)
+					_spawn_stack_block(block.tier, "block", block.pink)
 				attack_index += 1
 				audio.play_cue("spawn")
-			elif attack_time >= 3.65:
+			elif attack_time >= (4.30 if attack_cycle == 0 else 3.65):
 				_next_attack_cycle()
 		1:
 			var queue_times := QUEUE_OPEN if attack_cycle == 0 else QUEUE_SPAWN
@@ -1082,14 +1116,28 @@ func spawn_enemy(point: Vector2, velocity: Vector2, kind: String, pink: bool, ra
 		"radius": radius, "age": 0.0, "stage": stage, "fired": false, "charged": false, "orb_caster": orb_caster})
 
 
+func _spawn_stack_block(tier: int, kind: String, pink: bool, speed: float = STACK_BLOCK_SPEED) -> void:
+	spawn_enemy(stack_lane(tier), Vector2(-speed, 0), kind, pink, 14.0, tier)
+
+
 func _update_parry_lesson(dt: float) -> bool:
-	if phase != 0 or parries > 0 or (lesson_tries >= PARRY_LESSON_TRIES and lesson_time <= 0.0):
+	if phase != 0:
 		return false
+	if parries > 0 or (lesson_tries >= PARRY_LESSON_TRIES and lesson_time <= 0.0):
+		if jump_lesson >= STACK_JUMP_END or lesson_tries == 0:
+			return false
+		var before := jump_lesson
+		jump_lesson = maxf(0.0, jump_lesson) + dt
+		if before < STACK_JUMP_LAUNCH - WINDUP and jump_lesson >= STACK_JUMP_LAUNCH - WINDUP:
+			audio.play_cue("stack_tell")
+		if before < STACK_JUMP_LAUNCH and jump_lesson >= STACK_JUMP_LAUNCH:
+			_spawn_stack_block(2, "block", false, STACK_JUMP_SPEED)
+			audio.play_cue("spawn")
+		return true
 	if lesson_time <= 0.0:
 		lesson_time = PARRY_LESSON_TIME
 		lesson_tries += 1
-		var target_x := minf(position_in_arena.x + 56.0, ARENA_END + 30.0)
-		spawn_enemy(Vector2(target_x, GROUND - 82.0), Vector2(-45, 0), "practice", true, 14.0)
+		_spawn_stack_block(STACK_PINK_TIER, "practice", true)
 	lesson_time -= dt
 	if lesson_time <= 0.0:
 		enemies = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.kind != "practice")
@@ -1112,16 +1160,14 @@ func _update_enemies(dt: float) -> void:
 		enemy.age += dt
 		if enemy.kind != "node" or not enemy.charged or before >= QUEUE_ORB_FIRE_AGE + QUEUE_ORB_RECOVERY:
 			enemy.p += enemy.v * dt
-		if enemy.kind == "practice":
-			enemy.p.y = GROUND - 82.0 - minf(enemy.age * 72.0, 31.0)
 		if enemy.kind == "seed" and enemy.stage < 2 and before < SPLIT_TIME - WINDUP and enemy.age >= SPLIT_TIME - WINDUP:
 			audio.play_cue("tree_tell")
 		if enemy.kind == "seed" and enemy.stage < 2 and enemy.age >= SPLIT_TIME:
 			enemies.remove_at(i)
 			for branch in [-1, 1]:
-				var velocity: Vector2 = enemy.v.rotated(branch * (0.38 if enemy.stage == 0 else 0.23))
+				var velocity := tree_branch_velocity(enemy.v, enemy.stage, branch)
 				var side: Vector2 = enemy.v.normalized().orthogonal() * (enemy.radius * 0.83 + 2.0) * branch
-				spawn_enemy(enemy.p + side, velocity * 1.13, "seed", enemy.pink and branch == 1, enemy.radius * 0.77, enemy.stage + 1)
+				spawn_enemy(enemy.p + side, velocity, "seed", enemy.pink and branch == 1, enemy.radius * 0.77, enemy.stage + 1)
 			burst(enemy.p, GOLD, 6)
 			audio.play_cue("split")
 			continue
@@ -1144,11 +1190,10 @@ func _update_enemies(dt: float) -> void:
 			continue
 		var delta: Vector2 = enemy.p - center
 		var radius: float = enemy.radius
-		var parry_reach := 54.0 if enemy.kind == "practice" else 38.0
-		if enemy.pink and parry_window > 0.0 and (enemy.kind != "practice" or not grounded) and delta.length() < radius + parry_reach:
+		if enemy.pink and parry_window > 0.0 and delta.length() < radius + 38.0:
 			enemies.remove_at(i)
 			_confirm_parry(enemy.p)
-		elif enemy.kind != "practice" and invulnerable <= 0.0:
+		elif enemy.kind != "practice" and not player_protected():
 			var tuck: Rect2 = studio.tucked_hurtbox()
 			var touches: bool
 			if tuck.has_area():
@@ -1184,9 +1229,9 @@ func _confirm_parry(point: Vector2) -> void:
 
 
 func _check_boss_contact() -> void:
-	if invulnerable > 0.0:
+	if player_protected():
 		return
-	var left := 650.0
+	var left := 656.0
 	var contact := Rect2(left, 222, 865 - left, GROUND - 222)
 	var hero_height := 26.0 if crouched else HERO_HEIGHT
 	var half_width := 29.0 if crouched else HERO_HALF_WIDTH
@@ -1195,6 +1240,14 @@ func _check_boss_contact() -> void:
 		hurtbox = Rect2(position_in_arena - Vector2(half_width, hero_height), Vector2(half_width * 2.0, hero_height - 9))
 	if contact.intersects(hurtbox):
 		_hurt(BOSS)
+
+
+func player_protected() -> bool:
+	return invulnerable > 0.0 or super_charge > 0.0
+
+
+func tree_branch_velocity(velocity: Vector2, stage: int, branch: int) -> Vector2:
+	return velocity.rotated(branch * (0.38 if stage == 0 else 0.23)) * 1.13
 
 
 func _hurt(source: Vector2) -> void:

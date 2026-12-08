@@ -22,10 +22,12 @@ If the browser does not allow fullscreen, the game stays playable inline.
 After PLAY, pick where to start Level 1–1: Stack (all three bosses), Queue
 (Queue and Binary Tree), or Binary Tree (final boss only).
 
-Intermission pauses the exam deadline. Retry uses the existing clock unless it
-expired; starting again through boss select gives you 15:00. In Intermission,
-use Up/Down to select Music or SFX and Left/Right to change the volume, or drag
-either slider with the mouse. On keyboard, **M** toggles all audio.
+The deadline only counts during active combat. Retry uses the existing clock
+unless it expired; starting again through boss select gives you 15:00. In a
+browser, choose **Resume** to leave Intermission so **Esc** can exit fullscreen
+without resuming the fight. Use Up/Down to navigate Intermission, then
+Left/Right to adjust the selected volume slider, or drag either with the mouse.
+**M** toggles all audio. The one-card Ultimate deals 30 damage on contact.
 
 | Action | Xbox | PlayStation |
 | --- | --- | --- |

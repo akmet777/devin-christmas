@@ -20,6 +20,17 @@ func _run() -> void:
 		var clips: RefCounted = game.studio.boss_reels[key]
 		_expect(not clips.frame("idle", 0.0).is_empty() and not clips.frame("boss_knockout", 0.25).is_empty(),
 			"%s manifest supplies idle and boss defeat poses" % key)
+	for key in ["telegraph_high", "telegraph_low"]:
+		var clip: Dictionary = game.studio.boss_reels.stack.clips.get(key, {})
+		var frames: Array = clip.get("frames", [])
+		var exact_frames := frames.all(func(frame: Dictionary) -> bool:
+			return frame.pivot == Vector2(416, 630) and frame.texture.get_size() == Vector2(832, 680))
+		_expect(frames.size() == 2 and is_equal_approx(clip.duration, 8.0 / 24.0) and exact_frames,
+			"%s uses Bardock's exact frames, pivots and speed" % key)
+	var warning: Dictionary = game.studio.fx.get("lane_warning", {})
+	_expect(not warning.is_empty() and warning.pivot == Vector2(60, 37)
+		and warning.texture.get_size() == Vector2(120, 74) and not warning.parryable,
+		"the lane arrow is the 120 px non-parryable Bardock sprite")
 	_expect(game.studio.fx.enemy_parry_box.parryable and not game.studio.fx.enemy_red_block.parryable,
 		"FX manifest keeps parryable art separate from damage-only art")
 	var projectile_clips := {
@@ -74,6 +85,7 @@ func _run() -> void:
 	_check_tuck_and_apex(game)
 	_check_retest(game)
 	_check_audio(game)
+	_check_fairness(game)
 
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
@@ -89,7 +101,7 @@ func _run() -> void:
 	game.position_in_arena.x = 150.0
 	game.intro = 0.0
 	game.position_in_arena.x = game.ARENA_END
-	_advance_attack(game, 1.15)
+	_advance_attack(game, 1.28)
 	_expect(game.attack_windup() > 0.56, "the wall contact regression is exercised during Stack's wind-up")
 	game._check_boss_contact()
 	_expect(game.hp == 3, "a Stack wind-up cannot hit Sipu at the arena wall before launch")
@@ -97,8 +109,16 @@ func _run() -> void:
 	game._check_boss_contact()
 	_expect(game.hp == 3, "the crouched hurtbox also clears the arena wall")
 	game.crouched = false
+	Input.action_press("jump")
+	game.pending_jump = true
+	for frame in 60:
+		game._update_player(1.0 / 60.0)
+		game._check_boss_contact()
+	Input.action_release("jump")
+	_expect(game.hp == 3 and game.grounded and game.position_in_arena.x == game.ARENA_END,
+		"a full tucked jump and landing on the right boundary marker do not hit Stack")
 	game.position_in_arena.x = 150.0
-	_advance_attack(game, 1.35)
+	_advance_attack(game, 1.94)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [2, 1, 0], "Stack pops in LIFO order")
 	_expect(game.enemies.size() == 3 and game.enemies[1].pink, "Stack's middle pop is parryable")
 
@@ -106,10 +126,12 @@ func _run() -> void:
 	_expect(game.phase == 1 and game.enemies.is_empty(), "first clear advances to an empty Queue arena")
 	_expect(game.boss_hp == game.PHASE_HP[1] and game.cards == 0.0, "overkill does not carry into Queue or earn Super cards on EX")
 	game.intro = 0.0
-	_advance_attack(game, 5.2)
+	_advance_attack(game, game.QUEUE_OPEN.back() + 0.06)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [0, 1, 2, 3], "Queue enters in FIFO order")
 	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.orb_caster).map(func(e: Dictionary) -> int: return e.stage) == [1],
 		"Queue opens with a plain walker and a single later orb caster")
+	_expect(is_equal_approx(game.QUEUE_WINDUP, 0.60) and game.QUEUE_OPEN[1] - game.QUEUE_OPEN[0] > (684.0 - game.QUEUE_GATE) / 172.0,
+		"the 600 ms wind-up precedes the opening caster, whose predecessor has crossed OUT")
 	game.enemies.clear()
 	game.position_in_arena.x = 400.0
 	game.spawn_enemy(Vector2(550, 432), Vector2.ZERO, "node", false, 15, 0, true)
@@ -557,6 +579,8 @@ func _check_retest(game: Node) -> void:
 		game.start_fight()
 		game.intro = 0.0
 		game._physics_process(1.0 / 60.0)
+		for frame in (76 if moving else 87):
+			game._physics_process(1.0 / 60.0)
 		if moving:
 			Input.action_press("right")
 		Input.action_press("jump")
@@ -590,6 +614,8 @@ func _check_retest(game: Node) -> void:
 		"retrying an expired exam opens a fresh deadline")
 	game.exam_remaining = 717.0
 	game.state = "dead"
+	game._physics_process(1.0)
+	_expect(game.exam_remaining == 717.0, "the defeat panel freezes the deadline to carry into Retry")
 	game.menu_choose(1)
 	game.title_armed = true
 	game.open_boss_select()
@@ -602,6 +628,9 @@ func _check_retest(game: Node) -> void:
 
 func _check_audio(game: Node) -> void:
 	var audio: Node = game.audio
+	var settings_path: String = audio.settings_path
+	audio.settings_path = "user://audio-test.cfg"
+	audio.gain = [0.68, 0.8]
 	for cue in audio.CUES:
 		_expect(audio.players[cue].stream != null and audio.players[cue].bus == &"SFX", "%s loads onto the effects bus" % cue)
 	for name in audio.TRACKS:
@@ -619,8 +648,66 @@ func _check_audio(game: Node) -> void:
 	game.studio.adjust_volume(1, sfx.position.x)
 	_expect(is_equal_approx(audio.gain[0], 0.5) and AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")),
 		"the Music slider changes gain independently of the SFX mute")
+	var reopened: Node = game.ArcadeAudio.new()
+	reopened.settings_path = audio.settings_path
+	reopened.load_volume()
+	_expect(is_equal_approx(reopened.gain[0], 0.5) and reopened.gain[1] == 0.0, "both gains load from disk in a fresh audio instance")
+	reopened.free()
 	audio.set_volume(0, 0.68)
 	audio.set_volume(1, 0.8)
+	DirAccess.remove_absolute(audio.settings_path)
+	audio.settings_path = settings_path
+
+
+func _check_fairness(game: Node) -> void:
+	game.start_fight()
+	game.intro = 0.0
+	_expect(game.boss_hp == 300.0, "Stack uses the revised 300 HP balance")
+	game.studio._update_render_budget(1.0, 35.0)
+	game.studio._update_render_budget(0.01, 40.0)
+	game.studio._update_render_budget(1.24, 35.0)
+	_expect(not game.studio.low_detail, "the low FPS interval must be continuous")
+	game.studio._update_render_budget(0.02, 35.0)
+	_expect(game.studio.low_detail and game.studio.world.low_detail, "1.25 seconds below 40 FPS enables low detail")
+	game.studio.low_detail = false
+	game.studio.world.low_detail = false
+	game._update_parry_lesson(1.0 / 60.0)
+	var practice: Dictionary = game.enemies[0]
+	game._spawn_stack_block(game.STACK_PINK_TIER, "block", true)
+	var live: Dictionary = game.enemies[1]
+	_expect(practice.p == live.p and practice.v == live.v and practice.radius == live.radius, "practice uses the real pink block's lane, distance, radius and speed")
+	game.enemies.clear()
+	game.parries = 1
+	game._update_parry_lesson(game.STACK_JUMP_LAUNCH + 0.01)
+	_expect(game.enemies.size() == 1 and not game.enemies[0].pink and game.enemies[0].v.x == -game.STACK_JUMP_SPEED
+		and game.attack_time == 0.0, "after parry, the jump lesson sends one slow low block before the first cycle")
+	game.aim = Vector2.RIGHT
+	game._fire(1, false)
+	_expect(game.shots.size() == 5 and game.shots[0].delay > game.shots[1].delay and game.shots[2].delay == 0.0
+		and absf(game.shots[0].v.angle()) > 0.5, "Paper Spread is a staggered, visibly wider five-pellet fan")
+	game.shots.clear()
+	game.cards = 1.0
+	game._fire(1, true)
+	for frame in 100:
+		game._update_shots(1.0 / 60.0)
+	_expect(is_equal_approx(game.PHASE_HP[0] - game.boss_hp, 31.5) and game.cards == 0.0,
+		"all seven converging Paper EX pellets hit a single boss for one card")
+	game.cards = 1.0
+	game.invulnerable = 0.0
+	_expect(game._try_ultimate() and game.player_protected() and game.SUPER_DAMAGE == 30.0, "the 30 damage Ultimate protects during charge")
+	game._update_player(game.SUPER_CHARGE_TIME + 0.001)
+	_expect(game.super_beam > 0.0 and not game.player_protected(), "the beam does not grant invulnerability after the cast")
+	var icon := Rect2(-20, 50, 80, 80)
+	_expect(game.studio.world.clamp_icon(icon).x + game.studio.world.position.x >= 5.0, "Ultimate logo stays inside the left screen edge")
+	game.hit_stop = 0.04
+	game.invulnerable = 0.4
+	game.dash = 0.12
+	game.parry_window = 0.09
+	var beam: float = game.super_beam
+	game._physics_process(1.0 / 60.0)
+	_expect(game.hit_stop < 0.04 and game.invulnerable == 0.4 and game.dash == 0.12
+		and game.parry_window == 0.09 and game.super_beam == beam,
+		"fixed-tick hit stop freezes the other combat windows instead of spending them")
 
 
 func _advance_attack(game: Node, seconds: float) -> void:

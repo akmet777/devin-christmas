@@ -530,6 +530,21 @@
         56
       ],
       "display_scale": 1
+    },
+    "lane_warning": {
+      "file": "sprites/lane_warning.png",
+      "frame_size": [
+        120,
+        74
+      ],
+      "pivot": [
+        60,
+        37
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/lane_warning.kra",
+      "display_scale": 1
     }
   },
   "parry_color": "#ff5fa8",

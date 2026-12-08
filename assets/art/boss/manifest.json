@@ -216,6 +216,58 @@
               "hold": 4
             }
           ]
+        },
+        "telegraph_high": {
+          "frame_size": [
+            832,
+            680
+          ],
+          "frame_count": 2,
+          "fps": 24,
+          "pivot": [
+            416,
+            630
+          ],
+          "loop": false,
+          "source": "src/stack_lane_telegraphs.kra",
+          "frames": [
+            {
+              "file": "stack/telegraph_high_0001.png",
+              "pose": "telegraph_high",
+              "hold": 4
+            },
+            {
+              "file": "stack/telegraph_high_0002.png",
+              "pose": "telegraph_high",
+              "hold": 4
+            }
+          ]
+        },
+        "telegraph_low": {
+          "frame_size": [
+            832,
+            680
+          ],
+          "frame_count": 2,
+          "fps": 24,
+          "pivot": [
+            416,
+            630
+          ],
+          "loop": false,
+          "source": "src/stack_lane_telegraphs.kra",
+          "frames": [
+            {
+              "file": "stack/telegraph_low_0001.png",
+              "pose": "telegraph_low",
+              "hold": 4
+            },
+            {
+              "file": "stack/telegraph_low_0002.png",
+              "pose": "telegraph_low",
+              "hold": 4
+            }
+          ]
         }
       }
     },

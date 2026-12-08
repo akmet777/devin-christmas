@@ -16,9 +16,11 @@ const TRACKS := ["menu", "stack", "queue", "tree", "victory", "defeat"]
 const RAPID := ["pen", "paper", "marker", "eraser", "contact", "land", "tick"]
 const ACCENTS := ["parry", "hurt", "super_charge", "super", "super_hit", "timeout"]
 const MUSIC_LEVEL := -5.0
+const SETTINGS_GROUP := "audio"
 
 var players: Dictionary = {}
 var gain := [0.68, 0.8]
+var settings_path := "user://settings.cfg"
 var muted := false
 var last_cue: Dictionary = {}
 var tracks: Dictionary = {}
@@ -32,6 +34,7 @@ var playback_enabled := DisplayServer.get_name() != "headless"
 
 
 func _ready() -> void:
+	load_volume()
 	for i in BUSES.size():
 		if AudioServer.get_bus_index(BUSES[i]) < 0:
 			AudioServer.add_bus()
@@ -113,8 +116,25 @@ func play_cue(cue: String) -> void:
 
 
 func set_volume(index: int, value: float) -> void:
-	gain[index] = clampf(value, 0.0, 1.0)
+	var level := clampf(value, 0.0, 1.0)
+	if is_equal_approx(gain[index], level):
+		return
+	gain[index] = level
 	_apply_volume(index)
+	var settings := ConfigFile.new()
+	settings.load(settings_path)
+	settings.set_value(SETTINGS_GROUP, str(BUSES[index]), level)
+	settings.save(settings_path)
+
+
+func load_volume() -> void:
+	var settings := ConfigFile.new()
+	if settings.load(settings_path) != OK:
+		return
+	for i in BUSES.size():
+		var level: Variant = settings.get_value(SETTINGS_GROUP, str(BUSES[i]), gain[i])
+		if (level is float or level is int) and is_finite(float(level)):
+			gain[i] = clampf(float(level), 0.0, 1.0)
 
 
 func _apply_volume(index: int) -> void:
