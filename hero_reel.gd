@@ -1,6 +1,6 @@
 extends RefCounted
 
-const HERO := {"name": "Cursor", "manifest": "res://assets/art/hero/manifest.json"}
+const HERO := {"name": "Sipu", "manifest": "res://assets/art/hero/manifest.json"}
 const ART_SCALE := 0.5
 
 var clips: Dictionary = {}

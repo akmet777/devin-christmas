@@ -23,10 +23,10 @@ const COMIC_PANELS := [
 	[Rect2(23, 34, 453, 253), Rect2(482, 34, 455, 253), Rect2(23, 294, 914, 212)],
 ]
 const CAPTIONS := [
-	"December at ELTE. Cursor sleeps through finals week.",
+	"December at ELTE. %s sleeps through finals week." % Reel.HERO.name,
 	"ENDTERM DUE BEFORE CHRISTMAS.\nNO SUBMISSION, NO WINTER BREAK.\n– The Dean",
 	"23:59.",
-	"Cursor grabs his backpack and heads into the storm.",
+	"%s grabs his backpack and heads into the storm." % Reel.HERO.name,
 	"But every subject on campus stands in his way. First up: Data Structures!",
 	"CRUNCH BEFORE CHRISTMAS",
 ]
