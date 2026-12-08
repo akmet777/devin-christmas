@@ -470,7 +470,11 @@ func book() -> void:
 			if cover_alpha > 0.0:
 				var panel_rect: Rect2 = COMIC_PANELS[page - 1][i]
 				var r := Rect2(COMIC_PAGE.position + panel_rect.position * 0.875, panel_rect.size * 0.875)
-				plate(r, Color("#c0a47d", cover_alpha), 0.0 if i == panel else 2.0)
+				var cover: Texture2D = ui.get("comic_panel_cover_wide" if panel_rect.size.x > 500.0 else "comic_panel_cover")
+				if cover:
+					draw_texture_rect(cover, r, false, Color(1, 1, 1, cover_alpha))
+				else:
+					plate(r, Color("#c0a47d", cover_alpha), 0.0 if i == panel else 2.0)
 		if game.story_turn > 0.0 and art.has("intro/page_1"):
 			draw_page_turn(art["intro/page_1"])
 		book_controls()
@@ -605,9 +609,7 @@ func fight() -> void:
 			continue
 		if top:
 			draw_arc(p, 21, 0, TAU, 24, GOLD, 3.0, true)
-		if not draw_fx("enemy_parry_box" if item.pink else "stack_block", p, 34.0, 0.0, 1.0, item.pink):
-			plate(Rect2(p - Vector2(16, 14), Vector2(32, 28)), PINK if item.pink else RED, 3)
-		center(str(item.tier + 1), p + Vector2(0, 5), 15, INK)
+		draw_stack_block("stack_block", p, item.tier, item.pink)
 		if item.pink:
 			star(p + Vector2(22, 0), 6, GOLD)
 	for s in game.shots:
@@ -656,34 +658,40 @@ func draw_enemy(e: Dictionary) -> void:
 		var outline: float = e.radius * 1.25 + 4.0
 		draw_arc(e.p, outline, 0, TAU, 24, INK, 6, true)
 		draw_arc(e.p, outline, 0, TAU, 24, PINK.lightened(0.5) if e.pink else GOLD, 3, true)
-	if e.kind in ["block", "node", "practice"]:
+	if e.kind in ["block", "practice"]:
+		draw_stack_block(e.get("stack_sprite", "stack_throw_block"), e.p, e.stage, e.pink)
+		if e.kind == "practice":
+			draw_arc(e.p, 21 + sin(game.clock * 9.0) * 3.0, 0, TAU, 28, PINK, 2.5, true)
+	elif e.kind == "node":
 		var charging: bool = e.kind == "node" and e.charged and not e.fired
 		if charging:
 			var charge := inverse_lerp(game.QUEUE_ORB_CHARGE_AGE, game.QUEUE_ORB_FIRE_AGE, e.age)
 			draw_circle(e.p, e.radius + 7.0 + charge * 5.0, Color(GOLD, 0.30 + charge * 0.35), true, -1.0, true)
 		var half := Vector2(e.radius, e.radius)
-		var sprite := "enemy_parry_box" if e.pink else ("stack_throw_block" if e.kind == "block" else "queue_red_box")
-		if not draw_fx(sprite, e.p, e.radius * 2.5, 0.0, 1.0, e.pink):
+		if not draw_fx("queue_red_box", e.p, e.radius * 2.5):
 			plate(Rect2(e.p - half, half * 2), c, 3)
-		if e.kind == "practice":
-			draw_arc(e.p, 21 + sin(game.clock * 9.0) * 3.0, 0, TAU, 28, PINK, 2.5, true)
-		elif e.kind != "node":
-			center(str(e.stage + 1), e.p + Vector2(0, 6), 17, INK)
-		if e.kind == "node":
-			var badge: Vector2 = e.p + Vector2(0, 1)
-			var leaving: bool = e.p.x - game.QUEUE_GATE < 44.0
-			draw_circle(badge, 11, GOLD if leaving or e.orb_caster else CREAM, true, -1, true)
-			draw_circle(badge, 9, INK, true, -1, true)
-			center(str(e.stage + 1), badge + Vector2(0, 5), 16, GOLD if leaving or e.orb_caster else CREAM, true)
-			for k in [-1, 1]:
-				var tilt: float = sin(e.age * 19 + k) * 7
-				draw_line(e.p + Vector2(k * 8, 15), e.p + Vector2(k * 8 + tilt, 24), INK, 4, true)
+		var badge: Vector2 = e.p + Vector2(0, 1)
+		var leaving: bool = e.p.x - game.QUEUE_GATE < 44.0
+		draw_circle(badge, 11, GOLD if leaving or e.orb_caster else CREAM, true, -1, true)
+		draw_circle(badge, 9, INK, true, -1, true)
+		center(str(e.stage + 1), badge + Vector2(0, 5), 16, GOLD if leaving or e.orb_caster else CREAM, true)
+		for k in [-1, 1]:
+			var tilt: float = sin(e.age * 19 + k) * 7
+			draw_line(e.p + Vector2(k * 8, 15), e.p + Vector2(k * 8 + tilt, 24), INK, 4, true)
 	else:
 		draw_line(e.p, e.p - e.v.normalized() * 21.0, c.darkened(0.2), 7, true)
 		var sprite := ("tree_parry_node" if e.pink else "tree_red_node") if e.kind == "seed" else ("queue_parry_box" if e.pink else "enemy_red_bauble")
 		if not draw_fx(sprite, e.p, e.radius * 2.45, 0.0, 1.0, e.pink):
 			token(e.p, e.radius, c)
 			draw_circle(e.p - Vector2(4, 4), e.radius * 0.25, CREAM)
+
+
+func draw_stack_block(key: String, p: Vector2, tier: int, pink: bool) -> void:
+	if not draw_fx("enemy_parry_box" if pink else key, p, 0.0, 0.0, 1.0, pink):
+		plate(Rect2(p - Vector2(16, 14), Vector2(32, 28)), PINK if pink else RED, 3)
+	if not draw_fx("stack_number_badge", p):
+		draw_circle(p, 8, INK)
+	center(str(tier + 1), p + Vector2(0, 4), 12, CREAM, true)
 
 
 func draw_muzzle() -> void:
@@ -919,13 +927,13 @@ func draw_projectile(key: String, point: Vector2, angle: float, clip: String = "
 	return true
 
 
-func draw_fx(key: String, point: Vector2, width: float, angle: float = 0.0,
+func draw_fx(key: String, point: Vector2, width: float = 0.0, angle: float = 0.0,
 		opacity: float = 1.0, parryable: bool = false) -> bool:
 	if not fx.has(key) or fx[key].parryable != parryable:
 		return false
 	var sprite: Dictionary = fx[key]
 	var texture: Texture2D = sprite.texture
-	var ratio := width / texture.get_width()
+	var ratio := Reel.ART_SCALE if width <= 0.0 else width / texture.get_width()
 	draw_set_transform(point, angle)
 	draw_texture_rect(texture, Rect2(-sprite.pivot * ratio, texture.get_size() * ratio), false, Color(1, 1, 1, opacity))
 	draw_set_transform(Vector2.ZERO)

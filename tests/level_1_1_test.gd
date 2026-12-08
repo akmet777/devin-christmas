@@ -33,6 +33,16 @@ func _run() -> void:
 		"the lane arrow is the 120 px non-parryable Bardock sprite")
 	_expect(game.studio.fx.enemy_parry_box.parryable and not game.studio.fx.enemy_red_block.parryable,
 		"FX manifest keeps parryable art separate from damage-only art")
+	var stack_art := {"stack_block": Vector2(80, 56), "stack_throw_block": Vector2(80, 60),
+		"enemy_red_block": Vector2(80, 53), "enemy_parry_box": Vector2(80, 78),
+		"stack_number_badge": Vector2(32, 32)}
+	for key in stack_art:
+		var sprite: Dictionary = game.studio.fx.get(key, {})
+		_expect(not sprite.is_empty() and sprite.texture.get_size() == stack_art[key]
+			and sprite.pivot == (stack_art[key] * 0.5).floor(), "%s uses its native canvas and pivot" % key)
+	_expect(game.studio.ui["comic_panel_cover"].get_size() == Vector2(914, 506)
+		and game.studio.ui["comic_panel_cover_wide"].get_size() == Vector2(914, 244),
+		"both open-book panel covers load at their authored sizes")
 	var projectile_clips := {
 		"pen_shot_loop": [4, Vector2(130, 48), true],
 		"pen_muzzle_anim": [6, Vector2(130, 130), false],
@@ -121,6 +131,8 @@ func _run() -> void:
 	_advance_attack(game, 1.94)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [2, 1, 0], "Stack pops in LIFO order")
 	_expect(game.enemies.size() == 3 and game.enemies[1].pink, "Stack's middle pop is parryable")
+	_expect(game.enemies.all(func(e: Dictionary) -> bool: return e.radius == 14.0),
+		"native-size Stack drawings leave all thrown block hitboxes unchanged")
 	game.attack_index = 4
 	game.attack_time = game.stack_pop_times()[1] - 0.10
 	game.tower.append({"tier": 1, "pink": true})

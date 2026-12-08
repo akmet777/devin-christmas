@@ -1196,6 +1196,7 @@ func _update_parry_lesson(dt: float) -> bool:
 			audio.play_cue("stack_tell")
 		if before < STACK_JUMP_LAUNCH and jump_lesson >= STACK_JUMP_LAUNCH:
 			_spawn_stack_block(2, "block", false, STACK_JUMP_SPEED)
+			enemies.back()["stack_sprite"] = "enemy_red_block"
 			audio.play_cue("spawn")
 		return true
 	if lesson_time <= 0.0:
