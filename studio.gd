@@ -24,6 +24,7 @@ const STORY := Rect2(375, 364, 139, 49)
 const LOADOUT := [Rect2(93, 285, 421, 29), Rect2(93, 322, 421, 29)]
 const PRIMARY := Rect2(284, 374, 188, 46)
 const SECONDARY := Rect2(488, 374, 188, 46)
+const COMIC_PAGE := Rect2(60, 9, 840, 472.5)
 const COMIC_PANELS := [
 	[Rect2(23, 34, 914, 233), Rect2(23, 278, 453, 228), Rect2(482, 278, 455, 228)],
 	[Rect2(23, 34, 453, 253), Rect2(482, 34, 455, 253), Rect2(23, 294, 914, 212)],
@@ -138,7 +139,7 @@ func update_view() -> void:
 	var weight: float = game.shake * game.shake / maxf(1.0, game.shake + 2.0)
 	var cross: Vector2 = game.shake_axis.orthogonal()
 	world.position = (game.shake_axis * cos(game.clock * 143.0) + cross * sin(game.clock * 171.0) * 0.35) * weight
-	if game.state in ["story", "title", "pause", "dead", "grade", "quit_confirm"]:
+	if game.state in ["story", "title", "pause", "dead", "grade", "quit_confirm", "demo_end"]:
 		world.position = Vector2.ZERO
 	if painted_arena:
 		var target: float = clampf((game.position_in_arena.x - 320.0) * 0.065, -22, 22) if game.state != "title" else 0.0
@@ -154,9 +155,9 @@ func update_view() -> void:
 
 func click(p: Vector2) -> void:
 	match game.state:
-		"story":
-			game.advance_story()
 		"title":
+			if not game.title_armed:
+				return
 			if PLAY.has_point(p):
 				game.start_fight()
 			elif STORY.has_point(p):
@@ -173,6 +174,9 @@ func click(p: Vector2) -> void:
 				game.menu_choose(0)
 			elif SECONDARY.has_point(p):
 				game.menu_choose(1)
+		"demo_end":
+			if Rect2(386, 374, 188, 46).has_point(p):
+				game.menu_choose(0)
 
 
 func _draw() -> void:
@@ -188,6 +192,16 @@ func _draw() -> void:
 	if title_screen:
 		hero(Vector2(730, 456), 1, 3.1, true)
 		title()
+		if game.title_wipe > 0.0:
+			var radius: float = maxf(0.1, 570.0 * ease(1.0 - game.title_wipe / game.TITLE_WIPE, -2.0))
+			var opening := Vector2(480, 270)
+			var mask := PackedVector2Array()
+			for i in 96:
+				var direction := Vector2.from_angle(TAU * i / 96.0)
+				draw_colored_polygon(PackedVector2Array([opening + direction * radius,
+					opening + direction * 1120.0,
+					opening + Vector2.from_angle(TAU * (i + 1) / 96.0) * 1120.0,
+					opening + Vector2.from_angle(TAU * (i + 1) / 96.0) * radius]), INK)
 	else:
 		hud()
 		if game.state == "fight":
@@ -195,9 +209,10 @@ func _draw() -> void:
 				ribbon("READY?" if game.phase == 0 else "NEXT QUESTION!")
 			elif game.elapsed < 0.45:
 				ribbon("EXAM START!")
+			fight_hints()
 		if game.state == "victory":
 			ribbon("KNOCKOUT!")
-		if game.state in ["pause", "dead", "grade", "quit_confirm"]:
+		if game.state in ["pause", "dead", "grade", "quit_confirm", "demo_end"]:
 			dialog()
 
 
@@ -267,33 +282,33 @@ func title() -> void:
 		label("‹", r.position + Vector2(9, 21), 24, INK)
 		label("›", r.end - Vector2(19, 8), 24, INK)
 		label("%s:  %s" % ["Starting" if i == 0 else "Backup", game.WEAPONS[weapon]], r.position + Vector2(30, 20), 17, INK)
-		label(["Fast • straight", "Wide • close", "Seeks • low power", "Heavy • bounces"][weapon], r.position + Vector2(272, 20), 14, NAVY)
+		label(["Fast • straight", "Fan • close range", "Seeks • low power", "Heavy • bounces"][weapon], r.position + Vector2(272, 20), 14, NAVY)
 	button(PLAY, "START EXAM", RED, true)
 	button(STORY, "PROLOGUE", NAVY)
-	label("↑↓ SLOT   •   ←→ WEAPON   •   ENTER / X START", Vector2(95, 438), 13, NAVY)
+	label("D-PAD: UP/DOWN SLOT, LEFT/RIGHT WEAPON   •   X START" if game.using_pad else
+		"UP/DOWN SLOT   •   LEFT/RIGHT WEAPON   •   ENTER START", Vector2(95, 438), 13, NAVY)
 	plate(Rect2(592, 461, 279, 32), NAVY, 3)
 	center(Reel.HERO.name.to_upper() + "   •   CS STUDENT", Vector2(732, 483), 17, CREAM)
-	center("MOVE  WASD / ↑↓←→       JUMP / PARRY  Z       SHOOT  X       DASH  C       AIM LOCK  SHIFT       SWAP  Q       EX  V", Vector2(480, 522), 13, CREAM)
+	center(control_summary(), Vector2(480, 522), 13, CREAM)
 
 
 func book() -> void:
 	draw_rect(Rect2(0, 0, 960, 540), Color("#332738"))
 	var page := 1 if game.story_step < 3 else 2
 	var panel: int = game.story_step % 3
-	var turn: float = clampf(game.story_time / 0.32, 0.0, 1.0)
+	var reveal: float = ease(clampf(game.story_time / game.STORY_REVEAL, 0.0, 1.0), 0.65)
 	var art_key := "intro/page_%d" % page
 	if art.has(art_key):
-		draw_texture_rect(art[art_key], Rect2(0, 0, 960, 540), false)
+		draw_texture_rect(art[art_key], COMIC_PAGE, false)
 		for i in range(panel, 3):
-			var cover_alpha := 1.0 - turn if i == panel else 1.0
+			var cover_alpha := 1.0 - reveal if i == panel else 1.0
 			if cover_alpha > 0.0:
-				plate(COMIC_PANELS[page - 1][i], Color("#c0a47d", cover_alpha), 0.0 if i == panel else 2.0)
-		if page == 2 and panel == 0 and turn < 1.0:
-			var edge := 960.0 * turn
-			draw_colored_polygon(PackedVector2Array([Vector2(edge, 0), Vector2(960, 0),
-				Vector2(960, 540), Vector2(minf(960.0, edge + 77 * sin(turn * PI)), 540)]), Color("#d9bc8c"))
-		plate(Rect2(276, 511, 408, 25), CREAM, 2)
-		center("Z / ENTER / CLICK TO ADVANCE   •   HOLD OR ESC TO SKIP", Vector2(480, 528), 14, INK)
+				var panel_rect: Rect2 = COMIC_PANELS[page - 1][i]
+				var r := Rect2(COMIC_PAGE.position + panel_rect.position * 0.875, panel_rect.size * 0.875)
+				plate(r, Color("#c0a47d", cover_alpha), 0.0 if i == panel else 2.0)
+		if game.story_turn > 0.0 and art.has("intro/page_1"):
+			draw_page_turn(art["intro/page_1"])
+		book_controls()
 		return
 	plate(Rect2(30, 32, 900, 464), CREAM, 7)
 	center("An Endterm Story", Vector2(480, 85), 37, INK, true)
@@ -302,8 +317,8 @@ func book() -> void:
 		plate(r, Color("#e6ccb0") if i > panel else [NAVY, Color("#5b3e55"), GREEN][i], 4)
 		if i <= panel:
 			draw_book_panel((page - 1) * 3 + i, r)
-			if i == panel and turn < 1.0:
-				draw_rect(r.grow(-3), Color(CREAM, 0.9 * (1.0 - turn)))
+			if i == panel and reveal < 1.0:
+				draw_rect(r.grow(-3), Color(CREAM, 0.9 * (1.0 - reveal)))
 			var caption_box := Rect2(r.position + Vector2(11, 267), Vector2(254, 74))
 			plate(caption_box, CREAM, 3)
 			var index := (page - 1) * 3 + i
@@ -311,11 +326,32 @@ func book() -> void:
 			var lines := wrap_caption(caption, 227, 18)
 			for line in lines.size():
 				center(lines[line], Vector2(r.get_center().x, caption_box.position.y + 24 + line * 19), 18, INK, index == 5)
-	if page == 2 and panel == 0 and turn < 1.0:
-		var sheet := Vector2(52 + 854 * turn, 106)
-		draw_colored_polygon(PackedVector2Array([sheet, Vector2(907, 106), Vector2(907, 457),
-			sheet + Vector2(40 * sin(turn * PI), 351)]), CREAM)
-	center("PAGE %d / 2    •    Z / ENTER OR CLICK TO TURN    •    HOLD OR ESC TO SKIP" % page, Vector2(480, 478), 17, RED)
+	book_controls()
+
+
+func draw_page_turn(previous: Texture2D) -> void:
+	var t: float = ease(1.0 - game.story_turn / game.STORY_TURN, -2.0)
+	var fold := COMIC_PAGE.position.x + COMIC_PAGE.size.x * (1.0 - t)
+	var curl := 72.0 * sin(PI * t)
+	var a := COMIC_PAGE.position
+	var b := COMIC_PAGE.end
+	var corners := PackedVector2Array([a, Vector2(fold, a.y + curl * 0.26),
+		Vector2(maxf(a.x, fold - curl), b.y - curl * 0.22), Vector2(a.x, b.y)])
+	var uv := PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2.ONE, Vector2(0, 1)])
+	draw_polygon(corners, PackedColorArray([Color.WHITE]), uv, previous)
+	if curl > 0.0:
+		draw_colored_polygon(PackedVector2Array([corners[1], corners[2],
+			corners[2] + Vector2(curl * 0.66, 0), corners[1] + Vector2(curl * 0.42, 0)]), Color("#b19370"))
+
+
+func book_controls() -> void:
+	var r := Rect2(255, 486, 450, 25)
+	plate(r, CREAM, 2)
+	if game.story_hold > 0.0:
+		var width: float = (r.size.x - 10.0) * clampf(game.story_hold / game.STORY_SKIP, 0.0, 1.0)
+		draw_rect(Rect2(r.position + Vector2(5, 3), Vector2(width, 19)), GOLD)
+	var controls := "A / X ADVANCE   •   HOLD A OR X / B TO SKIP" if game.using_pad else "Z / ENTER / CLICK ADVANCE   •   HOLD OR ESC TO SKIP"
+	center(controls, Vector2(480, 503), 15, INK)
 
 
 func wrap_caption(value: String, width: float, size: int) -> Array[String]:
@@ -431,7 +467,7 @@ func fight() -> void:
 			if not draw_fx(sprite, e.p, e.radius * 2.45, 0.0, 1.0, e.pink):
 				token(e.p, e.radius, c)
 				draw_circle(e.p - Vector2(4, 4), e.radius * 0.25, CREAM)
-			if e.kind == "seed" and e.stage < 2 and e.age >= game.SPLIT_TIME - 0.30:
+			if e.kind == "seed" and e.stage < 2 and e.age >= game.SPLIT_TIME - game.WINDUP:
 				var reverse: Vector2 = -e.v.normalized()
 				for branch in [-1, 1]:
 					draw_line(e.p + reverse.rotated(branch * 0.48) * (e.radius + 11), e.p, GOLD, 2, true)
@@ -691,7 +727,7 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 
 func boss() -> void:
 	var p: Vector2 = game.BOSS + Vector2(0, sin(game.clock * 5) * 5)
-	var defeated: bool = game.state in ["victory", "grade"]
+	var defeated: bool = game.state in ["victory", "grade", "demo_end"]
 	var slump: float = ease(clampf((2.25 - game.victory_timer) / 0.48, 0.0, 1.0), 0.55) if defeated else 0.0
 	p.y += slump * 47
 	var frame := boss_frame(BOSS_KEYS[game.phase], defeated)
@@ -765,7 +801,7 @@ func hud() -> void:
 			draw_rect(Rect2(x + 2, 60, 92 * game.boss_hp / game.PHASE_HP[i], 6), RED)
 		elif i > game.phase:
 			draw_rect(Rect2(x + 2, 60, 92, 6), Color("#8b8391"))
-	center("EXAM TIME  " + game.formatted_time(), Vector2(480, 86), 15, NAVY)
+	center("EXAM TIME  " + game.formatted_time(), Vector2(480, 88), 17, NAVY)
 	plate(Rect2(701, 24, 235, 72), NAVY, 4)
 	for i in 5:
 		var x := float(716 + i * 26)
@@ -780,6 +816,33 @@ func hud() -> void:
 	center("E L T E   U N I V E R S I T Y    •    W I N T E R   E X A M I N A T I O N S", Vector2(480, 515), 13, CREAM)
 
 
+func control_summary() -> String:
+	if game.using_pad:
+		return "MOVE  D-PAD/STICK   •   JUMP/PARRY  A   •   SHOOT  RT/X   •   DASH  B   •   AIM LOCK  LT   •   SWAP  RB   •   EX  Y"
+	return "MOVE  WASD/ARROWS   •   JUMP/PARRY  Z   •   SHOOT  X   •   DASH  C   •   AIM LOCK  SHIFT   •   SWAP  Q   •   EX  V"
+
+
+func fight_hints() -> void:
+	if game.spread_hint > 0.0:
+		hint("Paper Spread is close range. Move closer!", Vector2(480, 118))
+	elif game.phase == 0 and game.elapsed < 2.1:
+		hint("Hold RT to shoot   •   A to jump" if game.using_pad else "Hold X to shoot   •   Z to jump", Vector2(480, 118))
+	if game.parries > 0 or game.phase != 0 or game.intro > 0.0:
+		return
+	for hazard in game.enemies:
+		if hazard.kind == "block" and hazard.pink and hazard.p.x > 80.0:
+			var point: Vector2 = hazard.p + world.position - Vector2(0, 30)
+			point.x = clampf(point.x, 158.0, 802.0)
+			hint("Press %s again in the air near pink" % ("A" if game.using_pad else "Z"), point)
+			break
+
+
+func hint(value: String, point: Vector2) -> void:
+	var width := BODY.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 28.0
+	plate(Rect2(point - Vector2(width * 0.5, 13), Vector2(width, 26)), CREAM, 2)
+	center(value, point + Vector2(0, 6), 17, NAVY)
+
+
 func dialog() -> void:
 	draw_rect(Rect2(0, 0, 960, 540), Color(0.05, 0.04, 0.08, 0.70))
 	if art.has("paper"):
@@ -791,7 +854,8 @@ func dialog() -> void:
 	match game.state:
 		"pause":
 			center("Intermission", Vector2(480, 234), 60, INK, true)
-			center("The exam clock is paused.", Vector2(480, 285), 19, NAVY)
+			center("The exam clock is paused at " + game.formatted_time(), Vector2(480, 275), 20, NAVY)
+			center(control_summary(), Vector2(480, 302), 13, NAVY)
 			center("M: Sound %s   •   F: Film %s" % ["off" if game.audio.muted else "on", "on" if game.film_enabled else "off"], Vector2(480, 330), 18, NAVY)
 			button(PRIMARY, "RESUME", RED, game.menu_focus == 0)
 			button(SECONDARY, "LEAVE EXAM", NAVY, game.menu_focus == 1)
@@ -801,7 +865,7 @@ func dialog() -> void:
 			button(PRIMARY, "KEEP PLAYING", RED, game.menu_focus == 0)
 			button(SECONDARY, "RETURN TO TITLE", NAVY, game.menu_focus == 1)
 		"dead":
-			center("See Me After Class", Vector2(480, 233), 52, INK, true)
+			center("See Me After Class", Vector2(480, 233), 43, INK, true)
 			center("EXAM PROGRESS  •  %d%%" % int(game.progress() * 100), Vector2(480, 276), 16, NAVY)
 			draw_rect(Rect2(314, 293, 332, 15), INK)
 			draw_rect(Rect2(317, 296, 326 * game.progress(), 9), RED)
@@ -813,7 +877,12 @@ func dialog() -> void:
 			center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 276), 16, NAVY)
 			center(game.grade(), Vector2(480, 353), 69, RED, true)
 			button(PRIMARY, "RETRY", NAVY, game.menu_focus == 0)
-			button(SECONDARY, "RETURN TO TITLE", RED, game.menu_focus == 1)
+			button(SECONDARY, "CONTINUE", RED, game.menu_focus == 1)
+		"demo_end":
+			center("Winter Break!", Vector2(480, 225), 48, INK, true)
+			center("Sipu passed Data Structures.", Vector2(480, 277), 23, NAVY)
+			center("END OF LEVEL 1–1  •  THANKS FOR PLAYING", Vector2(480, 315), 16, NAVY)
+			button(Rect2(386, 374, 188, 46), "RETURN TO TITLE", RED, true)
 
 
 func ribbon(value: String) -> void:

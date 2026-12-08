@@ -21,6 +21,11 @@ const WINDUP := 0.35
 const SPLIT_TIME := 0.52
 const WEAPONS := ["Pen Shot", "Paper Spread", "Highlighter Homing", "Eraser Lob"]
 const WEAPON_CUES := ["pen", "paper", "marker", "eraser"]
+const SPREAD_LIFETIME := 0.44
+const STORY_REVEAL := 0.32
+const STORY_TURN := 0.44
+const STORY_SKIP := 0.66
+const TITLE_WIPE := 0.42
 const COLORS := [Color("#92d6f2"), CREAM, GOLD, Color("#aabce8")]
 const Studio := preload("res://studio.gd")
 const ArcadeAudio := preload("res://arcade_audio.gd")
@@ -31,6 +36,11 @@ var state := "story"
 var story_step := 0
 var story_time := 0.0
 var story_hold := 0.0
+var story_hold_button := ""
+var story_buttons := {}
+var story_turn := 0.0
+var title_wipe := 0.0
+var title_armed := false
 var film_enabled := true
 var clock := 0.0
 var elapsed := 0.0
@@ -62,6 +72,9 @@ var hit_stop := 0.0
 var hp := 3
 var cards := 0.0
 var parries := 0
+var using_pad := false
+var spread_hint := 0.0
+var spread_hint_shown := false
 var phase := 0
 var boss_hp := 112.0
 var attack_time := 0.0
@@ -174,6 +187,8 @@ func start_fight() -> void:
 	hp = 3
 	cards = 0.0
 	parries = 0
+	spread_hint = 0.0
+	spread_hint_shown = false
 	phase = 0
 	boss_hp = PHASE_HP[0]
 	attack_time = 0.0
@@ -214,8 +229,48 @@ func cycle_weapon(slot: int, direction: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.55):
+		using_pad = true
+	elif (event is InputEventKey and event.pressed) or (event is InputEventMouseButton and event.pressed):
+		using_pad = false
+	var button := _button_id(event)
+	if not button.is_empty() and not event.is_echo():
+		if event.is_pressed():
+			story_buttons[button] = true
+		else:
+			story_buttons.erase(button)
+			if button == story_hold_button:
+				story_hold_button = ""
+				story_hold = 0.0
+	if state == "story":
+		if event.is_echo() or not event.is_pressed():
+			return
+		if event.is_action("pause") or event.is_action("back"):
+			_leave_story()
+		elif event.is_action("jump") or event.is_action("accept") or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+			if story_hold_button.is_empty():
+				story_hold_button = button
+			advance_story()
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		studio.click(studio.get_local_mouse_position())
+
+
+func _button_id(event: InputEvent) -> String:
+	if event is InputEventKey:
+		return "key:%d" % (event.physical_keycode if event.physical_keycode else event.keycode)
+	if event is InputEventJoypadButton:
+		return "pad:%d:%d" % [event.device, event.button_index]
+	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+		return "mouse:%d" % event.button_index
+	return ""
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		story_buttons.clear()
+		story_hold_button = ""
+		story_hold = 0.0
 
 
 func _physics_process(dt: float) -> void:
@@ -226,17 +281,20 @@ func _physics_process(dt: float) -> void:
 	if Input.is_action_just_pressed("film"):
 		film_enabled = not film_enabled
 	if state == "story":
-		story_time += dt
-		if Input.is_action_pressed("jump") or Input.is_action_pressed("accept"):
-			story_hold += dt
+		if story_turn > 0.0:
+			story_turn = maxf(0.0, story_turn - dt)
 		else:
-			story_hold = 0.0
-		if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("back") or story_hold > 0.66:
-			state = "title"
-		elif Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("accept"):
-			advance_story()
+			story_time += dt
+		if not story_hold_button.is_empty():
+			story_hold += dt
+		if story_hold >= STORY_SKIP:
+			_leave_story()
 		return
 	if state == "title":
+		title_wipe = maxf(0.0, title_wipe - dt)
+		if not title_armed:
+			title_armed = title_wipe <= 0.0 and story_buttons.is_empty()
+			return
 		if Input.is_action_just_pressed("accept"):
 			start_fight()
 		elif Input.is_action_just_pressed("replay"):
@@ -259,6 +317,10 @@ func _physics_process(dt: float) -> void:
 		return
 	if state == "dead":
 		defeat_time += dt
+	if state == "demo_end":
+		if Input.is_action_just_pressed("accept") or Input.is_action_just_pressed("back") or Input.is_action_just_pressed("pause"):
+			menu_choose(0)
+		return
 	if Input.is_action_just_pressed("pause"):
 		if state == "fight":
 			state = "pause"
@@ -292,7 +354,16 @@ func _physics_process(dt: float) -> void:
 		hit_stop -= dt
 		return
 	intro = maxf(0.0, intro - dt)
+	if intro > 0.0:
+		pending_jump = false
+		pending_jump_release = false
+		pending_dash = false
+		pending_swap = false
+		pending_special = false
+		_update_effects(dt)
+		return
 	elapsed += dt if intro <= 0.0 else 0.0
+	spread_hint = maxf(0.0, spread_hint - dt)
 	flash = maxf(0.0, flash - dt)
 	local_flash_gate = maxf(0.0, local_flash_gate - dt)
 	contact_gate = maxf(0.0, contact_gate - dt)
@@ -300,19 +371,22 @@ func _physics_process(dt: float) -> void:
 	swap_pulse = maxf(0.0, swap_pulse - dt)
 	card_pulse = maxf(0.0, card_pulse - dt)
 	_update_player(dt)
-	if intro <= 0.0:
-		_update_attack(dt)
-		_update_shots(dt)
-		if intro > 0.0 or state == "victory":
-			return
-		_update_enemies(dt)
-		if state == "fight":
-			_check_boss_contact()
+	_update_attack(dt)
+	_update_shots(dt)
+	if intro > 0.0 or state == "victory":
+		return
+	_update_enemies(dt)
+	if state == "fight":
+		_check_boss_contact()
 	_update_effects(dt)
 
 
 func menu_choose(choice: int) -> void:
-	if state == "quit_confirm":
+	if state == "demo_end":
+		state = "title"
+	elif state == "grade" and choice == 1:
+		state = "demo_end"
+	elif state == "quit_confirm":
 		state = "pause" if choice == 0 else "title"
 		menu_focus = 0
 	elif state == "pause" and choice == 1:
@@ -331,16 +405,38 @@ func start_story() -> void:
 	story_step = 0
 	story_time = 0.0
 	story_hold = 0.0
-	audio.play_cue("tick")
+	story_hold_button = ""
+	story_turn = 0.0
+	audio.play_cue("page_land")
 
 
 func advance_story() -> void:
-	if story_step >= 5:
-		state = "title"
+	if story_turn > 0.0:
+		story_turn = 0.0
+		story_time = STORY_REVEAL
+		audio.play_cue("page_land")
+	elif story_time < STORY_REVEAL:
+		story_time = STORY_REVEAL
+		audio.play_cue("page_land")
+	elif story_step >= 5:
+		_leave_story()
 	else:
 		story_step += 1
 		story_time = 0.0
-		audio.play_cue("tick")
+		if story_step == 3:
+			story_turn = STORY_TURN
+			audio.play_cue("page_turn")
+		else:
+			audio.play_cue("page_land" if story_step == 5 else "page_tap")
+
+
+func _leave_story() -> void:
+	state = "title"
+	title_armed = false
+	title_wipe = TITLE_WIPE
+	story_hold = 0.0
+	story_hold_button = ""
+	audio.play_cue("title_sting")
 
 
 func _decay_feedback(dt: float) -> void:
@@ -445,9 +541,6 @@ func _update_player(dt: float) -> void:
 		motion.y = 0
 	else:
 		grounded = false
-	if intro > 0.0:
-		pending_special = false
-		return
 	if super_charge > 0.0:
 		super_charge -= dt
 		if super_charge <= 0.0:
@@ -483,7 +576,8 @@ func _fire(weapon: int, special: bool) -> void:
 	var count := 5 if weapon == 1 else 1
 	if special:
 		count = [1, 12, 3, 1][weapon]
-	var volley := {"marked": false}
+	var volley := {"marked": false, "out_of_range": not special and weapon == 1
+		and aim.x > 0.0 and origin.x + 550.0 * SPREAD_LIFETIME < BOSS.x - 94.0}
 	for i in count:
 		var angle := (i - (count - 1) * 0.5) * (0.13 if weapon == 1 else 0.26)
 		if special and weapon == 1 and not full:
@@ -495,7 +589,7 @@ func _fire(weapon: int, special: bool) -> void:
 		if special:
 			damage = float([23, 5, 10, 29][weapon])
 		shots.append({"p": origin, "v": velocity, "age": 0.0,
-			"life": 0.44 if weapon == 1 and not special else 2.9,
+			"life": SPREAD_LIFETIME if weapon == 1 and not special else 2.9,
 			"damage": damage, "weapon": weapon,
 			"radius": 13.0 if special else 6.0,
 			"bounces": 0, "special": special, "hit_boss": false,
@@ -550,6 +644,9 @@ func _update_shots(dt: float) -> void:
 				shots.remove_at(i)
 				continue
 		if shot.roll_age > 1.5 or shot.age >= shot.life or not Rect2(-60, -65, 1080, 570).has_point(shot.p):
+			if not spread_hint_shown and shot.age >= shot.life and shot.volley.out_of_range:
+				spread_hint = 3.5
+				spread_hint_shown = true
 			shots.remove_at(i)
 			continue
 		var body := Rect2(BOSS - Vector2(88, 86), Vector2(176, 184)).grow(shot.radius)
@@ -593,6 +690,7 @@ func damage_boss(amount: float, point: Vector2, color: Color, special: bool = fa
 				audio.play_cue("heavy_contact")
 				contact_gate = 0.12
 		else:
+			hit_stop = maxf(hit_stop, 0.014)
 			kick(2.0 if weapon == 3 else 1.0, velocity)
 			if contact_gate <= 0.0:
 				audio.play_cue("contact")
@@ -607,6 +705,8 @@ func damage_boss(amount: float, point: Vector2, color: Color, special: bool = fa
 	kick(9.0, Vector2(-1, -0.3))
 	hit_stop = maxf(hit_stop, 0.066)
 	if phase == PHASES.size() - 1:
+		impacts.clear()
+		super_beam = 0.0
 		victory_timer = 2.25
 		state = "victory"
 		flash = 0.0
@@ -671,10 +771,11 @@ func _update_attack(dt: float) -> void:
 					tower.push_back({"tier": attack_index, "pink": attack_index == 1})
 					attack_index += 1
 					audio.play_cue("tick")
-			elif not tower.is_empty() and attack_time >= STACK_POP[attack_index - 3]:
+			elif attack_index < 6 and attack_time >= STACK_POP[attack_index - 3]:
 				var block: Dictionary = tower.pop_back()
 				var heights := [423, 364, 423] if attack_cycle % 2 == 0 else [399, 377, 426]
-				spawn_enemy(Vector2(677, heights[block.tier]), Vector2(-380, 0), "block", block.pink, 14, block.tier)
+				if not block.get("parried", false):
+					spawn_enemy(Vector2(677, heights[block.tier]), Vector2(-380, 0), "block", block.pink, 14, block.tier)
 				attack_index += 1
 				audio.play_cue("spawn")
 			elif attack_time >= 3.65:
@@ -705,10 +806,21 @@ func spawn_enemy(point: Vector2, velocity: Vector2, kind: String, pink: bool, ra
 
 func _update_enemies(dt: float) -> void:
 	var center := position_in_arena - Vector2(0, 25 if crouched else 39)
+	if parry_window > 0.0:
+		for block in tower:
+			if block.pink and not block.get("parried", false):
+				var point := stack_position(block.tier, block == tower.back() and attack_windup() > 0.0)
+				if center.distance_to(point) < 52.0:
+					block.parried = true
+					_confirm_parry(point)
+					break
 	for i in range(enemies.size() - 1, -1, -1):
 		var enemy := enemies[i]
+		var before: float = enemy.age
 		enemy.age += dt
 		enemy.p += enemy.v * dt
+		if enemy.kind == "seed" and enemy.stage < 2 and before < SPLIT_TIME - WINDUP and enemy.age >= SPLIT_TIME - WINDUP:
+			audio.play_cue("charge")
 		if enemy.kind == "seed" and enemy.stage < 2 and enemy.age >= SPLIT_TIME:
 			enemies.remove_at(i)
 			for branch in [-1, 1]:
@@ -738,25 +850,29 @@ func _update_enemies(dt: float) -> void:
 		var radius: float = enemy.radius
 		if enemy.pink and parry_window > 0.0 and delta.length() < radius + 38.0:
 			enemies.remove_at(i)
-			parries += 1
-			_charge(1.0)
-			motion.y = -480
-			can_dash = true
-			dash = 0.0
-			parry_window = 0.0
-			jump_buffer = 0.0
-			jump_released_since_buffer = false
-			invulnerable = maxf(0.18, invulnerable)
-			hit_stop = 0.05
-			parry_confirm = 0.125
-			parry_point = enemy.p
-			kick(5.0, Vector2(0, -1))
-			burst(enemy.p, PINK, 23)
-			audio.play_cue("parry")
+			_confirm_parry(enemy.p)
 		elif absf(delta.x) < radius + 14.0 and absf(delta.y) < radius + (14.0 if crouched else 26.0) and invulnerable <= 0.0:
 			_hurt(enemy.p)
 			if state == "dead":
 				return
+
+
+func _confirm_parry(point: Vector2) -> void:
+	parries += 1
+	_charge(1.0)
+	motion.y = -480
+	can_dash = true
+	dash = 0.0
+	parry_window = 0.0
+	jump_buffer = 0.0
+	jump_released_since_buffer = false
+	invulnerable = maxf(0.18, invulnerable)
+	hit_stop = 0.05
+	parry_confirm = 0.125
+	parry_point = point
+	kick(5.0, Vector2.UP)
+	burst(point, PINK, 23)
+	audio.play_cue("parry")
 
 
 func _check_boss_contact() -> void:

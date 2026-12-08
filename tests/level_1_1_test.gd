@@ -22,6 +22,11 @@ func _run() -> void:
 			"%s manifest supplies idle and boss defeat poses" % key)
 	_expect(game.studio.fx.enemy_parry_box.parryable and not game.studio.fx.enemy_red_block.parryable,
 		"FX manifest keeps parryable art separate from damage-only art")
+	var idle: Dictionary = game.studio.reel.clips.idle
+	_expect(idle.frames.size() == 16 and is_equal_approx(idle.duration, 16.0 / 24.0), "Sipu idle includes sixteen 24 fps frames")
+	_expect(game.studio.reel.frame("idle", 0.001) == game.studio.reel.frame("idle", idle.duration + 0.001),
+		"idle wraps through the manifest beginning")
+	_check_story(game)
 
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
@@ -63,12 +68,56 @@ func _run() -> void:
 	_expect(game.state == "victory" and is_equal_approx(game.progress(), 1.0), "final hit clears the exam")
 	game._physics_process(2.3)
 	_expect(game.state == "grade" and game.grade() == "A", "knockout leads to grade")
+	game.menu_choose(1)
+	_expect(game.state == "demo_end", "Continue takes a winner to the end of level screen, not title")
 	game.start_fight()
 	_expect(game.phase == 0 and game.hp == 3 and game.cards == 0.0, "retry resets combat state")
+	game.intro = 0.0
+	game._fire(1, false)
+	game._update_shots(game.SPREAD_LIFETIME)
+	_expect(game.spread_hint > 0.0 and game.spread_hint_shown, "out-of-range Paper Spread teaches range on expiry")
+	game._update_attack(0.16)
+	game._update_attack(0.25)
+	game.position_in_arena = game.stack_position(1, false) + Vector2(-37, 39)
+	game.parry_window = 0.19
+	game._update_enemies(0.016)
+	_expect(game.tower[1].get("parried", false) and game.parries == 1, "parked pink Stack block can be parried")
 	if failures == 0:
 		print("Level 1-1: %d checks passed" % checks)
 	game.free()
 	quit(1 if failures else 0)
+
+
+func _check_story(game: Node) -> void:
+	var a := InputEventJoypadButton.new()
+	a.button_index = JOY_BUTTON_A
+	a.pressed = true
+	game._input(a)
+	_expect(game.story_step == 0 and game.story_time == game.STORY_REVEAL, "first tap only finishes the current panel reveal")
+	game._physics_process(0.40)
+	var x := InputEventJoypadButton.new()
+	x.button_index = JOY_BUTTON_X
+	x.pressed = true
+	game._input(x)
+	a.pressed = false
+	game._input(a)
+	game._physics_process(0.44)
+	_expect(game.state == "story" and game.story_step == 1 and game.story_hold == 0.0,
+		"holding overlapping buttons does not transfer skip progress")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	game._input(click)
+	game._physics_process(game.STORY_SKIP)
+	_expect(game.state == "title" and not game.title_armed, "one held button skips with a closed title gate")
+	game._physics_process(game.TITLE_WIPE + 0.01)
+	_expect(not game.title_armed, "title stays gated until every held button is released")
+	x.pressed = false
+	game._input(x)
+	click.pressed = false
+	game._input(click)
+	game._physics_process(0.02)
+	_expect(game.title_armed and game.state == "title", "releasing controls arms a fresh title input")
 
 
 func _advance_attack(game: Node, seconds: float) -> void:
