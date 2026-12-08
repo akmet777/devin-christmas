@@ -31,6 +31,7 @@ func _run() -> void:
 	_expect(game.studio.reel.frame("idle", 0.001) == game.studio.reel.frame("idle", idle.duration + 0.001),
 		"idle wraps through the manifest beginning")
 	_check_story(game)
+	_check_running_shots(game)
 
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
@@ -122,6 +123,29 @@ func _check_story(game: Node) -> void:
 	game._input(click)
 	game._physics_process(0.02)
 	_expect(game.title_armed and game.state == "title", "releasing controls arms a fresh title input")
+
+
+func _check_running_shots(game: Node) -> void:
+	var reel: RefCounted = game.studio.reel
+	for name in ["run", "run_shoot_straight", "run_shoot_diagonal_up"]:
+		var clip: Dictionary = reel.clips[name]
+		_expect(clip.frames.size() == 16 and is_equal_approx(clip.duration, 16.0 / 24.0)
+			and reel.frame(name, 0.001) == reel.frame(name, clip.duration + 0.001),
+			"%s loops through sixteen 24 fps frames" % name)
+	game.start_fight()
+	game.grounded = true
+	for direction in [Vector2.RIGHT, Vector2(-1, -1).normalized()]:
+		game.clock = 0.35
+		game.aim = direction
+		game.facing = signf(direction.x)
+		game.motion.x = 285.0 * game.facing
+		game.shots.clear()
+		game._fire(0, false)
+		var frame: Dictionary = reel.frame(reel.shot_name(direction, true), game.clock)
+		var fingertip: Vector2 = game.position_in_arena + (frame.muzzle - frame.pivot) * reel.ART_SCALE * Vector2(game.facing, 1)
+		_expect(game.studio.hero_frame() == frame and game.shots[0].p.is_equal_approx(fingertip),
+			"running shot starts at the displayed frame's fingertip")
+	game.clock = 0.0
 
 
 func _advance_attack(game: Node, seconds: float) -> void:

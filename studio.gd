@@ -656,15 +656,22 @@ func hero_frame() -> Dictionary:
 		return reel.frame("dash", 0.0, 0 if game.dash > 0.0 else 1)
 	if game.parry_window > 0.0 or game.parry_confirm > 0.0:
 		return reel.frame("parry", 0.19 - game.parry_window)
+	if running() and (game.muzzle > 0.0 or Input.is_action_pressed("shoot")):
+		var direction: Vector2 = game.muzzle_aim if game.muzzle > 0.0 else game.aim
+		var name: String = reel.shot_name(direction, true)
+		if name.begins_with("run_"):
+			var frame: Dictionary = reel.frame(name, game.clock)
+			if not frame.is_empty():
+				return frame
 	if game.muzzle > 0.0:
-		var name: String = reel.shot_name(game.muzzle_aim, game.grounded and absf(game.motion.x) > 40)
+		var name: String = reel.shot_name(game.muzzle_aim, running())
 		var age: float = (0.115 if game.muzzle_special else 0.085) - game.muzzle
 		return reel.frame(name, age)
 	if game.land_pose > 0.0:
 		return reel.frame("jump", 0.0, 3)
 	if not game.grounded:
 		return reel.frame("jump", 0.0, 0 if game.jump_pose > 0.056 else (1 if game.motion.y < 0.0 else 2))
-	if absf(game.motion.x) > 35.0 and not game.aim_locked:
+	if running():
 		return reel.frame("run", game.clock)
 	return reel.frame("idle", game.clock)
 
@@ -679,9 +686,13 @@ func reel_pose(frame: Dictionary, p: Vector2, direction: float, stretch: Vector2
 	draw_set_transform(Vector2.ZERO)
 
 
+func running() -> bool:
+	return game.grounded and absf(game.motion.x) > 35.0 and not game.aim_locked and not game.crouched
+
+
 func weapon_muzzle(direction: Vector2, crouch: bool) -> Vector2:
-	var running: bool = game.grounded and absf(game.motion.x) > 40.0 and not crouch
-	var pose: Dictionary = reel.frame(reel.shot_name(direction, running), 0.0)
+	var name: String = reel.shot_name(direction, running())
+	var pose: Dictionary = reel.frame(name, game.clock if name.begins_with("run_") else 0.0)
 	var face: float = signf(direction.x) if absf(direction.x) > 0.001 else game.facing
 	var offset := Vector2(0, -48) + direction * 29.0
 	if not pose.is_empty() and pose.muzzle != Vector2.INF:
