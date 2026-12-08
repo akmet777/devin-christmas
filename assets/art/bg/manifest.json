@@ -1,0 +1,95 @@
+{
+  "frame_size": [
+    1920,
+    1080
+  ],
+  "floor_y": 1010,
+  "floor_band_top": 925,
+  "layers": {
+    "bg_far": {
+      "file": "bg_far.png",
+      "frame_size": [
+        2112,
+        1188
+      ],
+      "parallax": 0.1,
+      "position": [
+        -96,
+        -54
+      ],
+      "source": "src/far_campus.kra"
+    },
+    "bg_mid": {
+      "file": "bg_mid.png",
+      "frame_size": [
+        1920,
+        1080
+      ],
+      "parallax": 0.3,
+      "position": [
+        0,
+        0
+      ],
+      "source": "src/hall.kra"
+    },
+    "bg_front": {
+      "file": "bg_front.png",
+      "frame_size": [
+        1920,
+        1080
+      ],
+      "parallax": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "source": "src/hall.kra"
+    }
+  },
+  "props": {
+    "garland": {
+      "file": "props/garland.png",
+      "frame_size": [
+        1920,
+        362
+      ],
+      "position": [
+        0,
+        0
+      ]
+    },
+    "lamp_books": {
+      "file": "props/lamp_books.png",
+      "frame_size": [
+        292,
+        412
+      ],
+      "position": [
+        0,
+        668
+      ]
+    },
+    "snowy_papers": {
+      "file": "props/snowy_papers.png",
+      "frame_size": [
+        229,
+        145
+      ],
+      "position": [
+        335,
+        935
+      ]
+    },
+    "tree": {
+      "file": "props/tree.png",
+      "frame_size": [
+        283,
+        557
+      ],
+      "position": [
+        1637,
+        523
+      ]
+    }
+  }
+}

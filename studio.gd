@@ -11,6 +11,7 @@ const BLUE := Color("#3f5f9c")
 const ART := "res://assets/art/"
 const BOSS_MANIFEST := ART + "boss/manifest.json"
 const FX_MANIFEST := ART + "fx/manifest.json"
+const BG_MANIFEST := ART + "bg/manifest.json"
 const BOSS_KEYS := ["stack", "queue", "binary_tree"]
 const SHOT_KEYS := ["pen_shot", "paper_spread", "highlighter_homing", "eraser_lob"]
 const IMPACT_KEYS := ["pen_impact", "paper_impact", "highlighter_impact", "eraser_impact"]
@@ -42,6 +43,11 @@ var snow := PackedVector2Array()
 var reel: RefCounted
 var boss_reels := {}
 var fx := {}
+var arena: Node2D
+var arena_layers: Array[Dictionary] = []
+var arena_floor_shift := 0.0
+var camera_x := 0.0
+var painted_arena := false
 var world_view := false
 var world: Node2D
 var film: ColorRect
@@ -80,6 +86,7 @@ func _ready() -> void:
 	world.boss_reels = boss_reels
 	world.fx = fx
 	add_child(world)
+	load_arena()
 	var layer := CanvasLayer.new()
 	layer.layer = 6
 	add_child(layer)
@@ -92,12 +99,54 @@ func _ready() -> void:
 	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
+func load_arena() -> void:
+	var data := Reel.read_manifest(BG_MANIFEST)
+	if not data.has("layers"):
+		return
+	arena_floor_shift = float(data.floor_y) * Reel.ART_SCALE - game.GROUND
+	arena = Node2D.new()
+	arena.show_behind_parent = true
+	world.add_child(arena)
+	for key in ["bg_far", "bg_mid", "bg_front"]:
+		if data.layers.has(key):
+			add_arena_layer(data.layers[key], float(data.layers[key].parallax), true)
+	for key in ["garland", "lamp_books", "snowy_papers", "tree"]:
+		if data.get("props", {}).has(key):
+			add_arena_layer(data.props[key], 1.1, false)
+	painted_arena = not arena_layers.is_empty()
+	world.painted_arena = painted_arena
+
+
+func add_arena_layer(entry: Dictionary, parallax: float, fills_view: bool) -> void:
+	var path := BG_MANIFEST.get_base_dir().path_join(entry.file)
+	if not ResourceLoader.exists(path, "Texture2D"):
+		return
+	var texture: Texture2D = load(path)
+	var point := Vector2(entry.position[0], entry.position[1]) * Reel.ART_SCALE
+	var size := texture.get_size() * Reel.ART_SCALE
+	if fills_view:
+		point.x -= 40
+		size.x += 80
+	var layer := Node2D.new()
+	layer.draw.connect(func() -> void:
+		layer.draw_texture_rect(texture, Rect2(point, size), false, Color(0.82, 0.84, 0.89)))
+	arena.add_child(layer)
+	arena_layers.append({"node": layer, "parallax": parallax})
+
+
 func update_view() -> void:
 	var weight: float = game.shake * game.shake / maxf(1.0, game.shake + 2.0)
 	var cross: Vector2 = game.shake_axis.orthogonal()
 	world.position = (game.shake_axis * cos(game.clock * 143.0) + cross * sin(game.clock * 171.0) * 0.35) * weight
 	if game.state in ["story", "title", "pause", "dead", "grade", "quit_confirm"]:
 		world.position = Vector2.ZERO
+	if painted_arena:
+		var target: float = clampf((game.position_in_arena.x - 320.0) * 0.065, -22, 22) if game.state != "title" else 0.0
+		camera_x = lerpf(camera_x, target, 0.13)
+		world.position.y += arena_floor_shift
+		arena.position.y = -arena_floor_shift
+		for layer in arena_layers:
+			layer.node.position.x = -camera_x * layer.parallax
 	film.visible = game.film_enabled
 	world.queue_redraw()
 	queue_redraw()
@@ -153,7 +202,9 @@ func _draw() -> void:
 
 
 func background() -> void:
-	if art.has("arena"):
+	if painted_arena:
+		pass
+	elif art.has("arena"):
 		draw_texture_rect(art.arena, Rect2(0, 0, 960, 540), false)
 	else:
 		draw_rect(Rect2(0, 0, 960, 540), Color("#262b46"))
@@ -194,7 +245,7 @@ func background() -> void:
 		draw_line(Vector2(0, 502), Vector2(960, 502), Color("#674245"), 2)
 	for i in snow.size():
 		var p := Vector2(fposmod(snow[i].x + sin(game.clock * 0.6 + i) * 17, 960),
-			fposmod(snow[i].y + game.clock * (12 + (i % 5) * 4), 448))
+			fposmod(snow[i].y + game.clock * (12 + (i % 5) * 4), 448) - (42 if painted_arena else 0))
 		draw_circle(p, 0.7 + (i % 7) * 0.25, Color(0.91, 0.94, 1.0, 0.36 + (i % 4) * 0.08))
 
 

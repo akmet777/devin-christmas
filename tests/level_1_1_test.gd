@@ -26,6 +26,13 @@ func _run() -> void:
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
 	game.start_fight()
+	_expect(is_equal_approx(game.GROUND + game.studio.arena_floor_shift, 505.0), "painted arena foot line aligns to y=1010")
+	game.position_in_arena.x = game.ARENA_END
+	game.studio.update_view()
+	var layers: Array[Dictionary] = game.studio.arena_layers
+	_expect(layers[2].node.position.x < layers[1].node.position.x and layers[1].node.position.x < layers[0].node.position.x,
+		"foreground pans faster than hall and distant campus")
+	game.position_in_arena.x = 150.0
 	game.intro = 0.0
 	_advance_attack(game, 2.5)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [2, 1, 0], "Stack pops in LIFO order")
