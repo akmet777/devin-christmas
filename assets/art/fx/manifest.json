@@ -461,6 +461,48 @@
       "kind": "effect",
       "parryable": false,
       "source": "src/projectiles.kra"
+    },
+    "dash_streak": {
+      "file": "sprites/dash_streak.png",
+      "frame_size": [
+        116,
+        106
+      ],
+      "pivot": [
+        58,
+        53
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/hero_effects.kra"
+    },
+    "parry_smear": {
+      "file": "sprites/parry_smear.png",
+      "frame_size": [
+        76,
+        145
+      ],
+      "pivot": [
+        38,
+        72
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/hero_effects.kra"
+    },
+    "fx_pop": {
+      "file": "sprites/fx_pop.png",
+      "frame_size": [
+        23,
+        26
+      ],
+      "pivot": [
+        11,
+        13
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/hero_effects.kra"
     }
   },
   "parry_color": "#ff5fa8"

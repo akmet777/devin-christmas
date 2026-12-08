@@ -214,34 +214,59 @@
         256,
         224
       ],
-      "frame_count": 4,
+      "frame_count": 9,
       "fps": 24,
       "pivot": [
         128,
         204
       ],
       "loop": false,
-      "source": "src/jump_dash.kra",
+      "source": "src/hero_actions.kra",
       "frames": [
         {
           "file": "cursor/jump_0001.png",
           "pose": "Jump anticipation",
-          "hold": 2
+          "hold": 1
         },
         {
           "file": "cursor/jump_0002.png",
-          "pose": "Jump rise",
-          "hold": 2
+          "pose": "Jump preload",
+          "hold": 1
         },
         {
           "file": "cursor/jump_0003.png",
-          "pose": "Jump fall",
-          "hold": 2
+          "pose": "Jump launch",
+          "hold": 1
         },
         {
           "file": "cursor/jump_0004.png",
+          "pose": "Jump rise",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_0005.png",
+          "pose": "Jump apex",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_0006.png",
+          "pose": "Jump fall",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_0007.png",
+          "pose": "Jump brace",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_0008.png",
           "pose": "Jump land",
-          "hold": 2
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_0009.png",
+          "pose": "Jump settle",
+          "hold": 1
         }
       ]
     },
@@ -250,24 +275,34 @@
         256,
         224
       ],
-      "frame_count": 2,
+      "frame_count": 4,
       "fps": 24,
       "pivot": [
         128,
         204
       ],
       "loop": false,
-      "source": "src/jump_dash.kra",
+      "source": "src/hero_actions.kra",
       "frames": [
         {
           "file": "cursor/dash_0001.png",
-          "pose": "Dash",
+          "pose": "Dash anticipation",
           "hold": 1
         },
         {
           "file": "cursor/dash_0002.png",
-          "pose": "Dash recover",
-          "hold": 2
+          "pose": "Dash extension",
+          "hold": 1
+        },
+        {
+          "file": "cursor/dash_0003.png",
+          "pose": "Dash follow-through",
+          "hold": 1
+        },
+        {
+          "file": "cursor/dash_0004.png",
+          "pose": "Dash recovery",
+          "hold": 1
         }
       ]
     },
@@ -283,11 +318,11 @@
         204
       ],
       "loop": false,
-      "source": "src/shoot.kra",
+      "source": "src/ground_shots.kra",
       "frames": [
         {
           "file": "cursor/shoot_straight_0001.png",
-          "pose": "Shoot straight",
+          "pose": "Shoot straight 1",
           "hold": 1,
           "muzzle": [
             210,
@@ -296,11 +331,11 @@
         },
         {
           "file": "cursor/shoot_straight_0002.png",
-          "pose": "Shoot recoil",
+          "pose": "Shoot straight 2",
           "hold": 2,
           "muzzle": [
-            192,
-            88
+            191,
+            95
           ]
         }
       ]
@@ -317,11 +352,11 @@
         204
       ],
       "loop": false,
-      "source": "src/shoot.kra",
+      "source": "src/ground_shots.kra",
       "frames": [
         {
           "file": "cursor/shoot_diagonal_up_0001.png",
-          "pose": "Shoot diagonal up",
+          "pose": "Shoot diagonal up 1",
           "hold": 2,
           "muzzle": [
             210,
@@ -342,15 +377,15 @@
         204
       ],
       "loop": false,
-      "source": "src/shoot.kra",
+      "source": "src/ground_shots.kra",
       "frames": [
         {
           "file": "cursor/shoot_up_0001.png",
-          "pose": "Shoot up",
+          "pose": "Shoot up 1",
           "hold": 2,
           "muzzle": [
             174,
-            25
+            35
           ]
         }
       ]
@@ -680,24 +715,39 @@
         256,
         224
       ],
-      "frame_count": 2,
+      "frame_count": 5,
       "fps": 24,
       "pivot": [
         128,
         204
       ],
       "loop": false,
-      "source": "src/hurt_parry_death.kra",
+      "source": "src/hero_actions.kra",
       "frames": [
         {
           "file": "cursor/hurt_0001.png",
-          "pose": "Hurt 1",
-          "hold": 1
+          "pose": "Hurt CRT glitch",
+          "hold": 2
         },
         {
           "file": "cursor/hurt_0002.png",
-          "pose": "Hurt 2",
+          "pose": "Hurt impact",
           "hold": 2
+        },
+        {
+          "file": "cursor/hurt_0003.png",
+          "pose": "Hurt recoil",
+          "hold": 3
+        },
+        {
+          "file": "cursor/hurt_0004.png",
+          "pose": "Hurt stun",
+          "hold": 3
+        },
+        {
+          "file": "cursor/hurt_0005.png",
+          "pose": "Hurt recovery",
+          "hold": 4
         }
       ]
     },
@@ -706,14 +756,14 @@
         256,
         224
       ],
-      "frame_count": 2,
+      "frame_count": 6,
       "fps": 24,
       "pivot": [
         128,
         204
       ],
       "loop": false,
-      "source": "src/hurt_parry_death.kra",
+      "source": "src/hero_actions.kra",
       "frames": [
         {
           "file": "cursor/parry_0001.png",
@@ -723,6 +773,26 @@
         {
           "file": "cursor/parry_0002.png",
           "pose": "Parry 2",
+          "hold": 1
+        },
+        {
+          "file": "cursor/parry_0003.png",
+          "pose": "Parry 3",
+          "hold": 1
+        },
+        {
+          "file": "cursor/parry_0004.png",
+          "pose": "Parry 4",
+          "hold": 1
+        },
+        {
+          "file": "cursor/parry_0005.png",
+          "pose": "Parry 5",
+          "hold": 1
+        },
+        {
+          "file": "cursor/parry_0006.png",
+          "pose": "Parry open",
           "hold": 1
         }
       ]
@@ -748,7 +818,7 @@
         }
       ]
     },
-    "knockout": {
+    "defeat": {
       "frame_size": [
         256,
         224
@@ -760,11 +830,148 @@
         204
       ],
       "loop": false,
-      "source": "src/hurt_parry_death.kra",
+      "source": "src/hero_actions.kra",
       "frames": [
         {
-          "file": "cursor/knockout_0001.png",
-          "pose": "Knockout",
+          "file": "cursor/defeat_0001.png",
+          "pose": "Defeat BSOD",
+          "hold": 2
+        }
+      ]
+    },
+    "victory": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 16,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": true,
+      "source": "src/hero_actions.kra",
+      "frames": [
+        {
+          "file": "cursor/victory_0001.png",
+          "pose": "Victory A+ 01",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0002.png",
+          "pose": "Victory A+ 02",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0003.png",
+          "pose": "Victory A+ 03",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0004.png",
+          "pose": "Victory A+ 04",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0005.png",
+          "pose": "Victory A+ 05",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0006.png",
+          "pose": "Victory A+ 06",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0007.png",
+          "pose": "Victory A+ 07",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0008.png",
+          "pose": "Victory A+ 08",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0009.png",
+          "pose": "Victory A+ 09",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0010.png",
+          "pose": "Victory A+ 10",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0011.png",
+          "pose": "Victory A+ 11",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0012.png",
+          "pose": "Victory A+ 12",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0013.png",
+          "pose": "Victory A+ 13",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0014.png",
+          "pose": "Victory A+ 14",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0015.png",
+          "pose": "Victory A+ 15",
+          "hold": 1
+        },
+        {
+          "file": "cursor/victory_0016.png",
+          "pose": "Victory A+ 16",
+          "hold": 1
+        }
+      ]
+    },
+    "intro": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 5,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hero_actions.kra",
+      "frames": [
+        {
+          "file": "cursor/intro_0001.png",
+          "pose": "Intro screen off",
+          "hold": 5
+        },
+        {
+          "file": "cursor/intro_0002.png",
+          "pose": "Intro power up",
+          "hold": 2
+        },
+        {
+          "file": "cursor/intro_0003.png",
+          "pose": "Intro ready",
+          "hold": 2
+        },
+        {
+          "file": "cursor/intro_0004.png",
+          "pose": "Intro knuckle crack",
+          "hold": 1
+        },
+        {
+          "file": "cursor/intro_0005.png",
+          "pose": "Intro settle",
           "hold": 2
         }
       ]
