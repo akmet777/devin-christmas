@@ -591,6 +591,150 @@
         112
       ],
       "source": "src/buttons.kra"
+    },
+    "buttons/return_to_title_normal": {
+      "file": "buttons/return_to_title_normal.png",
+      "frame_size": [
+        528,
+        224
+      ],
+      "pivot": [
+        264,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/return_to_title_hover": {
+      "file": "buttons/return_to_title_hover.png",
+      "frame_size": [
+        528,
+        224
+      ],
+      "pivot": [
+        264,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/return_to_title_pressed": {
+      "file": "buttons/return_to_title_pressed.png",
+      "frame_size": [
+        528,
+        224
+      ],
+      "pivot": [
+        264,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/keep_playing_normal": {
+      "file": "buttons/keep_playing_normal.png",
+      "frame_size": [
+        500,
+        224
+      ],
+      "pivot": [
+        250,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/keep_playing_hover": {
+      "file": "buttons/keep_playing_hover.png",
+      "frame_size": [
+        500,
+        224
+      ],
+      "pivot": [
+        250,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/keep_playing_pressed": {
+      "file": "buttons/keep_playing_pressed.png",
+      "frame_size": [
+        500,
+        224
+      ],
+      "pivot": [
+        250,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/prologue_normal": {
+      "file": "buttons/prologue_normal.png",
+      "frame_size": [
+        452,
+        224
+      ],
+      "pivot": [
+        226,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/prologue_hover": {
+      "file": "buttons/prologue_hover.png",
+      "frame_size": [
+        452,
+        224
+      ],
+      "pivot": [
+        226,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/prologue_pressed": {
+      "file": "buttons/prologue_pressed.png",
+      "frame_size": [
+        452,
+        224
+      ],
+      "pivot": [
+        226,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/leave_exam_normal": {
+      "file": "buttons/leave_exam_normal.png",
+      "frame_size": [
+        484,
+        224
+      ],
+      "pivot": [
+        242,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/leave_exam_hover": {
+      "file": "buttons/leave_exam_hover.png",
+      "frame_size": [
+        484,
+        224
+      ],
+      "pivot": [
+        242,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/leave_exam_pressed": {
+      "file": "buttons/leave_exam_pressed.png",
+      "frame_size": [
+        484,
+        224
+      ],
+      "pivot": [
+        242,
+        112
+      ],
+      "source": "src/buttons.kra"
     }
   },
   "buttons": {
@@ -638,6 +782,26 @@
       "normal": "buttons/back_normal",
       "hover": "buttons/back_hover",
       "pressed": "buttons/back_pressed"
+    },
+    "return_to_title": {
+      "normal": "buttons/return_to_title_normal",
+      "hover": "buttons/return_to_title_hover",
+      "pressed": "buttons/return_to_title_pressed"
+    },
+    "keep_playing": {
+      "normal": "buttons/keep_playing_normal",
+      "hover": "buttons/keep_playing_hover",
+      "pressed": "buttons/keep_playing_pressed"
+    },
+    "prologue": {
+      "normal": "buttons/prologue_normal",
+      "hover": "buttons/prologue_hover",
+      "pressed": "buttons/prologue_pressed"
+    },
+    "leave_exam": {
+      "normal": "buttons/leave_exam_normal",
+      "hover": "buttons/leave_exam_hover",
+      "pressed": "buttons/leave_exam_pressed"
     }
   },
   "screens": {
@@ -660,7 +824,8 @@
       "grade_b",
       "grade_c",
       "grade_d",
-      "grade_f"
+      "grade_f",
+      "buttons/return_to_title_normal"
     ]
   },
   "title_screen": {

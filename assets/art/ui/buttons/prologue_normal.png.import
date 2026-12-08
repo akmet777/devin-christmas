@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3arn0cog46dh"
-path="res://.godot/imported/devin_logo.png-693086da7d940ec606bd50873b7f2353.ctex"
+uid="uid://c43ib0rigq8my"
+path="res://.godot/imported/prologue_normal.png-1e84b73bad9ce201008e2b8789ed829d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/fx/devin_logo.png"
-dest_files=["res://.godot/imported/devin_logo.png-693086da7d940ec606bd50873b7f2353.ctex"]
+source_file="res://assets/art/ui/buttons/prologue_normal.png"
+dest_files=["res://.godot/imported/prologue_normal.png-1e84b73bad9ce201008e2b8789ed829d.ctex"]
 
 [params]
 

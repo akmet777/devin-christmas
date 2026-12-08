@@ -509,14 +509,14 @@
   "animations": {
     "devin_icon_summon": {
       "frame_size": [
-        188,
-        114
+        268,
+        276
       ],
-      "frame_count": 8,
+      "frame_count": 10,
       "fps": 24,
       "pivot": [
-        94,
-        57
+        134,
+        138
       ],
       "kind": "effect",
       "loop": false,
@@ -561,19 +561,30 @@
           "file": "sprites/devin_icon_summon_0008.png",
           "pose": "devin_icon_summon 08",
           "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_summon_0009.png",
+          "pose": "devin_icon_summon 09",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_summon_0010.png",
+          "pose": "devin_icon_summon 10",
+          "hold": 1
         }
-      ]
+      ],
+      "logo_width": 160
     },
     "devin_icon_idle": {
       "frame_size": [
-        188,
-        114
+        268,
+        276
       ],
       "frame_count": 12,
       "fps": 24,
       "pivot": [
-        94,
-        57
+        134,
+        138
       ],
       "kind": "effect",
       "loop": true,
@@ -639,18 +650,19 @@
           "pose": "devin_icon_idle 12",
           "hold": 1
         }
-      ]
+      ],
+      "logo_width": 160
     },
     "devin_icon_fade": {
       "frame_size": [
-        188,
-        114
+        268,
+        276
       ],
       "frame_count": 5,
       "fps": 24,
       "pivot": [
-        94,
-        57
+        134,
+        138
       ],
       "kind": "effect",
       "loop": false,
@@ -681,18 +693,19 @@
           "pose": "devin_icon_fade 05",
           "hold": 1
         }
-      ]
+      ],
+      "logo_width": 160
     },
     "devin_beam_start": {
       "frame_size": [
-        354,
-        165
+        640,
+        214
       ],
       "frame_count": 6,
       "fps": 24,
       "pivot": [
         0,
-        82
+        107
       ],
       "kind": "effect",
       "loop": false,
@@ -729,18 +742,19 @@
           "hold": 1
         }
       ],
-      "hitbox_height": 64
+      "hitbox_height": 64,
+      "visual_height": 214
     },
     "devin_beam_loop": {
       "frame_size": [
         640,
-        104
+        214
       ],
       "frame_count": 12,
       "fps": 24,
       "pivot": [
         0,
-        52
+        107
       ],
       "kind": "effect",
       "loop": true,
@@ -807,21 +821,22 @@
           "hold": 1
         }
       ],
+      "hitbox_height": 64,
+      "visual_height": 214,
       "tileable_x": true,
       "tile_width": 640,
-      "nominal_length": 1920,
-      "hitbox_height": 64
+      "nominal_length": 1920
     },
     "devin_beam_end": {
       "frame_size": [
-        256,
-        144
+        640,
+        214
       ],
       "frame_count": 6,
       "fps": 24,
       "pivot": [
         0,
-        72
+        107
       ],
       "kind": "effect",
       "loop": false,
@@ -858,7 +873,8 @@
           "hold": 1
         }
       ],
-      "hitbox_height": 64
+      "hitbox_height": 64,
+      "visual_height": 214
     },
     "devin_beam_impact": {
       "frame_size": [

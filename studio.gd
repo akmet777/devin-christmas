@@ -21,7 +21,6 @@ const DISPLAY := preload("res://assets/fonts/Limelight-Regular.ttf")
 const BODY := preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
 const FILM := preload("res://film.gdshader")
 const CAMPUS := preload("res://assets/art/bg/bg_far.png")
-const DEVIN_LOGO := preload("res://assets/art/fx/devin_logo.png")
 const BLANK_PANEL := preload("res://assets/art/ui/blank_panel.png")
 const PROP_WIDTH := {"lamp_books": 394.0, "snowy_papers": 309.0, "tree": 382.0}
 const BALL_CENTER := Vector2(0, -62)
@@ -371,7 +370,8 @@ func loadout_screen() -> void:
 		label("%s:  %s" % ["Starting" if i == 0 else "Backup", game.WEAPONS[weapon]], r.position + Vector2(30, 20), 17, INK)
 		label(["Fast • straight", "Fan • close range", "Seeks • low power", "Heavy • bounces"][weapon], r.position + Vector2(272, 20), 14, NAVY)
 	button(START_EXAM, "START EXAM", RED, game.loadout_focus == 2, "start")
-	button(STORY, "PROLOGUE [%s]" % ("Y" if game.using_pad else "R"), NAVY, game.loadout_focus == 3, "prologue")
+	button(STORY, "PROLOGUE", NAVY, game.loadout_focus == 3, "prologue")
+	center("[%s]" % ("Y" if game.using_pad else "R"), Vector2(STORY.get_center().x, STORY.end.y + 5), 13, NAVY, true)
 	label("D-PAD: SELECT / CHANGE WEAPON  •  X CONFIRM  •  B BACK" if game.using_pad else
 		"ARROWS: SELECT / CHANGE WEAPON  •  ENTER CONFIRM  •  ESC BACK", Vector2(95, 438), 13, NAVY)
 	if not draw_ui("name_card_sipu", Rect2(651, 449, 162, 61)):
@@ -616,58 +616,42 @@ func draw_feedback() -> void:
 
 func draw_ultimate() -> void:
 	var source: Vector2 = game.super_origin
-	var charging: bool = game.super_charge > 0.0
-	var age: float = game.SUPER_CHARGE_TIME - game.super_charge if charging else game.SUPER_BEAM_TIME - game.super_beam
-	var fade := smoothstep(0.0, 0.18, float(game.super_beam))
-	var bloom := smoothstep(0.0, 0.22, age) if charging else fade
-	var icon := source + Vector2(0, 16.0 * (1.0 - bloom) if charging else 0.0)
-	if not charging:
-		var tag := "devin_beam_start" if age < 0.12 else ("devin_beam_end" if game.super_beam < 0.18 else "devin_beam_loop")
-		var beam_age := age if age < 0.12 else (0.18 - float(game.super_beam) if game.super_beam < 0.18 else age - 0.12)
-		var aim: Vector2 = game.super_aim
-		var start: Vector2 = source + aim * 25.0
-		var reach := minf(1080.0, 170.0 + 910.0 * smoothstep(0.0, 0.07, age))
-		draw_set_transform(start, aim.angle())
-		for layer in 3:
-			var edge := PackedVector2Array()
-			for side in [-1, 1]:
-				for j in 19:
-					var i := j if side == -1 else 18 - j
-					var width := (30.0 - layer * 8.0 + (6.0 - layer * 2.0) * sin(age * 76.0 - i * 2.1)) * fade
-					edge.append(Vector2(i * reach / 18.0, side * width))
-			draw_colored_polygon(edge, [Color(0.34, 0.57, 1, fade * 0.30), Color(0.46, 0.78, 1, fade * 0.88), Color(0.96, 0.98, 1, fade)][layer])
-		ultimate_fx(tag, Vector2.ZERO, beam_age, reach, 57.0 * fade, 0.43 * fade)
-		for i in 12:
-			var x := fposmod(i * 97.0 + age * 2350.0, reach)
-			var y := sin(i * 3.1 + age * 16.0) * 27.0 * fade
-			draw_line(Vector2(x - 21, y + 4), Vector2(x + 7, y), Color(CREAM, fade * 0.7), 1.7, true)
-		star(Vector2.ZERO, (11 + 34 * exp(-age * 9.0)) * fade, Color(CREAM, fade))
-		draw_set_transform(Vector2.ZERO)
-		var impact := Geometry2D.get_closest_point_to_segment(game.BOSS, source, source + aim * 1040.0)
-		if start.distance_to(impact) < reach:
-			ultimate_fx("devin_beam_impact", impact, age, 116.0 * fade, 0.0, fade)
-	icon.y += sin(game.clock * 13.0) * 2.6 * bloom
-	var pop := maxf(0.02, bloom * (1.0 + sin(age * 22.0) * 0.12))
-	var dusk := Color(0.48, 0.73, 1, 0.17 * bloom)
-	draw_circle(icon, 36 * pop, dusk, true, -1.0, true)
-	draw_arc(icon, (31 + sin(age * 22.0) * 3.0) * pop, 0.0, TAU, 35, Color(0.69, 0.86, 1, 0.65 * bloom), 2, true)
-	var size := Vector2(49, 56) * pop * Vector2(1.0 + (1.0 - bloom) * 0.25, 1.0)
-	var mark := Rect2(icon - size * 0.5, size)
-	for i in 8:
-		var border := Vector2.from_angle(i * TAU / 8) * 2.6
-		draw_texture_rect(DEVIN_LOGO, Rect2(mark.position + border, mark.size), false, Color(INK, bloom))
-	draw_texture_rect(DEVIN_LOGO, mark, false, Color(0.88, 0.94, 1.0, bloom))
+	if game.super_charge > 0.0:
+		var charge_age: float = game.SUPER_CHARGE_TIME - game.super_charge
+		ultimate_fx("devin_icon_summon", source, charge_age, Vector2.ONE * Reel.ART_SCALE)
+		return
+	var age: float = game.SUPER_BEAM_TIME - game.super_beam
+	var start_time: float = fx_reel.clips.get("devin_beam_start", {}).get("duration", 0.0)
+	var end_time: float = fx_reel.clips.get("devin_beam_end", {}).get("duration", 0.0)
+	var aim: Vector2 = game.super_aim
+	var start := source + aim * 28.0
+	var beam_scale := Vector2(1040.0 / 640.0, Reel.ART_SCALE)
+	draw_set_transform(start, aim.angle())
+	if age < start_time:
+		ultimate_fx("devin_beam_start", Vector2.ZERO, age, beam_scale)
+	elif game.super_beam <= end_time:
+		ultimate_fx("devin_beam_end", Vector2.ZERO, end_time - game.super_beam, beam_scale)
+	else:
+		ultimate_fx("devin_beam_loop", Vector2.ZERO, age - start_time, beam_scale)
+	draw_set_transform(Vector2.ZERO)
+	var impact := Geometry2D.get_closest_point_to_segment(game.BOSS, source, source + aim * 1040.0)
+	var impact_time: float = fx_reel.clips.get("devin_beam_impact", {}).get("duration", 0.0)
+	if age >= start_time and age < start_time + impact_time:
+		ultimate_fx("devin_beam_impact", impact, age - start_time, Vector2.ONE * Reel.ART_SCALE)
+	var fade_time: float = fx_reel.clips.get("devin_icon_fade", {}).get("duration", 0.0)
+	var icon := source + Vector2(0, sin(age * 13.0) * 2.6)
+	if game.super_beam <= fade_time:
+		ultimate_fx("devin_icon_fade", icon, fade_time - game.super_beam, Vector2.ONE * Reel.ART_SCALE)
+	else:
+		ultimate_fx("devin_icon_idle", icon, age, Vector2.ONE * Reel.ART_SCALE)
 
 
-func ultimate_fx(tag: String, point: Vector2, age: float, width: float, height: float = 0.0, opacity: float = 1.0) -> bool:
+func ultimate_fx(tag: String, point: Vector2, age: float, factor: Vector2) -> void:
 	var pose: Dictionary = fx_reel.frame(tag, age)
 	if pose.is_empty():
-		return draw_fx(tag, point, width)
+		return
 	var texture: Texture2D = pose.texture
-	var pixels := texture.get_size()
-	var factor := Vector2(width / pixels.x, height / pixels.y if height > 0.0 else width / pixels.x)
-	draw_texture_rect(texture, Rect2(point - pose.pivot * factor, pixels * factor), false, Color(1, 1, 1, opacity))
-	return true
+	draw_texture_rect(texture, Rect2(point - pose.pivot * factor, texture.get_size() * factor), false)
 
 
 func draw_shot(s: Dictionary) -> void:
@@ -1158,7 +1142,7 @@ func draw_pause() -> void:
 	center("   •   ".join(controls.slice(4)), Vector2(480, 305), 13, NAVY)
 	center("M: Sound %s   •   F: Film %s" % ["off" if game.audio.muted else "on", "on" if game.film_enabled else "off"], Vector2(480, 325), 18, NAVY)
 	button(PRIMARY, "RESUME", RED, game.menu_focus == 0, "resume")
-	button(SECONDARY, "LEAVE EXAM", NAVY, game.menu_focus == 1, "quit")
+	button(SECONDARY, "LEAVE EXAM", NAVY, game.menu_focus == 1, "leave_exam")
 
 
 func draw_results() -> void:
