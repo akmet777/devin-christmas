@@ -946,7 +946,7 @@ func _confirm_parry(point: Vector2) -> void:
 func _check_boss_contact() -> void:
 	if invulnerable > 0.0:
 		return
-	var left := 616.0 if attack_windup() > 0.56 else 646.0
+	var left := 646.0
 	var contact := Rect2(left, 222, 865 - left, GROUND - 222)
 	var hero_height := 26.0 if crouched else 64.0
 	var half_width := 29.0 if crouched else 14.0

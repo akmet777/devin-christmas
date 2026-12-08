@@ -45,7 +45,13 @@ func _run() -> void:
 		"foreground pans faster than hall and distant campus")
 	game.position_in_arena.x = 150.0
 	game.intro = 0.0
-	_advance_attack(game, 2.5)
+	game.position_in_arena.x = game.ARENA_END
+	_advance_attack(game, 1.15)
+	_expect(game.attack_windup() > 0.56, "the wall contact regression is exercised during Stack's wind-up")
+	game._check_boss_contact()
+	_expect(game.hp == 3, "a Stack wind-up cannot hit Sipu at the arena wall before launch")
+	game.position_in_arena.x = 150.0
+	_advance_attack(game, 1.35)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [2, 1, 0], "Stack pops in LIFO order")
 	_expect(game.enemies.size() == 3 and game.enemies[1].pink, "Stack's middle pop is parryable")
 
