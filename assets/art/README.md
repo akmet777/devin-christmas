@@ -12,3 +12,8 @@
 - `boss/manifest.json` groups the same animation records under `phases.stack`, `phases.queue`, and `phases.binary_tree`. Each phase faces left and uses an 832 × 680 canvas with foot pivot **(416, 630)**. Boss artwork stands roughly 500 px tall at idle; wind-ups, transformations, and defeats change silhouette. The collapse tag is `boss_knockout`; `transition` is separate.
 - `fx/manifest.json` identifies player projectiles, harmful enemy projectiles, parryable projectiles, and standalone effects. The parry box and parry node use **#ff5fa8**. The pink burst is feedback for a parry, not a projectile.
 - `boss/src/` and `fx/src/` hold the 2× Krita sources with named layers for individual drawings. Some authored hit flashes and sweep strokes overlap the boss silhouette and remain part of those poses.
+
+## Opening comic
+
+- `intro/manifest.json` lists the two 1920 × 1080 PNGs in reading order. Each page has three panels and is shown as a still.
+- `intro/src/` contains the editable SVG illustrations for the PNG exports.
