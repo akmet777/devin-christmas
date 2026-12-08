@@ -987,6 +987,114 @@
         9
       ],
       "source": "src/exam_progress_fill.svg"
+    },
+    "boss_select/boss_card_stack": {
+      "file": "boss_select/boss_card_stack.png",
+      "frame_size": [
+        520,
+        720
+      ],
+      "pivot": [
+        260,
+        360
+      ],
+      "source": "src/boss_card_stack.svg"
+    },
+    "boss_select/boss_card_queue": {
+      "file": "boss_select/boss_card_queue.png",
+      "frame_size": [
+        520,
+        720
+      ],
+      "pivot": [
+        260,
+        360
+      ],
+      "source": "src/boss_card_queue.svg"
+    },
+    "boss_select/boss_card_tree": {
+      "file": "boss_select/boss_card_tree.png",
+      "frame_size": [
+        520,
+        720
+      ],
+      "pivot": [
+        260,
+        360
+      ],
+      "source": "src/boss_card_tree.svg"
+    },
+    "boss_select/boss_card_frame_normal": {
+      "file": "boss_select/boss_card_frame_normal.png",
+      "frame_size": [
+        520,
+        720
+      ],
+      "pivot": [
+        260,
+        360
+      ],
+      "source": "src/boss_card_frame_normal.svg"
+    },
+    "boss_select/boss_card_frame_hover": {
+      "file": "boss_select/boss_card_frame_hover.png",
+      "frame_size": [
+        520,
+        720
+      ],
+      "pivot": [
+        260,
+        360
+      ],
+      "source": "src/boss_card_frame_hover.svg"
+    },
+    "boss_select/boss_card_frame_pressed": {
+      "file": "boss_select/boss_card_frame_pressed.png",
+      "frame_size": [
+        520,
+        720
+      ],
+      "pivot": [
+        260,
+        360
+      ],
+      "source": "src/boss_card_frame_pressed.svg"
+    },
+    "boss_select/boss_card_locked": {
+      "file": "boss_select/boss_card_locked.png",
+      "frame_size": [
+        520,
+        720
+      ],
+      "pivot": [
+        260,
+        360
+      ],
+      "source": "src/boss_card_locked.svg"
+    },
+    "boss_select/boss_select_title": {
+      "file": "boss_select/boss_select_title.png",
+      "frame_size": [
+        600,
+        110
+      ],
+      "pivot": [
+        300,
+        55
+      ],
+      "source": "src/boss_select_title.svg"
+    },
+    "boss_select/boss_select_bg": {
+      "file": "boss_select/boss_select_bg.png",
+      "frame_size": [
+        1920,
+        1080
+      ],
+      "pivot": [
+        960,
+        540
+      ],
+      "source": "src/boss_select_bg.svg"
     }
   },
   "buttons": {
