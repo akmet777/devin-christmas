@@ -2,6 +2,30 @@ extends SceneTree
 
 const SCENE := preload("res://main.tscn")
 
+class CombatDrawProbe extends "res://studio.gd":
+	var calls: Array[String] = []
+
+	func draw_stack_tower(pink: bool) -> void:
+		calls.append("pink tower" if pink else "red tower")
+
+	func draw_shot(_s: Dictionary) -> void:
+		calls.append("shot")
+
+	func draw_muzzle() -> void:
+		calls.append("muzzle")
+
+	func draw_feedback() -> void:
+		calls.append("impact")
+
+	func draw_enemy(e: Dictionary) -> void:
+		calls.append(e.kind)
+
+	func draw_fight_tells() -> void:
+		calls.append("tells")
+
+	func draw_fighter_effects() -> void:
+		calls.append("particles and beam")
+
 var failures := 0
 var checks := 0
 
@@ -96,6 +120,7 @@ func _run() -> void:
 	_check_retest(game)
 	_check_audio(game)
 	_check_fairness(game)
+	_check_combat_draw_order(game)
 
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
@@ -676,6 +701,22 @@ func _check_audio(game: Node) -> void:
 	audio.set_volume(1, 0.8)
 	DirAccess.remove_absolute(audio.settings_path)
 	audio.settings_path = settings_path
+
+
+func _check_combat_draw_order(game: Node) -> void:
+	game.start_fight()
+	game.shots.append({"delay": 0.0})
+	game.spawn_enemy(Vector2.ZERO, Vector2.ZERO, "practice", true, 14.0)
+	game.spawn_enemy(Vector2.ZERO, Vector2.ZERO, "block", false, 14.0)
+	game.spawn_enemy(Vector2.ZERO, Vector2.ZERO, "orb", true, 10.0)
+	game.spawn_enemy(Vector2.ZERO, Vector2.ZERO, "seed", true, 10.0)
+	var probe := CombatDrawProbe.new()
+	probe.game = game
+	probe.draw_combat_layers()
+	_expect(probe.calls == ["red tower", "shot", "muzzle", "impact", "block", "tells",
+		"particles and beam", "pink tower", "practice", "orb", "seed"],
+		"pink tower blocks and every pink enemy draw once, above player fire, impact and beam effects")
+	probe.free()
 
 
 func _check_fairness(game: Node) -> void:

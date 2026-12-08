@@ -177,7 +177,7 @@ func load_arena() -> void:
 	for key in ["bg_far", "bg_mid"]:
 		if data.layers.has(key):
 			add_arena_layer(data.layers[key], float(data.layers[key].parallax), true)
-	for key in ["garland", "lamp_books", "snowy_papers", "tree"]:
+	for key in ["garland", "snowy_papers", "tree"]:
 		if data.get("props", {}).has(key):
 			var prop: Dictionary = data.props[key]
 			add_arena_layer(prop, 1.1, false)
@@ -602,23 +602,41 @@ func fight() -> void:
 		var origin: Vector2 = game.tree_socket(game.attack_index)
 		draw_arc(origin, 8 + game.attack_windup() * 9, 0, TAU, 25, GOLD, 3, true)
 		star(origin, 4 + game.attack_windup() * 8, CREAM)
+	draw_combat_layers()
+
+
+func draw_stack_tower(pink: bool) -> void:
 	for item in game.tower:
 		var top: bool = item == game.tower.back() and game.attack_windup() > 0
 		var p: Vector2 = game.stack_position(item.tier, top)
-		if item.get("parried", false):
+		if item.pink != pink or item.get("parried", false):
 			continue
 		if top:
 			draw_arc(p, 21, 0, TAU, 24, GOLD, 3.0, true)
 		draw_stack_block("stack_block", p, item.tier, item.pink)
 		if item.pink:
 			star(p + Vector2(22, 0), 6, GOLD)
+
+
+func draw_combat_layers() -> void:
+	draw_stack_tower(false)
 	for s in game.shots:
 		if s.delay <= 0.0:
 			draw_shot(s)
 	draw_muzzle()
 	draw_feedback()
 	for e in game.enemies:
-		draw_enemy(e)
+		if not e.pink:
+			draw_enemy(e)
+	draw_fight_tells()
+	draw_fighter_effects()
+	draw_stack_tower(true)
+	for e in game.enemies:
+		if e.pink:
+			draw_enemy(e)
+
+
+func draw_fight_tells() -> void:
 	if game.phase == 0 and game.attack_windup() > 0.0:
 		if game.jump_lesson >= 0.0 and game.jump_lesson < game.STACK_JUMP_LAUNCH:
 			stack_lane_tell({"tier": 2, "pink": false})
@@ -634,6 +652,9 @@ func fight() -> void:
 		for e in game.enemies:
 			if e.kind == "seed" and e.stage < 2 and e.age >= game.SPLIT_TIME - 0.30:
 				tree_split_tell(e)
+
+
+func draw_fighter_effects() -> void:
 	if game.dash > 0.0:
 		draw_fx("dash_streak", game.position_in_arena - Vector2(game.dash_dir * 37, 31), 95, 0.0 if game.dash_dir > 0.0 else PI, 0.8)
 		for i in [3, 2, 1]:
