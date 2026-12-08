@@ -19,6 +19,7 @@ const DUCK_TRANSITION := 0.125
 const SUPER_CHARGE_TIME := 0.40
 const SUPER_BEAM_TIME := 0.66
 const SUPER_DAMAGE := 60.0
+const NEED_CARD_HINT_TIME := 1.6
 const CARDS_PER_DAMAGE := 0.0015
 const PARRY_LESSON_TIME := 2.25
 const PARRY_LESSON_TRIES := 2
@@ -58,6 +59,9 @@ var story_buttons := {}
 var story_turn := 0.0
 var title_wipe := 0.0
 var title_armed := false
+var boss_select_armed := false
+var boss_focus := 0
+var starting_phase := 0
 var loadout_armed := false
 var menu_gate_left := 0.0
 var menu_release_age := 0.0
@@ -124,6 +128,11 @@ var shot_gap := 0.0
 var pending_swap := false
 var pending_special := false
 var pending_ultimate := false
+var need_card_hint := 0.0
+var pad_debug_visible := false
+var pad_debug_hold := 0.0
+var pad_debug_button := -1
+var last_pad_button := ""
 var swap_pulse := 0.0
 var card_pulse := 0.0
 var flash := 0.0
@@ -235,8 +244,8 @@ func start_fight() -> void:
 	supers_used = 0
 	spread_hint = 0.0
 	spread_hint_shown = false
-	phase = 0
-	boss_hp = PHASE_HP[0]
+	phase = starting_phase
+	boss_hp = PHASE_HP[phase]
 	attack_time = 0.0
 	attack_index = 0
 	attack_cycle = 0
@@ -251,6 +260,7 @@ func start_fight() -> void:
 	pending_swap = false
 	pending_special = false
 	pending_ultimate = false
+	need_card_hint = 0.0
 	swap_pulse = 0.0
 	card_pulse = 0.0
 	flash = 0.0
@@ -276,6 +286,16 @@ func cycle_weapon(slot: int, direction: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		if event.pressed:
+			last_pad_button = "%d (%s)" % [event.button_index, "mapped" if Input.is_joy_known(event.device) else "raw"]
+			if event.button_index == JOY_BUTTON_BACK:
+				pad_debug_button = event.device
+				pad_debug_hold = 0.0
+			if state == "fight" and OS.has_feature("web") and event.button_index == 5 and not Input.is_joy_known(event.device):
+				pending_ultimate = true
+		elif event.button_index == JOY_BUTTON_BACK and event.device == pad_debug_button:
+			pad_debug_button = -1
 	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.55):
 		using_pad = true
 		using_pointer = false
@@ -308,7 +328,7 @@ func _input(event: InputEvent) -> void:
 		var point := studio.get_local_mouse_position()
 		if event.pressed:
 			menu_mouse_origin = point
-			menu_mouse_state = state if (state != "title" or title_armed) and (state != "loadout" or loadout_armed) else ""
+			menu_mouse_state = state if (state != "title" or title_armed) and (state != "boss_select" or boss_select_armed) and (state != "loadout" or loadout_armed) else ""
 		else:
 			if menu_mouse_state == state and point.distance_to(menu_mouse_origin) < 24.0:
 				studio.click(menu_mouse_origin)
@@ -331,10 +351,17 @@ func _notification(what: int) -> void:
 		story_hold_button = ""
 		story_hold = 0.0
 		menu_mouse_state = ""
+		pad_debug_button = -1
 
 
 func _physics_process(dt: float) -> void:
 	clock += dt
+	if pad_debug_button >= 0:
+		pad_debug_hold += dt
+		if pad_debug_hold >= 2.0:
+			pad_debug_button = -1
+			pad_debug_visible = not pad_debug_visible
+	need_card_hint = maxf(0.0, need_card_hint - dt)
 	if exam_remaining >= 0.0 and state not in ["victory", "grade", "demo_end"]:
 		exam_remaining = maxf(0.0, exam_remaining - dt)
 		if exam_remaining == 0.0 and state == "fight":
@@ -362,11 +389,22 @@ func _physics_process(dt: float) -> void:
 			title_armed = _menu_gate_ready(dt)
 			return
 		if Input.is_action_just_pressed("accept"):
-			open_loadout()
+			open_boss_select()
+		return
+	if state == "boss_select":
+		if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("back"):
+			_show_title()
+		elif not boss_select_armed:
+			boss_select_armed = _menu_gate_ready(dt)
+		elif Input.is_action_just_pressed("left") or Input.is_action_just_pressed("right"):
+			boss_focus = posmod(boss_focus + (-1 if Input.is_action_just_pressed("left") else 1), PHASES.size())
+			audio.play_cue("tick")
+		elif Input.is_action_just_pressed("accept"):
+			choose_boss(boss_focus)
 		return
 	if state == "loadout":
 		if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("back"):
-			_show_title()
+			open_boss_select()
 		elif not loadout_armed:
 			loadout_armed = _menu_gate_ready(dt)
 		elif Input.is_action_just_pressed("replay"):
@@ -484,12 +522,24 @@ func menu_choose(choice: int) -> void:
 		start_fight()
 
 
-func open_loadout() -> void:
-	if state == "title" and title_armed:
-		loadout_focus = 2
-		loadout_armed = false
-		_reset_menu_gate()
-		state = "loadout"
+func open_boss_select() -> void:
+	if state != "loadout" and not (state == "title" and title_armed):
+		return
+	boss_focus = starting_phase if state == "loadout" else 0
+	boss_select_armed = false
+	_reset_menu_gate()
+	state = "boss_select"
+
+
+func choose_boss(index: int) -> void:
+	if state != "boss_select" or not boss_select_armed or index < 0 or index >= PHASES.size():
+		return
+	starting_phase = index
+	loadout_focus = 2
+	loadout_armed = false
+	_reset_menu_gate()
+	state = "loadout"
+	audio.play_cue("page_land")
 
 
 func choose_loadout_action() -> void:
@@ -736,9 +786,14 @@ func _fire(weapon: int, special: bool) -> void:
 
 
 func _try_ultimate() -> bool:
-	if cards < 1.0 or super_charge > 0.0 or super_beam > 0.0:
+	if super_charge > 0.0 or super_beam > 0.0:
+		return false
+	if cards < 1.0:
+		need_card_hint = NEED_CARD_HINT_TIME
+		audio.play_cue("need_card")
 		return false
 	cards -= 1.0
+	need_card_hint = 0.0
 	supers_used += 1
 	super_origin = position_in_arena - Vector2(0, 111)
 	super_aim = Vector2.RIGHT if absf(super_origin.y - BOSS.y) <= 82.0 else super_origin.direction_to(BOSS)
@@ -1106,7 +1161,7 @@ func _update_effects(dt: float) -> void:
 
 
 func progress() -> float:
-	return (float(phase) + 1.0 - boss_hp / PHASE_HP[phase]) / PHASES.size()
+	return (float(phase - starting_phase) + 1.0 - boss_hp / PHASE_HP[phase]) / (PHASES.size() - starting_phase)
 
 
 func grade() -> String:

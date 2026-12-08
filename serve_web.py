@@ -8,6 +8,11 @@ import shutil
 
 
 class WebHandler(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        if Path(self.translate_path(self.path)).suffix in {"", ".html"}:
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def send_head(self):
         original = Path(self.translate_path(self.path))
         if original.suffix not in {".wasm", ".js", ".pck"}:

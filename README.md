@@ -19,6 +19,9 @@ On a phone, pair your Bluetooth controller before opening the link, rotate to
 landscape, then tap **Tap to play** to focus the game and request fullscreen.
 If the browser does not allow fullscreen, the game stays playable inline.
 
+After PLAY, pick where to start Level 1–1: Stack (all three bosses), Queue
+(Queue and Binary Tree), or Binary Tree (final boss only).
+
 | Action | Xbox | PlayStation |
 | --- | --- | --- |
 | Move / aim / navigate menus | Left stick or D-pad | Left stick or D-pad |
@@ -35,3 +38,6 @@ If the browser does not allow fullscreen, the game stays playable inline.
 | Comic advance / hold to skip | A or X | Cross or Square |
 | Comic immediate skip | B or Menu | Circle or Options |
 | Replay comic from loadout | Y | Triangle |
+
+If a controller button doesn't respond as expected, hold **View** (Xbox) or
+**Create/Share** (PlayStation) for two seconds to toggle the last-button display.

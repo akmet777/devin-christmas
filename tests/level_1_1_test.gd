@@ -49,6 +49,7 @@ func _run() -> void:
 	_expect(game.studio.reel.frame("idle", 0.001) == game.studio.reel.frame("idle", idle.duration + 0.001),
 		"idle wraps through the manifest beginning")
 	_check_story(game)
+	_check_boss_select(game)
 	_check_pad_mapping()
 	_check_running_shots(game)
 	_check_player_mechanics(game)
@@ -168,7 +169,12 @@ func _check_story(game: Node) -> void:
 	_expect(game.studio.menu_play.position == Vector2(376, 412) and game.studio.menu_backdrop_origin == Vector2(-48, -27),
 		"the title screen uses the manifest PLAY placement and campus crop")
 	game.studio.click(game.studio.menu_play.get_center())
-	_expect(game.state == "loadout" and game.loadout_focus == 2, "PLAY opens the loadout with Start Exam focused")
+	_expect(game.state == "boss_select" and game.boss_focus == 0, "PLAY opens boss select focused on Stack")
+	game.studio.click(game.studio.BOSS_CARDS[0].get_center())
+	_expect(game.state == "boss_select", "boss select rejects immediate click-through")
+	game._physics_process(game.MENU_DELAY + 0.01)
+	game.studio.click(game.studio.BOSS_CARDS[0].get_center())
+	_expect(game.state == "loadout" and game.loadout_focus == 2, "a boss card opens the loadout focused on Start Exam")
 	game.studio.click(game.studio.START_EXAM.get_center())
 	_expect(game.state == "loadout", "loadout rejects immediate click-through")
 	game._physics_process(game.MENU_DELAY + 0.01)
@@ -180,12 +186,54 @@ func _check_story(game: Node) -> void:
 	_expect(game.state == "title" and not game.title_armed, "18 Enter taps at 90 ms down / 76 ms up cannot spam through the title")
 	game._physics_process(0.16)
 	game.studio.click(game.studio.menu_play.get_center())
-	_expect(game.state == "loadout", "PLAY accepts after a genuine quiet period")
+	_expect(game.state == "boss_select", "PLAY accepts after a genuine quiet period")
 	_enter_spam(game)
-	_expect(game.state == "loadout" and not game.loadout_armed, "18 Enter taps cannot spam from PLAY into the exam")
+	_expect(game.state == "boss_select" and not game.boss_select_armed, "18 Enter taps cannot spam from PLAY into the loadout")
+	game._physics_process(0.16)
+	game.studio.click(game.studio.BOSS_CARDS[0].get_center())
+	_enter_spam(game)
+	_expect(game.state == "loadout" and not game.loadout_armed, "18 Enter taps cannot spam from boss select into the exam")
 	game._physics_process(0.16)
 	game.studio.click(game.studio.START_EXAM.get_center())
 	_expect(game.state == "fight", "Start Exam accepts a new input after its own quiet period")
+
+
+func _check_boss_select(game: Node) -> void:
+	var art_sizes := {"boss_select_title": Vector2(600, 110), "boss_select_bg": Vector2(1920, 1080)}
+	for tag in ["boss_card_stack", "boss_card_queue", "boss_card_tree", "boss_card_frame_normal",
+			"boss_card_frame_hover", "boss_card_frame_pressed", "boss_card_locked"]:
+		art_sizes[tag] = Vector2(520, 720)
+	for tag in art_sizes:
+		var art: Texture2D = game.studio.ui.get("boss_select/" + tag)
+		_expect(art != null and art.get_size() == art_sizes[tag], "%s loads at its drawn size" % tag)
+	game._show_title()
+	game._physics_process(game.MENU_DELAY + 0.01)
+	game.open_boss_select()
+	game._physics_process(game.MENU_DELAY + 0.01)
+	game.studio.click(game.studio.BOSS_BACK.get_center())
+	_expect(game.state == "title" and not game.title_armed, "boss select Back returns to a gated title")
+	for index in [2, 1, 0]:
+		game._show_title()
+		game._physics_process(game.MENU_DELAY + 0.01)
+		game.open_boss_select()
+		game._physics_process(game.MENU_DELAY + 0.01)
+		game.studio.click(game.studio.BOSS_CARDS[index].get_center())
+		_expect(game.state == "loadout" and game.starting_phase == index, "each boss card is selectable")
+		game._physics_process(game.MENU_DELAY + 0.01)
+		game.choose_loadout_action()
+		_expect(game.phase == index and game.boss_hp == game.PHASE_HP[index] and is_zero_approx(game.progress()),
+			"the selected boss starts at full HP with zero route progress")
+		for phase in range(index, game.PHASES.size()):
+			_expect(game.phase == phase, "the route advances through the remaining bosses in order")
+			game.intro = 0.0
+			game.damage_boss(game.boss_hp, game.BOSS, game.GOLD, true)
+		_expect(game.state == "victory" and is_equal_approx(game.progress(), 1.0), "every route reaches victory at full progress")
+		game._physics_process(game.victory_timer + 0.01)
+		_expect(game.state == "grade", "every route shows results")
+		game.menu_choose(1)
+		_expect(game.state == "demo_end", "every route can continue to Winter Break")
+		game.start_fight()
+		_expect(game.phase == index, "restarting the attempt retains its starting boss")
 
 
 func _enter_spam(game: Node) -> void:
@@ -305,12 +353,15 @@ func _check_player_mechanics(game: Node) -> void:
 	game.intro = 0.0
 	game.cards = 0.0
 	_expect(not game._try_ultimate(), "Ultimate requires at least one full card")
+	_expect(game.need_card_hint == game.NEED_CARD_HINT_TIME and game.cards == 0.0,
+		"an empty Ultimate press prompts for a card without spending anything")
 	game._confirm_parry(game.position_in_arena)
 	_expect(game.cards == 1.0, "parry fills one complete card")
 	game.pending_ultimate = true
 	game._update_player(1.0 / 60.0)
 	_expect(game.cards == 0.0 and game.super_charge > 0.0 and game.super_origin.y < game.GROUND - 90.0,
 		"the Ultimate input spends one card and summons the icon above Sipu")
+	_expect(game.need_card_hint == 0.0, "a successful Ultimate clears the card warning")
 	game._release_super()
 	_expect(game.super_beam == game.SUPER_BEAM_TIME and game.boss_hp == game.PHASE_HP[0] - game.SUPER_DAMAGE and game.hit_stop >= 0.1,
 		"ultimate casts a heavy beam across the arena")

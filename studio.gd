@@ -24,6 +24,9 @@ const CAMPUS := preload("res://assets/art/bg/bg_far.png")
 const BLANK_PANEL := preload("res://assets/art/ui/blank_panel.png")
 const BALL_CENTER := Vector2(0, -62)
 const MENU_PLAY := Rect2(377, 415, 206, 111)
+const BOSS_CARDS := [Rect2(70, 94, 260, 360), Rect2(350, 94, 260, 360), Rect2(630, 94, 260, 360)]
+const BOSS_CARD_KEYS := ["boss_select/boss_card_stack", "boss_select/boss_card_queue", "boss_select/boss_card_tree"]
+const BOSS_BACK := Rect2(44, 478, 142, 42)
 const START_EXAM := Rect2(93, 364, 271, 49)
 const STORY := Rect2(375, 364, 139, 49)
 const LOADOUT := [Rect2(93, 285, 421, 29), Rect2(93, 322, 421, 29)]
@@ -191,7 +194,7 @@ func update_view() -> void:
 	var weight: float = game.shake * game.shake / maxf(1.0, game.shake + 2.0)
 	var cross: Vector2 = game.shake_axis.orthogonal()
 	world.position = (game.shake_axis * cos(game.clock * 143.0) + cross * sin(game.clock * 171.0) * 0.35) * weight
-	world.visible = game.state not in ["title", "story"]
+	world.visible = game.state not in ["title", "story", "boss_select"]
 	if game.state in ["story", "title", "loadout", "pause", "dead", "grade", "quit_confirm", "demo_end"]:
 		world.position = Vector2.ZERO
 	if painted_arena:
@@ -210,7 +213,15 @@ func click(p: Vector2) -> void:
 	match game.state:
 		"title":
 			if menu_play.has_point(p):
-				game.open_loadout()
+				game.open_boss_select()
+		"boss_select":
+			if BOSS_BACK.has_point(p):
+				game._show_title()
+			else:
+				for i in BOSS_CARDS.size():
+					if BOSS_CARDS[i].has_point(p):
+						game.choose_boss(i)
+						break
 		"loadout":
 			if not game.loadout_armed:
 				return
@@ -241,13 +252,12 @@ func _draw() -> void:
 	var title_screen: bool = game.state == "title"
 	if world_view:
 		background()
-		if game.state not in ["title", "story", "loadout"]:
+		if game.state not in ["title", "story", "boss_select", "loadout"]:
 			fight()
 		return
 	if game.state == "story":
 		book()
-		return
-	if title_screen:
+	elif title_screen:
 		title()
 		if game.title_wipe > 0.0:
 			var radius: float = maxf(0.1, 570.0 * ease(1.0 - game.title_wipe / game.TITLE_WIPE, -2.0))
@@ -259,6 +269,8 @@ func _draw() -> void:
 					opening + direction * 1120.0,
 					opening + Vector2.from_angle(TAU * (i + 1) / 96.0) * 1120.0,
 					opening + Vector2.from_angle(TAU * (i + 1) / 96.0) * radius]), INK)
+	elif game.state == "boss_select":
+		boss_select_screen()
 	elif game.state == "loadout":
 		hero(Vector2(730, 456), 1, 3.1, true)
 		loadout_screen()
@@ -266,7 +278,7 @@ func _draw() -> void:
 		hud()
 		if game.state == "fight":
 			if game.intro > 0.0:
-				ribbon("READY?" if game.phase == 0 else "NEXT QUESTION!")
+				ribbon("READY?" if game.phase == game.starting_phase else "NEXT QUESTION!")
 			elif game.elapsed < 0.45:
 				ribbon("EXAM START!")
 			fight_hints()
@@ -276,6 +288,8 @@ func _draw() -> void:
 			ribbon("TIME'S UP!")
 		if game.state in ["pause", "dead", "grade", "quit_confirm", "demo_end"]:
 			dialog()
+	if game.pad_debug_visible:
+		hint("Controller • Last button: " + game.last_pad_button, Vector2(480, 479))
 
 
 func background() -> void:
@@ -349,6 +363,22 @@ func title() -> void:
 	button(menu_play, "play", game.title_armed and not game.using_pointer, false)
 
 
+func boss_select_screen() -> void:
+	draw_ui("boss_select/boss_select_bg", Rect2(0, 0, 960, 540))
+	draw_ui("boss_select/boss_select_title", Rect2(330, 20, 300, 55))
+	var mouse := get_local_mouse_position()
+	for i in BOSS_CARDS.size():
+		var r: Rect2 = BOSS_CARDS[i]
+		var hover: bool = r.has_point(mouse) if game.using_pointer else game.boss_focus == i
+		var pressed: bool = hover and game.menu_mouse_state == "boss_select" and r.has_point(game.menu_mouse_origin)
+		var pose := "pressed" if pressed else ("hover" if hover else "normal")
+		draw_ui(BOSS_CARD_KEYS[i], r)
+		draw_ui("boss_select/boss_card_frame_" + pose, r)
+	button(BOSS_BACK, "back", false)
+	center("← / →  SELECT   •   %s  CONFIRM   •   %s  BACK" %
+		(["X", "B"] if game.using_pad else ["ENTER", "ESC"]), Vector2(480, 510), 17, CREAM)
+
+
 func loadout_screen() -> void:
 	draw_rect(Rect2(0, 0, 960, 540), Color(0.055, 0.044, 0.09, 0.24))
 	draw_ui("loadout_panel", Rect2(52, 56, 498, 413))
@@ -359,7 +389,7 @@ func loadout_screen() -> void:
 			label("E L T E   •   W I N T E R   T E R M   P I C T U R E S", Vector2(93, 105), 13, RED)
 			label("Crunch Before", Vector2(88, 165), 50, INK, true)
 			label("Christmas", Vector2(90, 224), 65, INK, true)
-	label("01   /   DATA STRUCTURES", Vector2(94, 256), 17, RED)
+	label("1–1  /  STARTING AT " + game.PHASES[game.starting_phase], Vector2(94, 256), 17, RED)
 	for i in LOADOUT.size():
 		var r: Rect2 = LOADOUT[i]
 		draw_ui("loadout_weapon_slot_hover" if game.loadout_focus == i or r.has_point(get_local_mouse_position()) else "loadout_weapon_slot", r)
@@ -855,7 +885,7 @@ func hero_frame() -> Dictionary:
 		return reel.frame("run", game.clock)
 	if game.aim_locked:
 		return reel.frame("aim_lock", game.clock)
-	if game.phase == 0 and game.intro > 0.0:
+	if game.phase == game.starting_phase and game.intro > 0.0:
 		return reel.frame("intro", 1.35 - game.intro)
 	return reel.frame("idle", game.clock)
 
@@ -1050,6 +1080,8 @@ func hud() -> void:
 	draw_ui("hud_boss_clock_box", Rect2(307, 24, 346, 72))
 	center("1–1   /   " + game.PHASES[game.phase], Vector2(480, 49), 19, NAVY)
 	for i in 3:
+		if i < game.starting_phase:
+			continue
 		var x := float(331 + 101 * i)
 		draw_rect(Rect2(x, 58, 96, 10), INK)
 		if i == game.phase:
@@ -1058,17 +1090,18 @@ func hud() -> void:
 			draw_rect(Rect2(x + 2, 60, 92, 6), Color("#8b8391"))
 	center("DEADLINE  " + game.formatted_deadline(), Vector2(480, 82), 15, NAVY)
 	draw_ui("endterm_clock", Rect2(610, 28, 31, 35))
-	draw_ui("hud_super_box", Rect2(701, 24, 235, 72))
+	var shake_x := sin(game.need_card_hint * 92.0) * maxf(0.0, game.need_card_hint - 1.25) * 17.0
+	draw_ui("hud_super_box", Rect2(701 + shake_x, 24, 235, 72))
 	for i in 5:
-		var x := float(716 + i * 26)
+		var x := 716.0 + i * 26 + shake_x
 		var progress := clampf(game.cards - i, 0.0, 1.0)
 		var filled := Rect2(x, 37, 20, 34)
 		draw_ui("hud_super_card_empty", filled)
 		if progress > 0.0:
 			draw_ui_fill("hud_super_card_filled", filled, progress, true)
 	var card_tint := GOLD if game.cards >= 1.0 else CREAM
-	label("Y • EX" if game.using_pad else "V • EX", Vector2(850, 50), 14, card_tint)
-	label("RB • ULT" if game.using_pad else "B • ULT", Vector2(850, 67), 14, card_tint)
+	label("Y • EX" if game.using_pad else "V • EX", Vector2(850 + shake_x, 50), 14, card_tint)
+	label("RB • ULT" if game.using_pad else "B • ULT", Vector2(850 + shake_x, 67), 14, card_tint)
 	center("E L T E   U N I V E R S I T Y    •    W I N T E R   E X A M I N A T I O N S", Vector2(480, 515), 13, CREAM)
 
 
@@ -1079,14 +1112,16 @@ func control_summary() -> String:
 
 
 func fight_hints() -> void:
-	if game.phase == 0 and game.elapsed < 2.1 and game.parries == 0:
+	if game.need_card_hint > 0.0:
+		hint("Need a card • Parry pink to fill a card", Vector2(480, 118))
+	elif game.phase == 0 and game.elapsed < 2.1 and game.parries == 0:
 		hint("Hold RT to shoot   •   A to jump   •   Down to duck" if game.using_pad else "Hold X to shoot   •   Space/Z to jump   •   Down to duck", Vector2(480, 118))
 	var parry_teaching: bool = game.parries == 0 and game.phase == 0 and game.enemies.any(func(e: Dictionary) -> bool: return e.pink and e.kind in ["block", "practice"])
 	if parry_teaching:
 		hint("Jump, then tap %s near pink" % ("A" if game.using_pad else "Space/Z"), Vector2(480, 146))
-	elif game.parries == 1 and game.elapsed < game.first_parry_time + 4.0:
+	elif game.need_card_hint <= 0.0 and game.parries == 1 and game.elapsed < game.first_parry_time + 4.0:
 		hint("Parries fill cards. 1 card = Ultimate (%s) or EX (%s)" % (["RB", "Y"] if game.using_pad else ["B", "V"]), Vector2(480, 118))
-	elif game.spread_hint > 0.0 and (game.phase != 0 or game.elapsed >= 2.1):
+	elif game.need_card_hint <= 0.0 and game.spread_hint > 0.0 and (game.phase != 0 or game.elapsed >= 2.1):
 		hint("Paper Spread is close range. Move closer!", Vector2(480, 118))
 
 
@@ -1126,6 +1161,7 @@ func dialog() -> void:
 			center("Exam Results", Vector2(480, 212), 48, INK, true)
 			center("TIME %s    •    HITS TAKEN %d    •    PARRIES %d" % [game.formatted_time(), 3 - game.hp, game.parries], Vector2(480, 249), 18, NAVY)
 			center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 276), 16, NAVY)
+			center("STARTED AT  " + game.PHASES[game.starting_phase], Vector2(480, 299), 15, NAVY)
 			center(game.grade(), Vector2(480, 353), 69, RED, true)
 			button(PRIMARY, "retry", game.menu_focus == 0)
 			button(SECONDARY, "continue", game.menu_focus == 1)
@@ -1155,6 +1191,7 @@ func draw_results() -> void:
 	if not draw_ui("grade_" + game.grade().to_lower(), Rect2(514, 207, 112, 103)):
 		center(game.grade(), Vector2(566, 284), 66, RED, true)
 	center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 347), 16, NAVY)
+	center("STARTED AT  " + game.PHASES[game.starting_phase], Vector2(480, 363), 14, NAVY)
 	button(PRIMARY, "retry", game.menu_focus == 0)
 	button(SECONDARY, "continue", game.menu_focus == 1)
 
