@@ -1487,134 +1487,6 @@
         }
       ]
     },
-    "jump_roll": {
-      "frame_size": [
-        256,
-        224
-      ],
-      "frame_count": 12,
-      "fps": 24,
-      "pivot": [
-        128,
-        112
-      ],
-      "loop": true,
-      "source": "src/jump_roll.kra",
-      "frames": [
-        {
-          "file": "cursor/jump_roll_0001.png",
-          "pose": "Jump roll 01",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0002.png",
-          "pose": "Jump roll 02",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0003.png",
-          "pose": "Jump roll 03",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0004.png",
-          "pose": "Jump roll 04",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0005.png",
-          "pose": "Jump roll 05",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0006.png",
-          "pose": "Jump roll 06",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0007.png",
-          "pose": "Jump roll 07",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0008.png",
-          "pose": "Jump roll 08",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0009.png",
-          "pose": "Jump roll 09",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0010.png",
-          "pose": "Jump roll 10",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0011.png",
-          "pose": "Jump roll 11",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_0012.png",
-          "pose": "Jump roll 12",
-          "hold": 1
-        }
-      ],
-      "suggested_hitbox": {
-        "x": -52,
-        "y": -52,
-        "width": 104,
-        "height": 104
-      }
-    },
-    "jump_roll_land": {
-      "frame_size": [
-        256,
-        224
-      ],
-      "frame_count": 6,
-      "fps": 24,
-      "pivot": [
-        128,
-        204
-      ],
-      "loop": false,
-      "source": "src/jump_roll.kra",
-      "frames": [
-        {
-          "file": "cursor/jump_roll_land_0001.png",
-          "pose": "Roll uncurl",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_land_0002.png",
-          "pose": "Roll reach",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_land_0003.png",
-          "pose": "Roll landing squash",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_land_0004.png",
-          "pose": "Roll rebound",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_land_0005.png",
-          "pose": "Roll recover",
-          "hold": 1
-        },
-        {
-          "file": "cursor/jump_roll_land_0006.png",
-          "pose": "Roll settle",
-          "hold": 1
-        }
-      ]
-    },
     "crouch_shoot": {
       "frame_size": [
         256,
@@ -2054,6 +1926,288 @@
           ]
         }
       ]
+    },
+    "jump_ball": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 12,
+      "fps": 24,
+      "pivot": [
+        128,
+        112
+      ],
+      "loop": true,
+      "source": "src/jump_ball.kra",
+      "frames": [
+        {
+          "file": "cursor/jump_ball_0001.png",
+          "pose": "Jump ball 01",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0002.png",
+          "pose": "Jump ball 02",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0003.png",
+          "pose": "Jump ball 03",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0004.png",
+          "pose": "Jump ball 04",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0005.png",
+          "pose": "Jump ball 05",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0006.png",
+          "pose": "Jump ball 06",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0007.png",
+          "pose": "Jump ball 07",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0008.png",
+          "pose": "Jump ball 08",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0009.png",
+          "pose": "Jump ball 09",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0010.png",
+          "pose": "Jump ball 10",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0011.png",
+          "pose": "Jump ball 11",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_0012.png",
+          "pose": "Jump ball 12",
+          "hold": 1
+        }
+      ],
+      "suggested_hitbox": {
+        "x": -52,
+        "y": -52,
+        "width": 104,
+        "height": 104
+      }
+    },
+    "jump_ball_enter": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 3,
+      "fps": 24,
+      "pivot": [
+        128,
+        112
+      ],
+      "loop": false,
+      "source": "src/jump_ball.kra",
+      "frames": [
+        {
+          "file": "cursor/jump_ball_enter_0001.png",
+          "pose": "Ball enter stretch",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_enter_0002.png",
+          "pose": "Ball enter tuck",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_enter_0003.png",
+          "pose": "Ball enter curl",
+          "hold": 1
+        }
+      ]
+    },
+    "jump_ball_land": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 3,
+      "fps": 24,
+      "pivot": [
+        128,
+        112
+      ],
+      "loop": false,
+      "source": "src/jump_ball.kra",
+      "frames": [
+        {
+          "file": "cursor/jump_ball_land_0001.png",
+          "pose": "Ball land uncurl",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_ball_land_0002.png",
+          "pose": "Ball land squash",
+          "hold": 1,
+          "ground_contact": [
+            128,
+            204
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_land_0003.png",
+          "pose": "Ball land settle",
+          "hold": 1,
+          "ground_contact": [
+            128,
+            204
+          ]
+        }
+      ]
+    },
+    "jump_ball_shoot": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 12,
+      "fps": 24,
+      "pivot": [
+        128,
+        112
+      ],
+      "loop": true,
+      "source": "src/jump_ball.kra",
+      "frames": [
+        {
+          "file": "cursor/jump_ball_shoot_0001.png",
+          "pose": "Jump ball shoot 01",
+          "hold": 1,
+          "muzzle": [
+            224,
+            111
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0002.png",
+          "pose": "Jump ball shoot 02",
+          "hold": 1,
+          "muzzle": [
+            224,
+            111
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0003.png",
+          "pose": "Jump ball shoot 03",
+          "hold": 1,
+          "muzzle": [
+            224,
+            111
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0004.png",
+          "pose": "Jump ball shoot 04",
+          "hold": 1,
+          "muzzle": [
+            224,
+            111
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0005.png",
+          "pose": "Jump ball shoot 05",
+          "hold": 1,
+          "muzzle": [
+            224,
+            111
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0006.png",
+          "pose": "Jump ball shoot 06",
+          "hold": 1,
+          "muzzle": [
+            224,
+            111
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0007.png",
+          "pose": "Jump ball shoot 07",
+          "hold": 1,
+          "muzzle": [
+            224,
+            111
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0008.png",
+          "pose": "Jump ball shoot 08",
+          "hold": 1,
+          "muzzle": [
+            224,
+            111
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0009.png",
+          "pose": "Jump ball shoot 09",
+          "hold": 1,
+          "muzzle": [
+            224,
+            111
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0010.png",
+          "pose": "Jump ball shoot 10",
+          "hold": 1,
+          "muzzle": [
+            224,
+            111
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0011.png",
+          "pose": "Jump ball shoot 11",
+          "hold": 1,
+          "muzzle": [
+            224,
+            111
+          ]
+        },
+        {
+          "file": "cursor/jump_ball_shoot_0012.png",
+          "pose": "Jump ball shoot 12",
+          "hold": 1,
+          "muzzle": [
+            224,
+            111
+          ]
+        }
+      ],
+      "suggested_hitbox": {
+        "x": -52,
+        "y": -52,
+        "width": 104,
+        "height": 104
+      }
     }
   }
 }
