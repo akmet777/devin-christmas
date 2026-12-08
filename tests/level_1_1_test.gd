@@ -49,8 +49,9 @@ func _run() -> void:
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [2, 1, 0], "Stack pops in LIFO order")
 	_expect(game.enemies.size() == 3 and game.enemies[1].pink, "Stack's middle pop is parryable")
 
-	game.damage_boss(game.boss_hp, game.BOSS, game.GOLD, true)
+	game.damage_boss(game.boss_hp + 25.0, game.BOSS, game.GOLD, true)
 	_expect(game.phase == 1 and game.enemies.is_empty(), "first clear advances to an empty Queue arena")
+	_expect(game.boss_hp == game.PHASE_HP[1] and game.cards == 0.0, "overkill does not carry into Queue or earn Super cards on EX")
 	game.intro = 0.0
 	_advance_attack(game, 4.2)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [0, 1, 2, 3], "Queue enters in FIFO order")
@@ -74,11 +75,17 @@ func _run() -> void:
 	_expect(game.state == "victory" and is_equal_approx(game.progress(), 1.0), "final hit clears the exam")
 	game._physics_process(2.3)
 	_expect(game.state == "grade" and game.grade() == "A", "knockout leads to grade")
+	game.elapsed = 180.0
+	_expect(game.time_penalty() == 0 and game.grade() == "A", "a clean three-minute clear earns an A")
+	game.elapsed = 240.0
+	_expect(game.time_penalty() == 7, "a four-minute clear takes only a modest time penalty")
 	game.menu_choose(1)
 	_expect(game.state == "demo_end", "Continue takes a winner to the end of level screen, not title")
 	game.start_fight()
 	_expect(game.phase == 0 and game.hp == 3 and game.cards == 0.0, "retry resets combat state")
 	game.intro = 0.0
+	game.damage_boss(200.0, game.BOSS, game.GOLD)
+	_expect(is_equal_approx(game.cards, 0.3), "normal damage earns fractional Super cards at the longer encounter's rate")
 	game._fire(1, false)
 	game._update_shots(game.SPREAD_LIFETIME)
 	_expect(game.spread_hint > 0.0 and game.spread_hint_shown, "out-of-range Paper Spread teaches range on expiry")
@@ -191,7 +198,7 @@ func _check_player_mechanics(game: Node) -> void:
 	_expect(game.cards == 0.0 and game.super_charge > 0.0 and game.super_origin.y < game.GROUND - 90.0,
 		"five cards summon the ultimate above Sipu")
 	game._release_super()
-	_expect(game.super_beam == game.SUPER_BEAM_TIME and game.boss_hp == game.PHASE_HP[0] - 65.0 and game.hit_stop >= 0.1,
+	_expect(game.super_beam == game.SUPER_BEAM_TIME and game.boss_hp == game.PHASE_HP[0] - 180.0 and game.hit_stop >= 0.1,
 		"ultimate casts a heavy beam across the arena")
 	game.start_fight()
 

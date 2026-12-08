@@ -13,8 +13,10 @@ const DASH_TIME := 0.18
 const DUCK_TRANSITION := 0.125
 const SUPER_CHARGE_TIME := 0.40
 const SUPER_BEAM_TIME := 0.66
+const SUPER_DAMAGE := 180.0
+const CARDS_PER_DAMAGE := 0.0015
 const PHASES := ["STACK", "QUEUE", "BINARY TREE"]
-const PHASE_HP := [112.0, 132.0, 145.0]
+const PHASE_HP := [1000.0, 1175.0, 1325.0]
 const STACK_POP := [1.22, 1.83, 2.44]
 const QUEUE_SPAWN := [0.54, 1.20, 1.86, 2.52]
 const QUEUE_OPEN := [0.54, 2.78, 3.45, 4.12]
@@ -88,7 +90,7 @@ var using_pad := false
 var spread_hint := 0.0
 var spread_hint_shown := false
 var phase := 0
-var boss_hp := 112.0
+var boss_hp: float = PHASE_HP[0]
 var attack_time := 0.0
 var attack_index := 0
 var attack_cycle := 0
@@ -652,9 +654,9 @@ func _fire(weapon: int, special: bool) -> void:
 		var velocity := aim.rotated(angle) * float([710, 550, 400, 460][weapon])
 		if weapon == 3:
 			velocity.y -= 170
-		var damage := float([3.8, 2.15, 2.6, 8.0][weapon])
+		var damage := float([3.8, 1.5, 2.6, 8.0][weapon])
 		if special:
-			damage = float([23, 5, 10, 29][weapon])
+			damage = float([28, 5, 12, 34][weapon])
 		shots.append({"p": origin, "v": velocity, "age": 0.0,
 			"life": SPREAD_LIFETIME if weapon == 1 and not special else 2.9,
 			"damage": damage, "weapon": weapon,
@@ -681,7 +683,7 @@ func _release_super() -> void:
 	audio.play_cue("super")
 	var hit := Geometry2D.get_closest_point_to_segment(BOSS, super_origin, super_origin + super_aim * 1040)
 	if Rect2(BOSS - Vector2(96, 93), Vector2(192, 211)).grow(20).has_point(hit):
-		damage_boss(65.0, hit, GOLD, true, -1, super_aim)
+		damage_boss(SUPER_DAMAGE, hit, GOLD, true, -1, super_aim)
 
 
 func _update_shots(dt: float) -> void:
@@ -740,7 +742,7 @@ func damage_boss(amount: float, point: Vector2, color: Color, special: bool = fa
 		return
 	boss_hp = maxf(0.0, boss_hp - amount)
 	if not special:
-		_charge(amount * 0.009)
+		_charge(amount * CARDS_PER_DAMAGE)
 	if mark:
 		if special or local_flash_gate <= 0.0 or weapon in [1, 3]:
 			var duration := 0.12 if special else (0.08 if weapon in [1, 3] else 0.043)
@@ -1019,7 +1021,7 @@ func parry_bonus() -> int:
 
 
 func time_penalty() -> int:
-	return maxi(0, int((elapsed - 34.0) / 2.0))
+	return maxi(0, int((elapsed - 180.0) / 8.0))
 
 
 func formatted_time() -> String:
