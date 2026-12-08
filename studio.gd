@@ -1319,15 +1319,15 @@ func adjust_volume(index: int, x: float) -> void:
 
 
 func draw_results() -> void:
-	var stats := [game.formatted_time(), "%d taken" % (3 - game.hp), str(game.parries), str(game.supers_used)]
+	var stats := [game.formatted_time(), str(3 - game.hp), str(game.parries), str(game.supers_used)]
+	var baselines := [220, 250, 287, 321]
 	for i in stats.size():
-		var p := Vector2(470, 212 + 34 * i)
-		center(stats[i], p, 17, NAVY)
-	label("HITS TAKEN", Vector2(331, 247), 17, INK, true)
-	if not draw_ui("grade_" + game.grade().to_lower(), Rect2(514, 207, 112, 103)):
-		center(game.grade(), Vector2(566, 284), 66, RED, true)
-	center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 336), 16, NAVY)
-	center("STARTED AT  " + game.PHASES[game.starting_phase], Vector2(480, 352), 14, NAVY)
+		draw_string(display_font, Vector2(409, baselines[i]), stats[i], HORIZONTAL_ALIGNMENT_RIGHT, 84, 26, INK)
+	label("HITS TAKEN", Vector2(331, baselines[1]), 20, INK, true)
+	if not draw_ui("grade_" + game.grade().to_lower(), Rect2(514, 197, 112, 103)):
+		center(game.grade(), Vector2(566, 274), 66, RED, true)
+	center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 337), 17, INK)
+	center("STARTED AT  " + game.PHASES[game.starting_phase], Vector2(480, 353), 16, INK)
 	button(PRIMARY, "retry", game.menu_focus == 0)
 	button(SECONDARY, "continue", game.menu_focus == 1)
 
