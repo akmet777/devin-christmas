@@ -41,6 +41,8 @@ var story_buttons := {}
 var story_turn := 0.0
 var title_wipe := 0.0
 var title_armed := false
+var menu_mouse_state := ""
+var menu_mouse_origin := Vector2.ZERO
 var film_enabled := true
 var clock := 0.0
 var elapsed := 0.0
@@ -72,6 +74,7 @@ var hit_stop := 0.0
 var hp := 3
 var cards := 0.0
 var parries := 0
+var supers_used := 0
 var using_pad := false
 var spread_hint := 0.0
 var spread_hint_shown := false
@@ -187,6 +190,7 @@ func start_fight() -> void:
 	hp = 3
 	cards = 0.0
 	parries = 0
+	supers_used = 0
 	spread_hint = 0.0
 	spread_hint_shown = false
 	phase = 0
@@ -252,8 +256,15 @@ func _input(event: InputEvent) -> void:
 				story_hold_button = button
 			advance_story()
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		studio.click(studio.get_local_mouse_position())
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var point := studio.get_local_mouse_position()
+		if event.pressed:
+			menu_mouse_origin = point
+			menu_mouse_state = state if state != "title" or title_armed else ""
+		else:
+			if menu_mouse_state == state and point.distance_to(menu_mouse_origin) < 24.0:
+				studio.click(menu_mouse_origin)
+			menu_mouse_state = ""
 
 
 func _button_id(event: InputEvent) -> String:
@@ -271,6 +282,7 @@ func _notification(what: int) -> void:
 		story_buttons.clear()
 		story_hold_button = ""
 		story_hold = 0.0
+		menu_mouse_state = ""
 
 
 func _physics_process(dt: float) -> void:
@@ -561,6 +573,7 @@ func _fire(weapon: int, special: bool) -> void:
 	var full := special and cards >= 5
 	if full:
 		cards -= 5
+		supers_used += 1
 		super_origin = origin
 		super_aim = aim
 		super_charge = 0.18

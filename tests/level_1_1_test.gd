@@ -22,6 +22,10 @@ func _run() -> void:
 			"%s manifest supplies idle and boss defeat poses" % key)
 	_expect(game.studio.fx.enemy_parry_box.parryable and not game.studio.fx.enemy_red_block.parryable,
 		"FX manifest keeps parryable art separate from damage-only art")
+	_expect(game.studio.ui.size() >= 49 and game.studio.ui.has("buttons/continue_pressed"),
+		"drawn UI loads from the manifest with button states")
+	for hp in 4:
+		_expect(game.studio.ui["hp_%d" % hp].get_size() == Vector2(144, 236), "HP cards share the same canvas")
 	var idle: Dictionary = game.studio.reel.clips.idle
 	_expect(idle.frames.size() == 16 and is_equal_approx(idle.duration, 16.0 / 24.0), "Sipu idle includes sixteen 24 fps frames")
 	_expect(game.studio.reel.frame("idle", 0.001) == game.studio.reel.frame("idle", idle.duration + 0.001),

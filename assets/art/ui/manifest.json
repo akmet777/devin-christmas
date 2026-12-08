@@ -1,0 +1,666 @@
+{
+  "frame_size": [
+    1920,
+    1080
+  ],
+  "sprites": {
+    "title_logo": {
+      "file": "title_logo.png",
+      "frame_size": [
+        995,
+        542
+      ],
+      "pivot": [
+        497,
+        271
+      ],
+      "source": "src/title.kra"
+    },
+    "name_card_sipu": {
+      "file": "name_card_sipu.png",
+      "frame_size": [
+        505,
+        199
+      ],
+      "pivot": [
+        252,
+        99
+      ],
+      "source": "src/title.kra"
+    },
+    "endterm_results": {
+      "file": "endterm_results.png",
+      "frame_size": [
+        660,
+        568
+      ],
+      "pivot": [
+        330,
+        284
+      ],
+      "source": "src/results.kra"
+    },
+    "hp_3": {
+      "file": "hp_3.png",
+      "frame_size": [
+        144,
+        236
+      ],
+      "pivot": [
+        72,
+        118
+      ],
+      "source": "src/hud.kra"
+    },
+    "hp_2": {
+      "file": "hp_2.png",
+      "frame_size": [
+        144,
+        236
+      ],
+      "pivot": [
+        72,
+        118
+      ],
+      "source": "src/hud.kra"
+    },
+    "hp_1": {
+      "file": "hp_1.png",
+      "frame_size": [
+        144,
+        236
+      ],
+      "pivot": [
+        72,
+        118
+      ],
+      "source": "src/hud.kra"
+    },
+    "hp_0": {
+      "file": "hp_0.png",
+      "frame_size": [
+        144,
+        236
+      ],
+      "pivot": [
+        72,
+        118
+      ],
+      "source": "src/hud.kra"
+    },
+    "grade_card_blank_1": {
+      "file": "grade_card_blank_1.png",
+      "frame_size": [
+        101,
+        159
+      ],
+      "pivot": [
+        50,
+        79
+      ],
+      "source": "src/hud.kra"
+    },
+    "grade_card_blank_2": {
+      "file": "grade_card_blank_2.png",
+      "frame_size": [
+        101,
+        161
+      ],
+      "pivot": [
+        50,
+        80
+      ],
+      "source": "src/hud.kra"
+    },
+    "grade_card_blank_3": {
+      "file": "grade_card_blank_3.png",
+      "frame_size": [
+        101,
+        162
+      ],
+      "pivot": [
+        50,
+        81
+      ],
+      "source": "src/hud.kra"
+    },
+    "grade_card_blank_4": {
+      "file": "grade_card_blank_4.png",
+      "frame_size": [
+        101,
+        162
+      ],
+      "pivot": [
+        50,
+        81
+      ],
+      "source": "src/hud.kra"
+    },
+    "grade_card_a_plus": {
+      "file": "grade_card_a_plus.png",
+      "frame_size": [
+        101,
+        152
+      ],
+      "pivot": [
+        50,
+        76
+      ],
+      "source": "src/hud.kra"
+    },
+    "endterm_clock": {
+      "file": "endterm_clock.png",
+      "frame_size": [
+        217,
+        246
+      ],
+      "pivot": [
+        108,
+        123
+      ],
+      "source": "src/hud.kra"
+    },
+    "ready": {
+      "file": "ready.png",
+      "frame_size": [
+        815,
+        187
+      ],
+      "pivot": [
+        407,
+        93
+      ],
+      "source": "src/announcements.kra"
+    },
+    "knockout": {
+      "file": "knockout.png",
+      "frame_size": [
+        925,
+        183
+      ],
+      "pivot": [
+        462,
+        91
+      ],
+      "source": "src/announcements.kra"
+    },
+    "paused": {
+      "file": "paused.png",
+      "frame_size": [
+        680,
+        474
+      ],
+      "pivot": [
+        340,
+        237
+      ],
+      "source": "src/pause.kra"
+    },
+    "grade_a_plus": {
+      "file": "grade_a_plus.png",
+      "frame_size": [
+        148,
+        124
+      ],
+      "pivot": [
+        74,
+        62
+      ],
+      "source": "src/results.kra"
+    },
+    "grade_a": {
+      "file": "grade_a.png",
+      "frame_size": [
+        132,
+        130
+      ],
+      "pivot": [
+        66,
+        65
+      ],
+      "source": "src/results.kra"
+    },
+    "grade_b": {
+      "file": "grade_b.png",
+      "frame_size": [
+        109,
+        130
+      ],
+      "pivot": [
+        54,
+        65
+      ],
+      "source": "src/results.kra"
+    },
+    "grade_c": {
+      "file": "grade_c.png",
+      "frame_size": [
+        120,
+        130
+      ],
+      "pivot": [
+        60,
+        65
+      ],
+      "source": "src/results.kra"
+    },
+    "grade_d": {
+      "file": "grade_d.png",
+      "frame_size": [
+        123,
+        130
+      ],
+      "pivot": [
+        61,
+        65
+      ],
+      "source": "src/results.kra"
+    },
+    "grade_f": {
+      "file": "grade_f.png",
+      "frame_size": [
+        95,
+        130
+      ],
+      "pivot": [
+        47,
+        65
+      ],
+      "source": "src/results.kra"
+    },
+    "buttons/start_normal": {
+      "file": "buttons/start_normal.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/start_hover": {
+      "file": "buttons/start_hover.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/start_pressed": {
+      "file": "buttons/start_pressed.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/retry_normal": {
+      "file": "buttons/retry_normal.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/retry_hover": {
+      "file": "buttons/retry_hover.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/retry_pressed": {
+      "file": "buttons/retry_pressed.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/menu_normal": {
+      "file": "buttons/menu_normal.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/menu_hover": {
+      "file": "buttons/menu_hover.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/menu_pressed": {
+      "file": "buttons/menu_pressed.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/quit_normal": {
+      "file": "buttons/quit_normal.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/quit_hover": {
+      "file": "buttons/quit_hover.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/quit_pressed": {
+      "file": "buttons/quit_pressed.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/continue_normal": {
+      "file": "buttons/continue_normal.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/continue_hover": {
+      "file": "buttons/continue_hover.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/continue_pressed": {
+      "file": "buttons/continue_pressed.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/resume_normal": {
+      "file": "buttons/resume_normal.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/resume_hover": {
+      "file": "buttons/resume_hover.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/resume_pressed": {
+      "file": "buttons/resume_pressed.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/options_normal": {
+      "file": "buttons/options_normal.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/options_hover": {
+      "file": "buttons/options_hover.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/options_pressed": {
+      "file": "buttons/options_pressed.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/play_normal": {
+      "file": "buttons/play_normal.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/play_hover": {
+      "file": "buttons/play_hover.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/play_pressed": {
+      "file": "buttons/play_pressed.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/back_normal": {
+      "file": "buttons/back_normal.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/back_hover": {
+      "file": "buttons/back_hover.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    },
+    "buttons/back_pressed": {
+      "file": "buttons/back_pressed.png",
+      "frame_size": [
+        416,
+        224
+      ],
+      "pivot": [
+        208,
+        112
+      ],
+      "source": "src/buttons.kra"
+    }
+  },
+  "buttons": {
+    "start": {
+      "normal": "buttons/start_normal",
+      "hover": "buttons/start_hover",
+      "pressed": "buttons/start_pressed"
+    },
+    "retry": {
+      "normal": "buttons/retry_normal",
+      "hover": "buttons/retry_hover",
+      "pressed": "buttons/retry_pressed"
+    },
+    "menu": {
+      "normal": "buttons/menu_normal",
+      "hover": "buttons/menu_hover",
+      "pressed": "buttons/menu_pressed"
+    },
+    "quit": {
+      "normal": "buttons/quit_normal",
+      "hover": "buttons/quit_hover",
+      "pressed": "buttons/quit_pressed"
+    },
+    "continue": {
+      "normal": "buttons/continue_normal",
+      "hover": "buttons/continue_hover",
+      "pressed": "buttons/continue_pressed"
+    },
+    "resume": {
+      "normal": "buttons/resume_normal",
+      "hover": "buttons/resume_hover",
+      "pressed": "buttons/resume_pressed"
+    },
+    "options": {
+      "normal": "buttons/options_normal",
+      "hover": "buttons/options_hover",
+      "pressed": "buttons/options_pressed"
+    },
+    "play": {
+      "normal": "buttons/play_normal",
+      "hover": "buttons/play_hover",
+      "pressed": "buttons/play_pressed"
+    },
+    "back": {
+      "normal": "buttons/back_normal",
+      "hover": "buttons/back_hover",
+      "pressed": "buttons/back_pressed"
+    }
+  },
+  "screens": {
+    "title": [
+      "title_logo",
+      "name_card_sipu",
+      "buttons/play_normal"
+    ],
+    "pause": [
+      "paused",
+      "buttons/resume_normal",
+      "buttons/options_normal",
+      "buttons/menu_normal",
+      "buttons/quit_normal"
+    ],
+    "results": [
+      "endterm_results",
+      "grade_a_plus",
+      "grade_a",
+      "grade_b",
+      "grade_c",
+      "grade_d",
+      "grade_f"
+    ]
+  }
+}
