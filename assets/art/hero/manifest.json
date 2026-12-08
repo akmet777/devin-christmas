@@ -118,44 +118,94 @@
         256,
         224
       ],
-      "frame_count": 6,
+      "frame_count": 16,
       "fps": 24,
       "pivot": [
         128,
         204
       ],
       "loop": true,
-      "source": "src/run.kra",
+      "source": "src/run_loop.kra",
       "frames": [
         {
           "file": "cursor/run_0001.png",
-          "pose": "Run 1",
-          "hold": 2
+          "pose": "run 01",
+          "hold": 1
         },
         {
           "file": "cursor/run_0002.png",
-          "pose": "Run 2",
-          "hold": 2
+          "pose": "run 02",
+          "hold": 1
         },
         {
           "file": "cursor/run_0003.png",
-          "pose": "Run 3",
-          "hold": 2
+          "pose": "run 03",
+          "hold": 1
         },
         {
           "file": "cursor/run_0004.png",
-          "pose": "Run 4",
-          "hold": 2
+          "pose": "run 04",
+          "hold": 1
         },
         {
           "file": "cursor/run_0005.png",
-          "pose": "Run 5",
-          "hold": 2
+          "pose": "run 05",
+          "hold": 1
         },
         {
           "file": "cursor/run_0006.png",
-          "pose": "Run 6",
-          "hold": 2
+          "pose": "run 06",
+          "hold": 1
+        },
+        {
+          "file": "cursor/run_0007.png",
+          "pose": "run 07",
+          "hold": 1
+        },
+        {
+          "file": "cursor/run_0008.png",
+          "pose": "run 08",
+          "hold": 1
+        },
+        {
+          "file": "cursor/run_0009.png",
+          "pose": "run 09",
+          "hold": 1
+        },
+        {
+          "file": "cursor/run_0010.png",
+          "pose": "run 10",
+          "hold": 1
+        },
+        {
+          "file": "cursor/run_0011.png",
+          "pose": "run 11",
+          "hold": 1
+        },
+        {
+          "file": "cursor/run_0012.png",
+          "pose": "run 12",
+          "hold": 1
+        },
+        {
+          "file": "cursor/run_0013.png",
+          "pose": "run 13",
+          "hold": 1
+        },
+        {
+          "file": "cursor/run_0014.png",
+          "pose": "run 14",
+          "hold": 1
+        },
+        {
+          "file": "cursor/run_0015.png",
+          "pose": "run 15",
+          "hold": 1
+        },
+        {
+          "file": "cursor/run_0016.png",
+          "pose": "run 16",
+          "hold": 1
         }
       ]
     },
@@ -310,22 +360,157 @@
         256,
         224
       ],
-      "frame_count": 1,
+      "frame_count": 16,
       "fps": 24,
       "pivot": [
         128,
         204
       ],
-      "loop": false,
-      "source": "src/shoot.kra",
+      "loop": true,
+      "source": "src/run_shoot_straight_loop.kra",
       "frames": [
         {
           "file": "cursor/run_shoot_straight_0001.png",
-          "pose": "Run shoot straight",
-          "hold": 2,
+          "pose": "run_shoot_straight 01",
+          "hold": 1,
           "muzzle": [
-            200,
-            83
+            205,
+            105
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0002.png",
+          "pose": "run_shoot_straight 02",
+          "hold": 1,
+          "muzzle": [
+            206,
+            107
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0003.png",
+          "pose": "run_shoot_straight 03",
+          "hold": 1,
+          "muzzle": [
+            206,
+            108
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0004.png",
+          "pose": "run_shoot_straight 04",
+          "hold": 1,
+          "muzzle": [
+            207,
+            107
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0005.png",
+          "pose": "run_shoot_straight 05",
+          "hold": 1,
+          "muzzle": [
+            207,
+            105
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0006.png",
+          "pose": "run_shoot_straight 06",
+          "hold": 1,
+          "muzzle": [
+            207,
+            102
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0007.png",
+          "pose": "run_shoot_straight 07",
+          "hold": 1,
+          "muzzle": [
+            206,
+            100
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0008.png",
+          "pose": "run_shoot_straight 08",
+          "hold": 1,
+          "muzzle": [
+            206,
+            102
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0009.png",
+          "pose": "run_shoot_straight 09",
+          "hold": 1,
+          "muzzle": [
+            205,
+            105
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0010.png",
+          "pose": "run_shoot_straight 10",
+          "hold": 1,
+          "muzzle": [
+            204,
+            107
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0011.png",
+          "pose": "run_shoot_straight 11",
+          "hold": 1,
+          "muzzle": [
+            204,
+            108
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0012.png",
+          "pose": "run_shoot_straight 12",
+          "hold": 1,
+          "muzzle": [
+            203,
+            107
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0013.png",
+          "pose": "run_shoot_straight 13",
+          "hold": 1,
+          "muzzle": [
+            203,
+            105
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0014.png",
+          "pose": "run_shoot_straight 14",
+          "hold": 1,
+          "muzzle": [
+            203,
+            102
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0015.png",
+          "pose": "run_shoot_straight 15",
+          "hold": 1,
+          "muzzle": [
+            204,
+            100
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_straight_0016.png",
+          "pose": "run_shoot_straight 16",
+          "hold": 1,
+          "muzzle": [
+            204,
+            102
           ]
         }
       ]
@@ -335,22 +520,157 @@
         256,
         224
       ],
-      "frame_count": 1,
+      "frame_count": 16,
       "fps": 24,
       "pivot": [
         128,
         204
       ],
-      "loop": false,
-      "source": "src/shoot.kra",
+      "loop": true,
+      "source": "src/run_shoot_diagonal_up_loop.kra",
       "frames": [
         {
           "file": "cursor/run_shoot_diagonal_up_0001.png",
-          "pose": "Run shoot diagonal up",
-          "hold": 2,
+          "pose": "run_shoot_diagonal_up 01",
+          "hold": 1,
           "muzzle": [
-            196,
-            43
+            204,
+            67
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0002.png",
+          "pose": "run_shoot_diagonal_up 02",
+          "hold": 1,
+          "muzzle": [
+            205,
+            69
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0003.png",
+          "pose": "run_shoot_diagonal_up 03",
+          "hold": 1,
+          "muzzle": [
+            205,
+            70
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0004.png",
+          "pose": "run_shoot_diagonal_up 04",
+          "hold": 1,
+          "muzzle": [
+            206,
+            69
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0005.png",
+          "pose": "run_shoot_diagonal_up 05",
+          "hold": 1,
+          "muzzle": [
+            206,
+            67
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0006.png",
+          "pose": "run_shoot_diagonal_up 06",
+          "hold": 1,
+          "muzzle": [
+            206,
+            64
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0007.png",
+          "pose": "run_shoot_diagonal_up 07",
+          "hold": 1,
+          "muzzle": [
+            205,
+            62
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0008.png",
+          "pose": "run_shoot_diagonal_up 08",
+          "hold": 1,
+          "muzzle": [
+            205,
+            64
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0009.png",
+          "pose": "run_shoot_diagonal_up 09",
+          "hold": 1,
+          "muzzle": [
+            204,
+            67
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0010.png",
+          "pose": "run_shoot_diagonal_up 10",
+          "hold": 1,
+          "muzzle": [
+            203,
+            69
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0011.png",
+          "pose": "run_shoot_diagonal_up 11",
+          "hold": 1,
+          "muzzle": [
+            203,
+            70
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0012.png",
+          "pose": "run_shoot_diagonal_up 12",
+          "hold": 1,
+          "muzzle": [
+            202,
+            69
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0013.png",
+          "pose": "run_shoot_diagonal_up 13",
+          "hold": 1,
+          "muzzle": [
+            202,
+            67
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0014.png",
+          "pose": "run_shoot_diagonal_up 14",
+          "hold": 1,
+          "muzzle": [
+            202,
+            64
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0015.png",
+          "pose": "run_shoot_diagonal_up 15",
+          "hold": 1,
+          "muzzle": [
+            203,
+            62
+          ]
+        },
+        {
+          "file": "cursor/run_shoot_diagonal_up_0016.png",
+          "pose": "run_shoot_diagonal_up 16",
+          "hold": 1,
+          "muzzle": [
+            203,
+            64
           ]
         }
       ]
