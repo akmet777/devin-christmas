@@ -23,3 +23,4 @@
 
 - `intro/manifest.json` lists the two 1920 × 1080 PNGs in reading order. Each page has three panels and is shown as a still.
 - `intro/src/` contains the editable SVG illustrations for the PNG exports.
+- Page 2 embeds the released `hero/cursor/run_shoot_straight_0001.png` and `boss/stack/intro_0001.png` drawings for Sipu and Stack.
