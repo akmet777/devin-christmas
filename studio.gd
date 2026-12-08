@@ -1,39 +1,49 @@
 extends Node2D
 
-const INK := Color("#1a1423")
-const CREAM := Color("#f4ead5")
-const GOLD := Color("#ffd97a")
-const RED := Color("#d9433f")
+const INK := Color("#21172c")
+const SHADOW := Color("#34233e")
+const PAPER := Color("#f9dfb6")
+const LIGHT := Color("#fff0ce")
+const GOLD := Color("#ffcc72")
+const RED := Color("#e85751")
+const DARK_RED := Color("#9b384c")
 const PINK := Color("#ff5fa8")
-const NAVY := Color("#22305a")
-const GREEN := Color("#3d6b4f")
-const BLUE := Color("#3f5f9c")
+const MINT := Color("#83d3b4")
+const SLATE := Color("#635573")
+const DISPLAY := preload("res://assets/fonts/Silkscreen-Regular.ttf")
+const BODY := preload("res://assets/fonts/PixelifySans.ttf")
 const ART := "res://assets/art/"
-const PLAY := Rect2(93, 364, 271, 49)
-const LOADOUT := [Rect2(93, 285, 218, 29), Rect2(93, 322, 218, 29)]
-const PRIMARY := Rect2(284, 374, 188, 46)
-const SECONDARY := Rect2(488, 374, 188, 46)
+const CAMPUS := preload("res://assets/pixel/campus.png")
+const HALL := preload("res://assets/pixel/hall.png")
+const BOOTSY := preload("res://assets/pixel/bootsy.png")
+const BOSSES := [preload("res://assets/pixel/stack.png"), preload("res://assets/pixel/queue.png"),
+	preload("res://assets/pixel/binary_tree.png")]
+const BOSS_KEYS := ["stack", "queue", "binary_tree"]
+const PLAY := Rect2(66, 370, 366, 50)
+const LOADOUT := [Rect2(66, 288, 366, 32), Rect2(66, 326, 366, 32)]
+const PRIMARY := Rect2(270, 372, 204, 48)
+const SECONDARY := Rect2(486, 372, 204, 48)
 
 var game: Node2D
 var art := {}
 var snow := PackedVector2Array()
-var display_font: Font
+var pointer := Vector2.ZERO
+var camera_offset := Vector2.ZERO
 
 
 func _ready() -> void:
-	scale = Vector2(2, 2)
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Georgia", "Liberation Serif", "DejaVu Serif"])
-	font.font_weight = 800
-	display_font = font
-	for key in ["arena", "bootsy", "stack", "queue", "binary_tree", "title", "paper"]:
-		var path: String = ART + key + ".png"
-		if ResourceLoader.exists(path, "Texture2D"):
-			art[key] = load(path)
+	scale = Vector2(0.5, 0.5)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	for key in ["arena", "campus", "hall", "bootsy", "stack", "queue", "binary_tree", "title", "paper"]:
+		for folder in ["pixel/", ""]:
+			var path: String = ART + folder + key + ".png"
+			if ResourceLoader.exists(path, "Texture2D"):
+				art[key] = load(path)
+				break
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 451
-	for i in 94:
-		snow.append(Vector2(rng.randf_range(0, 960), rng.randf_range(0, 450)))
+	for i in 106:
+		snow.append(Vector2(rng.randi_range(0, 480) * 2, rng.randi_range(0, 230) * 2))
 
 
 func click(p: Vector2) -> void:
@@ -44,7 +54,7 @@ func click(p: Vector2) -> void:
 			for i in LOADOUT.size():
 				if LOADOUT[i].has_point(p):
 					game.edit_slot = i
-					game.cycle_weapon(i, -1 if p.x < LOADOUT[i].position.x + 28 else 1)
+					game.cycle_weapon(i, -1 if p.x < LOADOUT[i].get_center().x else 1)
 		"pause", "dead", "grade":
 			if PRIMARY.has_point(p):
 				if game.state == "pause":
@@ -56,14 +66,14 @@ func click(p: Vector2) -> void:
 
 
 func _draw() -> void:
+	pointer = get_local_mouse_position()
 	var title_screen: bool = game.state == "title"
+	camera_offset = Vector2.ZERO if title_screen else snapped_pixel(Vector2(sin(game.clock * 93), cos(game.clock * 78)) * game.shake)
 	background()
 	if title_screen:
-		hero(Vector2(671, 452), 1, 3.6, true)
 		title()
 	else:
-		var jitter: Vector2 = Vector2(sin(game.clock * 93), cos(game.clock * 78)) * game.shake
-		draw_set_transform(jitter)
+		draw_set_transform(camera_offset)
 		fight()
 		draw_set_transform(Vector2.ZERO)
 		hud()
@@ -73,294 +83,313 @@ func _draw() -> void:
 
 func background() -> void:
 	if art.has("arena"):
-		draw_texture_rect(art.arena, Rect2(0, 0, 960, 540), false)
+		sprite(art.arena, Rect2(0, 0, 960, 540))
 	else:
-		draw_rect(Rect2(0, 0, 960, 540), Color("#262b46"))
-		for i in 15:
-			draw_rect(Rect2(0, i * 30, 960, 31), Color("#283148").lerp(Color("#754e47"), float(i) / 14))
-		for x in [100, 316, 532, 748]:
-			draw_arc(Vector2(x + 56, 158), 64, PI, TAU, 50, Color("#4d353d"), 17, true)
-			draw_circle(Vector2(x + 56, 158), 55, Color("#97aac9"))
-			draw_rect(Rect2(x, 157, 112, 233), Color("#4d353d"))
-			draw_rect(Rect2(x + 5, 156, 102, 225), Color("#97aac9"))
-			draw_circle(Vector2(x + 57, 150), 43, Color("#b5c9dc"))
-			draw_circle(Vector2(x + 65, 116), 17, Color("#ebe2bb"))
-			for j in 5:
-				var w: float = 18 + (j % 3) * 5
-				var h: float = 25 + (j * 23) % 49
-				var b := Vector2(x + 5 + j * 20, 346)
-				draw_rect(Rect2(b - Vector2(0, h), Vector2(w, h + 35)), Color("#60748f"))
-				draw_colored_polygon(PackedVector2Array([b - Vector2(1, h), b + Vector2(w * 0.5, -h - 14), b + Vector2(w + 1, -h)]), Color("#dbe6f0"))
-				for k in 3:
-					draw_rect(Rect2(b + Vector2(6, -h + 9 + k * 12), Vector2(4, 6)), Color("#e8c984"))
-			draw_line(Vector2(x + 56, 104), Vector2(x + 56, 384), Color("#57444e"), 7, true)
-			draw_line(Vector2(x + 4, 200), Vector2(x + 108, 200), Color("#57444e"), 6, true)
-			draw_line(Vector2(x + 4, 294), Vector2(x + 108, 294), Color("#57444e"), 6, true)
-		for i in 96:
-			var x := float(i * 10)
-			var y := 20 + sin(x / 69.0) * 12
-			draw_line(Vector2(x, y), Vector2(x + 10, 20 + sin((x + 10) / 69) * 12), GREEN, 7, true)
-			if i % 2 == 0:
-				draw_circle(Vector2(x, y + 4), 2.4, GOLD if i % 4 == 0 else RED)
-		draw_rect(Rect2(0, 399, 960, 51), Color("#50333b"))
-		draw_line(Vector2(0, 405), Vector2(960, 405), Color("#ae7652"), 5)
-		draw_rect(Rect2(0, 450, 960, 90), Color("#855e50"))
-		draw_line(Vector2(0, 450), Vector2(960, 450), INK, 5)
-		for i in 17:
-			var x := float(i * 64)
-			draw_line(Vector2(x, 452), Vector2((x - 480) * 1.65 + 480, 540), Color("#674245"), 2)
-		draw_line(Vector2(0, 473), Vector2(960, 473), Color("#ad7960"), 2)
-		draw_line(Vector2(0, 502), Vector2(960, 502), Color("#674245"), 2)
-	for i in snow.size():
-		var p := Vector2(fposmod(snow[i].x + sin(game.clock * 0.6 + i) * 17, 960),
-			fposmod(snow[i].y + game.clock * (12 + (i % 5) * 4), 448))
-		draw_circle(p, 0.7 + (i % 7) * 0.25, Color(0.91, 0.94, 1.0, 0.36 + (i % 4) * 0.08))
+		var drift := snapped_pixel(Vector2((game.position_in_arena.x - 480) * -0.018, 0))
+		var far: Texture2D = art.get("campus", CAMPUS)
+		sprite(far, Rect2(Vector2(-24, 0) + drift, Vector2(1008, 540)))
+		snowfall(false)
+		sprite(art.get("hall", HALL), Rect2(0, 0, 960, 540))
+	snowfall(true)
+
+
+func snowfall(front: bool) -> void:
+	for i in range(80 if front else 0, snow.size() if front else 80):
+		var offset: Vector2 = snow[i]
+		var speed := float(14 + (i % 5) * 6) * (1.35 if front else 1.0)
+		var p := snapped_pixel(Vector2(fposmod(offset.x + game.clock * (7 + i % 9), 960),
+			fposmod(offset.y + game.clock * speed, 469 if front else 392)))
+		var c := Color(0.92, 0.88, 0.91, 0.75 if front else 0.57)
+		block(Rect2(p, Vector2(4, 4) if i % 13 == 0 else Vector2(2, 2)), c)
 
 
 func title() -> void:
-	draw_rect(Rect2(0, 0, 960, 540), Color(0.055, 0.044, 0.09, 0.24))
-	plate(Rect2(52, 56, 498, 413), CREAM, 9)
-	draw_rect(Rect2(67, 70, 467, 386), Color("#b68c67"), false, 1.0)
+	block(Rect2(0, 0, 960, 540), Color(0.08, 0.05, 0.12, 0.25))
+	card(Rect2(42, 34, 500, 443), INK, SHADOW, SLATE)
+	block(Rect2(62, 62, 460, 136), Color("#3b2a46"))
+	block(Rect2(62, 62, 460, 2), SLATE)
+	text_at("ELTE ARCADE    /    WINTER TERM", Vector2(68, 57), 16, MINT, true)
 	if art.has("title"):
-		draw_texture_rect(art.title, Rect2(82, 91, 435, 153), false)
+		sprite(art.title, Rect2(66, 70, 446, 121))
 	else:
-		label("E L T E   •   W I N T E R   T E R M   P I C T U R E S", Vector2(93, 105), 13, RED)
-		label("Crunch Before", Vector2(88, 167), 60, INK, true)
-		label("Christmas", Vector2(90, 226), 72, INK, true)
-	label("01   /   DATA STRUCTURES", Vector2(94, 256), 17, RED)
+		text_at("Crunch Before", Vector2(72, 116), 51, DARK_RED)
+		text_at("Crunch Before", Vector2(70, 112), 51, LIGHT)
+		text_at("Christmas", Vector2(71, 178), 76, DARK_RED)
+		text_at("Christmas", Vector2(69, 174), 76, GOLD)
+	text_at("01", Vector2(68, 240), 40, RED, true)
+	block(Rect2(130, 212, 2, 35), SLATE)
+	text_at("DATA STRUCTURES", Vector2(145, 227), 24, LIGHT, true)
+	text_at("THREE-PART BOSS EXAM", Vector2(147, 247), 14, MINT, true)
+	text_at("EQUIP TWO WEAPONS", Vector2(68, 278), 16, PAPER, true)
 	for i in LOADOUT.size():
 		var r: Rect2 = LOADOUT[i]
-		plate(r, GOLD if game.edit_slot == i else Color("#e1d1b7"), 2)
-		label("‹   %s   ›" % game.WEAPONS[game.loadout[i]], r.position + Vector2(12, 20), 15, INK)
-	button(PLAY, "START EXAM", RED)
-	label("ENTER / A   •   SELECT", Vector2(95, 438), 12, NAVY)
-	plate(Rect2(592, 461, 279, 32), NAVY, 3)
-	label("B O O T S Y   •   C S   S T U D E N T", Vector2(613, 482), 13, CREAM)
-	center("MOVE  WASD / ↑↓←→       JUMP / PARRY  Z       SHOOT  X       DASH  C       AIM LOCK  SHIFT       SWAP  Q       EX  V", Vector2(480, 522), 13, CREAM)
+		var active: bool = game.edit_slot == i
+		card(r, SHADOW, INK, GOLD if active else SLATE, false)
+		text_at("‹", r.position + Vector2(11, 22), 23, GOLD)
+		text_at("›", r.position + Vector2(341, 22), 23, GOLD)
+		text_at(str(i + 1), r.position + Vector2(44, 22), 18, MINT, true)
+		text_at(game.WEAPONS[game.loadout[i]], r.position + Vector2(78, 23), 23, LIGHT)
+	button(PLAY, "START EXAM", true)
+	text_at("ENTER / A TO START   •   ARROWS TO EQUIP", Vector2(68, 450), 15, MINT)
+	shadow(Vector2(741, 449), 104)
+	boot(Vector2(741, 449), 1.0, 3.0, true)
+	card(Rect2(622, 444, 246, 46), INK, SHADOW, SLATE)
+	text_center("BOOTSY", Vector2(745, 466), 24, GOLD, true)
+	text_center("CS STUDENT  /  v1.0", Vector2(745, 483), 14, MINT, true)
+	block(Rect2(0, 503, 960, 37), INK)
+	text_center("MOVE WASD / ARROWS   •   JUMP / PARRY Z   •   SHOOT X   •   DASH C   •   AIM SHIFT   •   SWAP Q   •   EX V",
+		Vector2(480, 527), 17, PAPER)
 
 
 func fight() -> void:
-	oval(Vector2(game.position_in_arena.x, 451), Vector2(25, 5), Color(0.09, 0.05, 0.1, 0.45))
+	shadow(Vector2(game.position_in_arena.x, 450), 32)
 	boss()
 	for item in game.tower:
-		var p := Vector2(664, 430 - item.tier * 32)
-		plate(Rect2(p - Vector2(16, 14), Vector2(32, 28)), PINK if item.pink else RED, 3)
-		center(str(item.tier + 1), p + Vector2(0, 5), 15, INK)
+		var p := Vector2(657, 430 - item.tier * 32)
+		hazard(p, 13, item.pink, "block")
+		text_center(str(item.tier + 1), p + Vector2(0, 5), 14, INK, true)
 	for e in game.enemies:
-		var c := PINK if e.pink else RED
-		if e.kind in ["block", "node"]:
-			var half := Vector2(e.radius, e.radius)
-			plate(Rect2(e.p - half, half * 2), c, 3)
-			draw_circle(e.p + Vector2(-7, -3), 3, CREAM)
-			draw_circle(e.p + Vector2(2, -3), 3, CREAM)
-			if e.kind == "node":
-				for k in [-1, 1]:
-					var tilt: float = sin(e.age * 19 + k) * 7
-					draw_line(e.p + Vector2(k * 8, 15), e.p + Vector2(k * 8 + tilt, 24), INK, 4, true)
-		else:
-			draw_line(e.p, e.p - e.v.normalized() * 21.0, c.darkened(0.2), 7, true)
-			token(e.p, e.radius, c)
-			draw_circle(e.p - Vector2(4, 4), e.radius * 0.25, CREAM)
-	for s in game.shots:
-		var c: Color = game.COLORS[s.weapon]
-		draw_line(s.p - s.v.normalized() * s.radius * 2.4, s.p, c, 3, true)
-		token(s.p, s.radius, c)
-	if game.invulnerable <= 0 or int(game.clock * 19) % 2 == 0:
-		hero(game.position_in_arena, game.facing, 1.0, false)
-	for e in game.effects:
-		var c: Color = e.color
-		c.a = minf(1.0, e.life * 6)
-		draw_circle(e.p, e.r * minf(1.0, e.life * 10), c)
+		var p: Vector2 = e.p
+		if e.kind == "node":
+			var shift := 2 * (int(e.age * 12) % 2)
+			block(Rect2(p.x - 12 + shift, p.y + 13, 8, 10), INK)
+			block(Rect2(p.x + 4 - shift, p.y + 13, 8, 10), INK)
+		hazard(p, e.radius, e.pink, e.kind)
+	for shot in game.shots:
+		shot_art(shot)
+	if game.invulnerable <= 0 or int(game.clock * 20) % 2 == 0:
+		boot(game.position_in_arena, game.facing, 1.0, false)
+	for effect in game.effects:
+		var color: Color = effect.color
+		color.a = minf(1.0, effect.life * 7)
+		var size := 4.0 if effect.r > 3.8 and effect.life > 0.11 else 2.0
+		block(Rect2(effect.p, Vector2(size, size)), color)
 	if game.muzzle > 0:
-		var point: Vector2 = game.position_in_arena - Vector2(0, 47) + game.aim * 29.0
-		star(point, 18 * game.muzzle / 0.085, GOLD)
+		var p: Vector2 = game.position_in_arena - Vector2(0, 47) + game.aim * 29.0
+		spark(p, 7 if game.muzzle > 0.037 else 4, GOLD)
 	if game.intro > 0 and game.state == "fight":
-		ribbon("READY?" if game.phase == 0 and game.intro > 0.66 else ("EXAM START!" if game.phase == 0 else "NEXT QUESTION!"))
+		if game.phase == 0:
+			ribbon("READY?", "EXAM 01  /  DATA STRUCTURES") if game.intro > 0.66 else ribbon("EXAM START!", "PART 1 OF 3  /  STACK")
+		else:
+			ribbon("NEXT QUESTION!", "PART %d OF 3  /  %s" % [game.phase + 1, game.PHASES[game.phase]])
 	if game.state == "knockout":
-		ribbon("KNOCKOUT!")
+		ribbon("KNOCKOUT!", "DATA STRUCTURES  /  CLEARED")
 
 
-func hero(p: Vector2, direction: float, size: float, pose: bool) -> void:
-	var t := floorf(game.clock * 12) / 12
-	var gait := sin(t * 22) * clampf(absf(game.motion.x) / 285.0, 0.0, 1.0)
-	var bounce := sin(t * 8) * 2.4
-	var sx := 1.22 if game.dash > 0 and not pose else 1.0
-	draw_set_transform(p + Vector2(0, bounce), 0, Vector2(direction * size * sx, size / sx))
-	if art.has("bootsy"):
-		draw_texture_rect(art.bootsy, Rect2(-58, -101, 116, 104), false)
-		draw_set_transform(Vector2.ZERO)
-		return
-	curve(PackedVector2Array([Vector2(-15, -31), Vector2(-26, -23), Vector2(-41, -26 + gait * 5), Vector2(-47, -37 + bounce)]), 5, INK)
-	plate(Rect2(-53, -41 + bounce, 11, 8), BLUE, 2)
-	for k in [-1, 1]:
-		var foot := Vector2(k * 9 + gait * k * 12, -4 - absf(gait) * (4 if k * gait > 0 else 0))
-		curve(PackedVector2Array([Vector2(k * 7, -29), Vector2(k * 5 - gait * 4, -15), foot]), 6, INK)
-		oval(foot + Vector2(4, 0), Vector2(11, 5.6), INK)
-		oval(foot + Vector2(5, -1), Vector2(8.5, 3.4), CREAM)
-	token(Vector2(0, -34), 17, BLUE)
-	curve(PackedVector2Array([Vector2(-12, -39), Vector2(-21, -29 + gait * 4), Vector2(-25, -33 + gait * 5)]), 6, INK)
-	token(Vector2(-25, -33 + gait * 5), 6.8, CREAM)
-	var glove := Vector2(23, -43 if pose else -43 + game.aim.y * 11)
-	curve(PackedVector2Array([Vector2(12, -39), Vector2(16, -30), glove]), 7, INK)
-	token(glove, 8, CREAM)
-	draw_line(glove, glove + Vector2(16, -4 if pose else game.aim.y * 10), INK, 7, true)
-	draw_line(glove + Vector2(3, 0), glove + Vector2(15, -4 if pose else game.aim.y * 10), GOLD, 3, true)
-	plate(Rect2(-22, -78, 45, 37), CREAM, 3)
-	plate(Rect2(-18, -74, 34, 27), Color("#487665"), 2)
-	for k in [-1, 1]:
-		var e := Vector2(1 + k * 7, -62)
-		oval(e, Vector2(4.4, 7), CREAM)
-		draw_colored_polygon(PackedVector2Array([e, e + Vector2(5, -4), e + Vector2(6, 1)]), Color("#487665"))
-	draw_arc(Vector2(3, -58), 7, 0.18, PI - 0.08, 10, INK, 1.8, true)
-	oval(Vector2(-6, -81), Vector2(21, 13), INK)
-	oval(Vector2(-6, -82), Vector2(18, 10), RED)
-	draw_line(Vector2(-25, -78), Vector2(14, -80), INK, 7, true)
-	draw_line(Vector2(-23, -79), Vector2(13, -81), Color("#f08a61"), 3, true)
-	token(Vector2(-14, -95), 6, CREAM)
-	draw_line(Vector2(-20, -42), Vector2(10, -40), INK, 9, true)
-	draw_line(Vector2(-20, -42), Vector2(10, -40), RED, 5, true)
-	draw_line(Vector2(-13, -42), Vector2(-31, -45 + gait * 6), RED, 5, true)
-	draw_set_transform(Vector2.ZERO)
+func boot(p: Vector2, direction: float, magnification: float, portrait: bool) -> void:
+	var step := int(game.clock * 12) % 6
+	var index := step
+	if not portrait:
+		if game.invulnerable > 0.32:
+			index = 16
+		elif game.dash > 0:
+			index = 13
+		elif not game.grounded:
+			index = 12
+		elif game.muzzle > 0.025:
+			index = 15
+		elif absf(game.motion.x) > 35:
+			index = 6 + step
+	var target := Rect2(snapped_pixel(p), Vector2(120, 116) * magnification)
+	target.position -= Vector2(58, 106) * magnification
+	var texture: Texture2D = art.get("bootsy", BOOTSY)
+	draw_set_transform(snapped_pixel(p) + (Vector2.ZERO if portrait else camera_offset), 0, Vector2(direction, 1))
+	target.position -= snapped_pixel(p)
+	if texture.get_size() == BOOTSY.get_size():
+		draw_texture_rect_region(texture, target, Rect2(index * 60, 0, 60, 58))
+	else:
+		sprite(texture, target)
+	draw_set_transform(Vector2.ZERO if portrait else camera_offset)
 
 
 func boss() -> void:
-	var p: Vector2 = game.BOSS + Vector2(0, sin(game.clock * 5) * 5)
-	var key: String = ["stack", "queue", "binary_tree"][game.phase]
-	if art.has(key):
-		draw_texture_rect(art[key], Rect2(p - Vector2(133, 162), Vector2(266, 290)), false, CREAM if game.flash > 0 else Color.WHITE)
-		return
-	var color: Color = [Color("#ae724f"), BLUE, GREEN][game.phase]
-	if game.flash > 0:
-		color = color.lerp(CREAM, 0.69)
-	var anticipation: bool = game.attack_time > 0.19 and game.attack_time < (0.52 if game.phase == 1 else 0.76)
-	oval(p + Vector2(8, 134), Vector2(103, 10), Color(0.08, 0.04, 0.08, 0.48))
-	for k in [-1, 1]:
-		curve(PackedVector2Array([p + Vector2(k * 45, 46), p + Vector2(k * 45, 90), p + Vector2(k * 71, 122)]), 15, INK)
-		oval(p + Vector2(k * 69, 125), Vector2(31, 14), INK)
-		oval(p + Vector2(k * 69, 121), Vector2(24, 8), CREAM)
-		curve(PackedVector2Array([p + Vector2(k * 58, 4), p + Vector2(k * 111, 45), p + Vector2(k * 115, -10 if anticipation else 35)]), 14, INK)
-		token(p + Vector2(k * 115, -10 if anticipation else 35), 17, CREAM)
-	if game.phase == 0:
-		for i in 3:
-			plate(Rect2(p + Vector2(-75 + i * 7, 26 - i * 51), Vector2(150 - i * 14, 53)), color.lightened(i * 0.065), 6)
-			draw_line(p + Vector2(-55 + i * 7, 66 - i * 51), p + Vector2(55 - i * 7, 66 - i * 51), CREAM.darkened(0.26), 3)
-	elif game.phase == 1:
-		plate(Rect2(p - Vector2(82, 80), Vector2(164, 154)), color, 9)
-		for k in [-1, 1]:
-			token(p + Vector2(k * 90, -39), 19, GOLD)
-		draw_line(p + Vector2(-61, 52), p + Vector2(60, 52), GOLD, 9, true)
+	var p: Vector2 = game.BOSS
+	shadow(Vector2(p.x, 450), 216)
+	var index := int(game.clock * 4) % 2
+	if game.state == "knockout" or game.state == "grade":
+		index = 4
+	elif game.flash > 0:
+		index = 3
+	elif game.attack_time > 0.13 and game.attack_time < (0.52 if game.phase == 1 else 0.76):
+		index = 2
+	var rect := Rect2(snapped_pixel(p - Vector2(128, 158)), Vector2(260, 300))
+	var base: Texture2D = BOSSES[game.phase]
+	var texture: Texture2D = art.get(BOSS_KEYS[game.phase], base)
+	if texture.get_size() == base.get_size():
+		draw_texture_rect_region(texture, rect, Rect2(index * 130, 0, 130, 150))
 	else:
-		plate(Rect2(p - Vector2(27, 25), Vector2(54, 119)), Color("#79513e"), 6)
-		for k in [-1, 1]:
-			token(p + Vector2(k * 47, -39), 52, color)
-		token(p + Vector2(0, -72), 61, color)
-	for k in [-1, 1]:
-		var e := p + Vector2(k * 23, -43)
-		oval(e, Vector2(17, 23), INK)
-		oval(e, Vector2(14, 20), CREAM)
-		oval(e - Vector2(5, -2), Vector2(6, 12), INK)
-		draw_line(e + Vector2(-14, -23), e + Vector2(14, -23 + k * (8 if anticipation else -5)), INK, 5, true)
-	oval(p + Vector2(0, 3), Vector2(29, 7 if anticipation else 14), INK)
-	draw_line(p + Vector2(-18, 0), p + Vector2(18, 0), CREAM, 6, true)
-	if anticipation:
-		star(p + Vector2(-112, -38), 15, GOLD)
+		draw_texture_rect(texture, rect, false, LIGHT if index == 3 else Color.WHITE)
+	if index == 2:
+		spark(p + Vector2(-109, -35), 8, GOLD)
+
+
+func hazard(p: Vector2, radius: float, pink: bool, kind: String) -> void:
+	var high := PINK if pink else RED
+	var low := Color("#b83879") if pink else DARK_RED
+	var half := Vector2.ONE * (floorf(radius / 2) * 2)
+	if kind == "block" or kind == "node":
+		var r := Rect2(p - half, half * 2)
+		card(r, low, high, high.lightened(0.25), false)
+		if kind == "node":
+			block(Rect2(p + Vector2(-8, -5), Vector2(6, 6)), LIGHT)
+			block(Rect2(p + Vector2(2, -5), Vector2(6, 6)), LIGHT)
+			block(Rect2(p + Vector2(-5, 5), Vector2(10, 2)), INK)
+	else:
+		var q := snapped_pixel(p)
+		var rr := maxf(4.0, half.x)
+		draw_colored_polygon(PackedVector2Array([q + Vector2(0, -rr), q + Vector2(rr, 0),
+			q + Vector2(0, rr), q + Vector2(-rr, 0)]), INK)
+		spark(q, int(rr) - 2, high)
+		block(Rect2(q - Vector2(4, 4), Vector2(4, 4)), LIGHT)
+
+
+func shot_art(shot: Dictionary) -> void:
+	var p: Vector2 = snapped_pixel(shot.p)
+	var color: Color = game.COLORS[shot.weapon]
+	var r: float = maxf(3, shot.radius)
+	var heading: Vector2 = shot.v.normalized()
+	if shot.weapon == 1:
+		block(Rect2(p - Vector2(r, r), Vector2(2 * r, 2 * r)), INK)
+		block(Rect2(p - Vector2(r - 2, r - 2), Vector2(2 * r - 4, 2 * r - 4)), PAPER)
+		block(Rect2(p, Vector2(2, 2)), SLATE)
+	elif shot.weapon == 3:
+		card(Rect2(p - Vector2(r + 4, r), Vector2(2 * r + 8, 2 * r)), SHADOW, color, LIGHT, false)
+	else:
+		var back := snapped_pixel(p - heading * r * 2.0)
+		draw_line(back, p, color.darkened(0.30), 4)
+		spark(p, int(r), color)
+		block(Rect2(p - Vector2(2, 2), Vector2(4, 4)), LIGHT)
 
 
 func hud() -> void:
-	plate(Rect2(24, 24, 198, 59), NAVY, 4)
-	label("H P", Vector2(40, 48), 14, CREAM)
+	card(Rect2(23, 18, 213, 63), INK, SHADOW, SLATE)
+	text_at("HP", Vector2(39, 44), 18, LIGHT, true)
 	for i in 3:
-		star(Vector2(92 + i * 25, 45), 10, RED if i < game.hp else Color("#6f647d"))
-	label(game.WEAPONS[game.loadout[game.selected]], Vector2(40, 69), 14, GOLD)
-	plate(Rect2(322, 24, 316, 63), CREAM, 4)
-	center("1–1   /   " + game.PHASES[game.phase], Vector2(480, 49), 19, NAVY)
-	draw_rect(Rect2(344, 61, 272, 10), INK)
-	draw_rect(Rect2(346, 63, 268 * game.progress(), 6), RED)
-	plate(Rect2(752, 24, 184, 59), NAVY, 4)
+		heart(Vector2(79 + i * 28, 29), RED if i < game.hp else SLATE)
+	text_at(game.WEAPONS[game.loadout[game.selected]], Vector2(39, 69), 17, GOLD)
+	card(Rect2(298, 18, 364, 63), INK, SHADOW, SLATE)
+	text_center("1–1  /  " + game.PHASES[game.phase], Vector2(480, 45), 22, LIGHT, true)
+	for i in 3:
+		var progress := clampf(game.progress() * 3.0 - i, 0.0, 1.0)
+		block(Rect2(324 + 105 * i, 58, 100, 9), SLATE)
+		block(Rect2(324 + 105 * i, 58, 100 * progress, 9), GOLD if i < game.phase else RED)
+	card(Rect2(732, 18, 205, 63), INK, SHADOW, SLATE)
 	for i in 5:
-		plate(Rect2(766 + i * 26, 35, 20, 34), GOLD if i < floori(game.cards) else Color("#6f647d"), 2)
-		center("A", Vector2(776 + i * 26, 58), 15, INK, true)
-	label("EX", Vector2(903, 55), 14, CREAM)
-	center("E L T E   U N I V E R S I T Y    •    W I N T E R   E X A M I N A T I O N S", Vector2(480, 515), 13, CREAM)
+		var fill := i < floori(game.cards)
+		card(Rect2(745 + i * 28, 29, 23, 36), SHADOW, GOLD if fill else SLATE, LIGHT if fill else SLATE, false)
+		text_center("A", Vector2(756 + i * 28, 53), 16, INK, true)
+	text_at("EX", Vector2(894, 53), 16, LIGHT, true)
+	text_center("ELTE UNIVERSITY    /    WINTER EXAMINATIONS", Vector2(480, 518), 15, LIGHT, true)
 
 
 func dialog() -> void:
-	draw_rect(Rect2(0, 0, 960, 540), Color(0.05, 0.04, 0.08, 0.70))
+	block(Rect2(0, 0, 960, 540), Color(0.06, 0.04, 0.11, 0.71))
+	var r := Rect2(224, 105, 512, 348)
 	if art.has("paper"):
-		draw_texture_rect(art.paper, Rect2(244, 110, 472, 338), false)
+		sprite(art.paper, r)
 	else:
-		plate(Rect2(244, 110, 472, 338), CREAM, 10)
-		draw_rect(Rect2(259, 125, 442, 307), Color("#b68c67"), false)
-	center("E L T E   •   E N D T E R M   E X A M", Vector2(480, 158), 14, RED)
+		card(r, Color("#a6786f"), PAPER, LIGHT)
+		for y in range(151, 441, 24):
+			block(Rect2(237, y, 486, 2), Color("#e7c4a2"))
+		block(Rect2(260, 119, 2, 319), Color("#d6998d"))
+	text_center("ELTE  /  ENDTERM EXAM", Vector2(480, 149), 20, DARK_RED, true)
 	match game.state:
 		"pause":
-			center("Intermission", Vector2(480, 234), 60, INK, true)
-			center("The exam clock is paused.", Vector2(480, 285), 19, NAVY)
-			button(PRIMARY, "RESUME", RED)
-			button(SECONDARY, "TITLE", NAVY)
+			text_center("Intermission", Vector2(480, 224), 60, INK)
+			text_center("The exam clock is paused.", Vector2(480, 274), 24, SHADOW)
+			button(PRIMARY, "RESUME", true)
+			button(SECONDARY, "TITLE", false)
 		"dead":
-			center("See Me After Class", Vector2(480, 233), 52, INK, true)
-			center("EXAM PROGRESS  •  %d%%" % int(game.progress() * 100), Vector2(480, 276), 16, NAVY)
-			draw_rect(Rect2(314, 293, 332, 15), INK)
-			draw_rect(Rect2(317, 296, 326 * game.progress(), 9), RED)
-			button(PRIMARY, "RETRY", RED)
-			button(SECONDARY, "TITLE", NAVY)
+			text_center("See Me After Class", Vector2(480, 224), 49, INK)
+			text_center("EXAM PROGRESS  /  %d%%" % int(game.progress() * 100), Vector2(480, 277), 21, SHADOW, true)
+			block(Rect2(303, 298, 354, 14), INK)
+			block(Rect2(306, 301, 348 * game.progress(), 8), RED)
+			button(PRIMARY, "RETRY", true)
+			button(SECONDARY, "TITLE", false)
 		"grade":
-			center("Exam Results", Vector2(480, 217), 55, INK, true)
-			center("TIME %.1fs    •    HITS %d    •    PARRIES %d" % [game.elapsed, 3 - game.hp, game.parries], Vector2(480, 255), 16, NAVY)
-			center(game.grade(), Vector2(480, 343), 83, RED, true)
-			button(PRIMARY, "RETRY", NAVY)
-			button(SECONDARY, "CONTINUE", RED)
+			text_center("Exam Results", Vector2(480, 218), 55, INK)
+			text_center("TIME %.1fs   /   HITS %d   /   PARRIES %d" % [game.elapsed, 3 - game.hp, game.parries],
+				Vector2(480, 252), 22, SHADOW)
+			text_center(game.grade(), Vector2(480, 352), 101, DARK_RED)
+			button(PRIMARY, "RETRY", false)
+			button(SECONDARY, "CONTINUE", true)
 
 
-func ribbon(value: String) -> void:
-	plate(Rect2(270, 170, 420, 100), NAVY, 8)
-	center(value, Vector2(480, 238), 62, GOLD, true)
+func ribbon(value: String, sub: String) -> void:
+	card(Rect2(215, 167, 530, 116), INK, SHADOW, GOLD)
+	spark(Vector2(234, 224), 10, GOLD)
+	spark(Vector2(725, 224), 10, GOLD)
+	text_center(value, Vector2(480, 230), 58 if value.length() < 12 else 46, GOLD)
+	text_center(sub, Vector2(480, 259), 16, LIGHT, true)
 
 
-func button(r: Rect2, value: String, color: Color) -> void:
-	plate(r, color.lightened(0.14) if r.has_point(get_local_mouse_position()) else color, 4)
-	center(value, r.get_center() + Vector2(0, 6), 19, CREAM)
+func button(r: Rect2, value: String, primary: bool) -> void:
+	var hot := r.has_point(pointer)
+	card(r, DARK_RED if primary else INK, (RED if primary else SLATE).lightened(0.12 if hot else 0.0),
+		GOLD if hot else (Color("#ff9981") if primary else MINT))
+	text_center(value, r.get_center() + Vector2(0, 7), 20, LIGHT, true)
 
 
-func plate(r: Rect2, color: Color, width: float) -> void:
-	var a := r.position
-	var b := r.end
-	var n := minf(r.size.y * 0.18, 8.0)
-	var points := PackedVector2Array([a + Vector2(n, 0), Vector2(b.x - n, a.y + 0.5),
-		Vector2(b.x, a.y + n), b - Vector2(0, n), b - Vector2(n, 0),
-		Vector2(a.x + n * 0.7, b.y - 0.5), Vector2(a.x, b.y - n), a + Vector2(0, n)])
-	draw_colored_polygon(points, color)
-	points.append(points[0])
-	draw_polyline(points, INK, width, true)
+func card(r: Rect2, edge: Color, fill: Color, trim: Color, shadowed: bool = true) -> void:
+	var a := snapped_pixel(r.position)
+	var b := snapped_pixel(r.end)
+	var n := 4.0 if r.size.y >= 20.0 else 2.0
+	if shadowed:
+		block(Rect2(a + Vector2(6, 6), b - a), Color(0.07, 0.05, 0.1, 0.76))
+	block(Rect2(a + Vector2(n, 0), Vector2(b.x - a.x - n * 2, b.y - a.y)), edge)
+	block(Rect2(a + Vector2(0, n), Vector2(b.x - a.x, b.y - a.y - n * 2)), edge)
+	block(Rect2(a + Vector2(2, n), b - a - Vector2(4, n * 2)), fill)
+	block(Rect2(a + Vector2(n, 2), b - a - Vector2(n * 2, 4)), fill)
+	block(Rect2(a + Vector2(n + 2, 2), Vector2(b.x - a.x - n * 2 - 4, 2)), trim)
+	if r.size.y > 30:
+		block(Rect2(a + Vector2(2, n + 2), Vector2(2, 8)), trim)
+		block(Rect2(b - Vector2(n + 9, 4), Vector2(7, 2)), trim)
 
 
-func token(p: Vector2, radius: float, color: Color) -> void:
-	draw_circle(p, radius + 2.0, INK, true, -1, true)
-	draw_circle(p, radius, color, true, -1, true)
+func heart(p: Vector2, color: Color) -> void:
+	const ROWS := [0b0110110, 0b1111111, 0b1111111, 0b0111110, 0b0011100, 0b0001000]
+	for y in ROWS.size():
+		for x in 7:
+			if ROWS[y] & (1 << x):
+				block(Rect2(p + Vector2(x, y) * 2, Vector2(2, 2)), color)
 
 
-func oval(p: Vector2, radii: Vector2, color: Color) -> void:
-	draw_ellipse(p, radii.x, radii.y, color, true, -1.0, true)
+func shadow(p: Vector2, width: float) -> void:
+	var color := Color(0.10, 0.06, 0.12, 0.55)
+	block(Rect2(p.x - width * 0.5, p.y - 2, width, 4), color)
+	block(Rect2(p.x - width * 0.42, p.y - 4, width * 0.84, 8), color)
 
 
-func curve(points: PackedVector2Array, width: float, color: Color) -> void:
-	draw_polyline(points, color, width, true)
-	for p in points:
-		draw_circle(p, width * 0.5, color, true, -1, true)
+func spark(p: Vector2, radius: int, color: Color) -> void:
+	var side := maxf(2.0, floorf(radius * 0.45) * 2)
+	block(Rect2(p - Vector2(side / 2, radius), Vector2(side, radius * 2)), color)
+	block(Rect2(p - Vector2(radius, side / 2), Vector2(radius * 2, side)), color)
 
 
-func star(p: Vector2, radius: float, color: Color) -> void:
-	var points := PackedVector2Array()
-	for i in 10:
-		points.append(p + Vector2.from_angle(-PI / 2 + TAU * i / 10) * radius * (1.0 if i % 2 == 0 else 0.46))
-	draw_colored_polygon(points, color)
+func snapped_pixel(p: Vector2) -> Vector2:
+	return p.snapped(Vector2(2, 2))
 
 
-func label(value: String, p: Vector2, size: int, color: Color, display: bool = false) -> void:
-	draw_string(display_font if display else ThemeDB.fallback_font, p, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+func block(r: Rect2, color: Color) -> void:
+	var a := snapped_pixel(r.position)
+	var b := snapped_pixel(r.end)
+	if b.x > a.x and b.y > a.y:
+		draw_rect(Rect2(a, b - a), color)
 
 
-func center(value: String, p: Vector2, size: int, color: Color, display: bool = false) -> void:
-	var font := display_font if display else ThemeDB.fallback_font
-	label(value, p - Vector2(font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5, 0), size, color, display)
+func sprite(texture: Texture2D, rect: Rect2) -> void:
+	draw_texture_rect(texture, rect, false)
+
+
+func text_at(value: String, p: Vector2, size: int, color: Color, headline: bool = false) -> void:
+	var font := DISPLAY if headline else BODY
+	var font_size := maxi(6, roundi(size / 2.0))
+	draw_set_transform(Vector2.ZERO, 0, Vector2(2, 2))
+	draw_string(font, (p / 2).round(), value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	draw_set_transform(Vector2.ZERO)
+
+
+func text_center(value: String, p: Vector2, size: int, color: Color, headline: bool = false) -> void:
+	var font := DISPLAY if headline else BODY
+	var width := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(size / 2.0)).x
+	text_at(value, p - Vector2(width, 0), size, color, headline)
