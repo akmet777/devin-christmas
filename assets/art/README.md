@@ -27,7 +27,7 @@
 
 - `bg/manifest.json` gives the back-to-front draw order: snowy campus (`bg_far`, 0.1), hall (`bg_mid`, 0.3), and foreground decor (`bg_front`, 1.1). The far layer has 96 px horizontal and 54 px vertical overscan on each side. Transparent window panes in the hall reveal the campus.
 - At 1920 × 1080, the plank band begins at y=925 and the suggested contact baseline is y=1010. Use either `bg_front.png` or the positioned sprites in `bg/props/`, not both.
-- The lamp-and-books and snowy-paper props sit partly off the left edge so Sipu's spawn silhouette reads against the open floor. Keep their negative X offsets when applying parallax.
+- The 76 × 60 `corner_books` prop replaces the lamp-and-books at the lower left. Draw it after `snowy_papers` at **(54, 950)** with foreground parallax (1.1); it stays inside the viewport and clear of Sipu’s spawn silhouette across the camera range.
 - `bg/src/` contains the layered Krita composite and the full overscan campus painting.
 
 ## UI
@@ -42,4 +42,3 @@
 - `intro/src/` contains the editable SVG illustrations for the PNG exports.
 - The unrevealed-panel overlays are UI sprites, `comic_panel_cover` for half-width panels and `comic_panel_cover_wide` for full-width panels. Draw the selected cover to the exact panel rectangle and fade its opacity as that panel reveals. The page PNGs are unchanged.
 - Page 2 embeds the released `hero/cursor/run_shoot_straight_0001.png` and `boss/stack/intro_0001.png` drawings for Sipu and Stack.
-- Each frame's `sketch.file` is a full-size pencil underlay registered to the finished page; `sketch.source` is its editable SVG. Draw the sketch in the same page rectangle, then reveal the finished art over it one panel at a time, using the same source region for each panel.
