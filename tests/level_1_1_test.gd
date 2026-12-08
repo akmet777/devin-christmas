@@ -312,7 +312,10 @@ func _check_player_mechanics(game: Node) -> void:
 	game._fire(0, true)
 	for i in 60:
 		game._update_shots(1.0 / 60.0)
-	_expect(is_equal_approx(game.boss_hp, game.PHASE_HP[0] - 3.8 - 28.0), "prone Pen Shot and EX both hit the boss's feet")
+	_expect(is_equal_approx(game.boss_hp, game.PHASE_HP[0] - 3.8 - 45.0), "prone Pen Shot and EX both hit the boss's feet")
+	_expect(not game.impacts.is_empty() and game.impacts.all(func(impact: Dictionary) -> bool:
+		return is_equal_approx(impact.p.x, 718.0) and impact.p.y >= game.GROUND - 27.0),
+		"low Pen hit marks appear on Stack's painted foot, not at the left edge of the damage box")
 	game.spawn_enemy(game.position_in_arena - Vector2(0, 46), Vector2.ZERO, "block", false, 8.0)
 	game._update_enemies(1.0 / 60.0)
 	_expect(game.hp == 3, "a prone Sipu ducks a mid-height projectile")

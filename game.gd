@@ -18,7 +18,7 @@ const BALL_LAND_TIME := 0.125
 const DUCK_TRANSITION := 0.125
 const SUPER_CHARGE_TIME := 0.40
 const SUPER_BEAM_TIME := 0.66
-const SUPER_DAMAGE := 60.0
+const SUPER_DAMAGE := 55.0
 const NEED_CARD_HINT_TIME := 1.6
 const CARDS_PER_DAMAGE := 0.0015
 const PARRY_LESSON_TIME := 2.25
@@ -27,7 +27,9 @@ const EXAM_DEADLINE := 900.0
 const TIMEOUT_RIBBON_TIME := 1.25
 const MUZZLE_EX_TIME := 0.167
 const PHASES := ["STACK", "QUEUE", "BINARY TREE"]
-const PHASE_HP := [1000.0, 1175.0, 1325.0]
+const PHASE_HP := [550.0, 650.0, 750.0]
+const EX_DAMAGE := [45.0, 8.0, 16.0, 50.0]
+const STACK_FOOT_INK_X := 718.0
 const STACK_POP := [1.22, 1.83, 2.44]
 const QUEUE_SPAWN := [0.54, 1.20, 1.86, 2.52]
 const QUEUE_OPEN := [0.54, 2.78, 3.45, 4.12]
@@ -765,7 +767,7 @@ func _fire(weapon: int, special: bool) -> void:
 			velocity.y -= 170
 		var damage := float([3.8, 1.5, 2.6, 8.0][weapon])
 		if special:
-			damage = float([28, 5, 12, 34][weapon])
+			damage = EX_DAMAGE[weapon]
 		shots.append({"p": origin, "v": velocity, "age": 0.0,
 			"life": SPREAD_LIFETIME if weapon == 1 and not special else 2.9,
 			"damage": damage, "weapon": weapon, "low": crouched,
@@ -861,6 +863,8 @@ func _update_shots(dt: float) -> void:
 			shot.volley.marked = true
 			var contact := body if hit_body else feet
 			var impact_point: Vector2 = shot.p.clamp(contact.position, contact.end)
+			if hit_feet and phase == 0:
+				impact_point.x = maxf(impact_point.x, STACK_FOOT_INK_X)
 			if shot.weapon == 1 and not shot.special:
 				spread_hint = 0.0
 				spread_hint_shown = true
