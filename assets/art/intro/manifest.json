@@ -1,0 +1,17 @@
+{
+  "frame_size": [
+    1920,
+    1080
+  ],
+  "frame_count": 2,
+  "frames": [
+    {
+      "file": "page_1.png",
+      "source": "src/page_1.svg"
+    },
+    {
+      "file": "page_2.png",
+      "source": "src/page_2.svg"
+    }
+  ]
+}

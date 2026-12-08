@@ -18,6 +18,10 @@ const STORY := Rect2(375, 364, 139, 49)
 const LOADOUT := [Rect2(93, 285, 421, 29), Rect2(93, 322, 421, 29)]
 const PRIMARY := Rect2(284, 374, 188, 46)
 const SECONDARY := Rect2(488, 374, 188, 46)
+const COMIC_PANELS := [
+	[Rect2(23, 34, 914, 233), Rect2(23, 278, 453, 228), Rect2(482, 278, 455, 228)],
+	[Rect2(23, 34, 453, 253), Rect2(482, 34, 455, 253), Rect2(23, 294, 914, 212)],
+]
 const CAPTIONS := [
 	"December at ELTE. Cursor sleeps through finals week.",
 	"ENDTERM DUE BEFORE CHRISTMAS.\nNO SUBMISSION, NO WINTER BREAK.\n– The Dean",
@@ -208,22 +212,29 @@ func book() -> void:
 	var page := 1 if game.story_step < 3 else 2
 	var panel: int = game.story_step % 3
 	var turn: float = clampf(game.story_time / 0.32, 0.0, 1.0)
-	plate(Rect2(30, 32, 900, 464), CREAM, 7)
-	center("An Endterm Story", Vector2(480, 85), 37, INK, true)
 	var art_key := "intro/page_%d" % page
 	if art.has(art_key):
-		draw_texture_rect(art[art_key], Rect2(52, 104, 856, 360), false)
+		draw_texture_rect(art[art_key], Rect2(0, 0, 960, 540), false)
+		for i in range(panel, 3):
+			var cover_alpha := 1.0 - turn if i == panel else 1.0
+			if cover_alpha > 0.0:
+				plate(COMIC_PANELS[page - 1][i], Color("#c0a47d", cover_alpha), 0.0 if i == panel else 2.0)
+		if page == 2 and panel == 0 and turn < 1.0:
+			var edge := 960.0 * turn
+			draw_colored_polygon(PackedVector2Array([Vector2(edge, 0), Vector2(960, 0),
+				Vector2(960, 540), Vector2(minf(960.0, edge + 77 * sin(turn * PI)), 540)]), Color("#d9bc8c"))
+		plate(Rect2(276, 511, 408, 25), CREAM, 2)
+		center("Z / ENTER / CLICK TO ADVANCE   •   HOLD OR ESC TO SKIP", Vector2(480, 528), 14, INK)
+		return
+	plate(Rect2(30, 32, 900, 464), CREAM, 7)
+	center("An Endterm Story", Vector2(480, 85), 37, INK, true)
 	for i in 3:
 		var r := Rect2(52 + 290 * i, 106, 276, 351)
-		if art.has(art_key):
-			draw_rect(r, Color(INK, 0.79 if i > panel else (0.4 * (1 - turn) if i == panel else 0.0)))
-		else:
-			plate(r, Color("#e6ccb0") if i > panel else [NAVY, Color("#5b3e55"), GREEN][i], 4)
-			if i <= panel:
-				draw_book_panel((page - 1) * 3 + i, r)
-				if i == panel and turn < 1.0:
-					draw_rect(r.grow(-3), Color(CREAM, 0.9 * (1.0 - turn)))
+		plate(r, Color("#e6ccb0") if i > panel else [NAVY, Color("#5b3e55"), GREEN][i], 4)
 		if i <= panel:
+			draw_book_panel((page - 1) * 3 + i, r)
+			if i == panel and turn < 1.0:
+				draw_rect(r.grow(-3), Color(CREAM, 0.9 * (1.0 - turn)))
 			var caption_box := Rect2(r.position + Vector2(11, 267), Vector2(254, 74))
 			plate(caption_box, CREAM, 3)
 			var index := (page - 1) * 3 + i
