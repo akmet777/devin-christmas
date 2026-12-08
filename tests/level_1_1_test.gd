@@ -24,12 +24,21 @@ func _run() -> void:
 		"FX manifest keeps parryable art separate from damage-only art")
 	_expect(game.studio.ui.size() >= 49 and game.studio.ui.has("buttons/continue_pressed"),
 		"drawn UI loads from the manifest with button states")
-	for tag in ["return_to_title", "keep_playing", "prologue", "leave_exam"]:
+	var button_call := RegEx.create_from_string("(?m)^\\s*button\\(.*?, \"([^\"]+)\",")
+	var button_calls := button_call.search_all(FileAccess.get_file_as_string("res://studio.gd"))
+	_expect(button_calls.size() >= 9, "find every drawn menu button call")
+	for call in button_calls:
+		var tag := call.get_string(1)
 		_expect(["normal", "hover", "pressed"].all(func(pose: String) -> bool:
 			return game.studio.ui.has("buttons/%s_%s" % [tag, pose])), "%s draws its own three button states" % tag)
 	var beam_start: Dictionary = game.studio.fx_reel.clips.get("devin_beam_start", {})
 	_expect(beam_start.get("frames", []).size() == 6 and is_equal_approx(beam_start.get("duration", 0.0), 0.25),
 		"the redrawn beam supplies a full quarter-second start")
+	_expect(game.studio.ui_slices.tutorial_hint.left == 25 and game.studio.ui_slices.ribbon_banner.right == 170,
+		"horizontal UI slices are read from the manifest")
+	var idle_pixels: Texture2D = game.studio.reel.frame("idle", 0.0).texture
+	_expect(idle_pixels.get_size() == Vector2(346, 304) and game.studio.reel.sprite_scale == 0.5,
+		"the re-exported hero is rendered at native size without double scaling")
 	for hp in 4:
 		_expect(game.studio.ui["hp_%d" % hp].get_size() == Vector2(144, 236), "HP cards share the same canvas")
 	var idle: Dictionary = game.studio.reel.clips.idle

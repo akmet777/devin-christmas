@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="652" height="18" viewBox="0 0 652 18">
+<defs><linearGradient id="wood" x2="0" y2="1"><stop offset="0" stop-color="#c65d3b"/><stop offset="1" stop-color="#8c352a"/></linearGradient><linearGradient id="face" x2="0" y2="1"><stop offset="0" stop-color="#f9b269"/><stop offset="1" stop-color="#ba5234"/></linearGradient><linearGradient id="metal" x2="0" y2="1"><stop offset="0" stop-color="#ffe49a"/><stop offset="1" stop-color="#c1863f"/></linearGradient></defs>
+<g>
+<path d="M8 1 C209.0 1 410.5 1 644 1 Q651 1 651 8 L651 10 Q651 17 644 17 C417.0 17 196.0 17 8 17 Q1 17 1 10 L1 8 Q1 1 8 1 Z" fill="url(#face)" stroke="#302018" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="1" />
+<path d="M8 4 H644" fill="none" stroke="#ffd593" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1" />
+<path d="M10 14 H642" fill="none" stroke="#873628" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.72" />
+</g>
+</svg>

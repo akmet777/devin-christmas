@@ -22,7 +22,6 @@ const BODY := preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
 const FILM := preload("res://film.gdshader")
 const CAMPUS := preload("res://assets/art/bg/bg_far.png")
 const BLANK_PANEL := preload("res://assets/art/ui/blank_panel.png")
-const PROP_WIDTH := {"lamp_books": 394.0, "snowy_papers": 309.0, "tree": 382.0}
 const BALL_CENTER := Vector2(0, -62)
 const MENU_PLAY := Rect2(377, 415, 206, 111)
 const START_EXAM := Rect2(93, 364, 271, 49)
@@ -52,6 +51,7 @@ var boss_reels := {}
 var fx := {}
 var fx_reel: RefCounted
 var ui := {}
+var ui_slices := {}
 var menu_backdrop: Texture2D = CAMPUS
 var menu_backdrop_origin := Vector2(-48, -27)
 var menu_backdrop_scale := Reel.ART_SCALE
@@ -91,8 +91,8 @@ func _ready() -> void:
 		var path := UI_MANIFEST.get_base_dir().path_join(cards[key].file)
 		if ResourceLoader.exists(path, "Texture2D"):
 			ui[key] = load(path)
-	for state in ["normal", "hover", "pressed"]:
-		ui["buttons/blank_" + state] = load(UI_MANIFEST.get_base_dir().path_join("buttons/blank_" + state + ".png"))
+			if cards[key].has("nine_slice"):
+				ui_slices[key] = cards[key].nine_slice
 	load_title_layout(ui_manifest.get("title_screen", {}))
 	for key in ["arena", "title", "paper", "intro/page_1", "intro/page_2"]:
 		var path: String = ART + key + ".png"
@@ -165,20 +165,18 @@ func load_arena() -> void:
 	for key in ["garland", "lamp_books", "snowy_papers", "tree"]:
 		if data.get("props", {}).has(key):
 			var prop: Dictionary = data.props[key]
-			add_arena_layer(prop, 1.1, false, float(PROP_WIDTH.get(key, prop.frame_size[0])) / float(prop.frame_size[0]), key == "tree")
+			add_arena_layer(prop, 1.1, false)
 	painted_arena = not arena_layers.is_empty()
 	world.painted_arena = painted_arena
 
 
-func add_arena_layer(entry: Dictionary, parallax: float, fills_view: bool, magnification: float = 1.0, right_anchor: bool = false) -> void:
+func add_arena_layer(entry: Dictionary, parallax: float, fills_view: bool) -> void:
 	var path := BG_MANIFEST.get_base_dir().path_join(entry.file)
 	if not ResourceLoader.exists(path, "Texture2D"):
 		return
 	var texture: Texture2D = load(path)
 	var point := Vector2(entry.position[0], entry.position[1]) * Reel.ART_SCALE
 	var size := texture.get_size() * Reel.ART_SCALE
-	point -= size * Vector2(1.0 if right_anchor else 0.0, 1.0) * (magnification - 1.0)
-	size *= magnification
 	if fills_view:
 		point.x -= 40
 		size.x += 80
@@ -346,13 +344,12 @@ func title() -> void:
 	if not draw_ui("name_card_sipu", menu_name):
 		plate(Rect2(354, 332, 252, 71), CREAM, 3)
 		center("SIPU  •  CS STUDENT", Vector2(480, 376), 24, INK, true)
-	button(menu_play, "PLAY", RED, game.title_armed and not game.using_pointer, "play", false)
+	button(menu_play, "play", game.title_armed and not game.using_pointer, false)
 
 
 func loadout_screen() -> void:
 	draw_rect(Rect2(0, 0, 960, 540), Color(0.055, 0.044, 0.09, 0.24))
-	plate(Rect2(52, 56, 498, 413), CREAM, 9)
-	draw_rect(Rect2(67, 70, 467, 386), Color("#b68c67"), false, 1.0)
+	draw_ui("loadout_panel", Rect2(52, 56, 498, 413))
 	if not draw_ui("title_logo", Rect2(147, 89, 307, 156)):
 		if art.has("title"):
 			draw_texture_rect(art.title, Rect2(82, 91, 435, 153), false)
@@ -363,20 +360,19 @@ func loadout_screen() -> void:
 	label("01   /   DATA STRUCTURES", Vector2(94, 256), 17, RED)
 	for i in LOADOUT.size():
 		var r: Rect2 = LOADOUT[i]
-		plate(r, GOLD if game.loadout_focus == i else Color("#e1d1b7"), 2)
+		draw_ui("loadout_weapon_slot_hover" if game.loadout_focus == i or r.has_point(get_local_mouse_position()) else "loadout_weapon_slot", r)
 		var weapon: int = game.loadout[i]
 		label("‹", r.position + Vector2(9, 21), 24, INK)
 		label("›", r.end - Vector2(19, 8), 24, INK)
 		label("%s:  %s" % ["Starting" if i == 0 else "Backup", game.WEAPONS[weapon]], r.position + Vector2(30, 20), 17, INK)
 		label(["Fast • straight", "Fan • close range", "Seeks • low power", "Heavy • bounces"][weapon], r.position + Vector2(272, 20), 14, NAVY)
-	button(START_EXAM, "START EXAM", RED, game.loadout_focus == 2, "start")
-	button(STORY, "PROLOGUE", NAVY, game.loadout_focus == 3, "prologue")
+	button(START_EXAM, "start", game.loadout_focus == 2)
+	button(STORY, "prologue", game.loadout_focus == 3)
 	center("[%s]" % ("Y" if game.using_pad else "R"), Vector2(STORY.get_center().x, STORY.end.y + 5), 13, NAVY, true)
 	label("D-PAD: SELECT / CHANGE WEAPON  •  X CONFIRM  •  B BACK" if game.using_pad else
 		"ARROWS: SELECT / CHANGE WEAPON  •  ENTER CONFIRM  •  ESC BACK", Vector2(95, 438), 13, NAVY)
-	if not draw_ui("name_card_sipu", Rect2(651, 449, 162, 61)):
-		plate(Rect2(592, 461, 279, 32), NAVY, 3)
-		center(Reel.HERO.name.to_upper() + "   •   CS STUDENT", Vector2(732, 483), 17, CREAM)
+	draw_ui("loadout_footer", Rect2(592, 461, 279, 32))
+	center(Reel.HERO.name.to_upper() + "   •   CS STUDENT", Vector2(732, 483), 17, CREAM)
 	center(control_summary(), Vector2(480, 522), 13, CREAM)
 
 
@@ -434,7 +430,7 @@ func draw_page_turn(previous: Texture2D) -> void:
 
 func book_controls() -> void:
 	var r := Rect2(255, 486, 450, 25)
-	plate(r, CREAM, 2)
+	draw_ui("comic_skip_footer", r)
 	if game.story_hold > 0.0:
 		var width: float = (r.size.x - 10.0) * clampf(game.story_hold / game.STORY_SKIP, 0.0, 1.0)
 		draw_rect(Rect2(r.position + Vector2(5, 3), Vector2(width, 19)), GOLD)
@@ -1029,7 +1025,7 @@ func boss() -> void:
 
 
 func hud() -> void:
-	plate(Rect2(24, 24, 232, 72), NAVY, 4)
+	draw_ui("hud_weapon_box", Rect2(24, 24, 232, 72))
 	if draw_ui("hp_%d" % game.hp, Rect2(33, 28, 52, 64)):
 		label(game.WEAPONS[game.loadout[game.selected]], Vector2(92, 52), 17, GOLD)
 	else:
@@ -1040,10 +1036,9 @@ func hud() -> void:
 	for i in 2:
 		var r := Rect2(181 + i * 31, 61, 25, 24)
 		var active: bool = i == game.selected
-		var tint: Color = game.COLORS[game.loadout[i]]
-		plate(r.grow(3.0 if active and game.swap_pulse > 0.0 else 0.0), tint if active else Color("#6f647d"), 2)
+		draw_ui("hud_weapon_chip_active" if active else "hud_weapon_chip", r.grow(3.0 if active and game.swap_pulse > 0.0 else 0.0))
 		center(["P", "W", "H", "E"][game.loadout[i]], r.get_center() + Vector2(0, 6), 16, INK, true)
-	plate(Rect2(307, 24, 346, 72), CREAM, 4)
+	draw_ui("hud_boss_clock_box", Rect2(307, 24, 346, 72))
 	center("1–1   /   " + game.PHASES[game.phase], Vector2(480, 49), 19, NAVY)
 	for i in 3:
 		var x := float(331 + 101 * i)
@@ -1054,15 +1049,14 @@ func hud() -> void:
 			draw_rect(Rect2(x + 2, 60, 92, 6), Color("#8b8391"))
 	center("DEADLINE  " + game.formatted_deadline(), Vector2(480, 88), 17, NAVY)
 	draw_ui("endterm_clock", Rect2(610, 28, 31, 35))
-	plate(Rect2(701, 24, 235, 72), NAVY, 4)
+	draw_ui("hud_super_box", Rect2(701, 24, 235, 72))
 	for i in 5:
 		var x := float(716 + i * 26)
 		var progress := clampf(game.cards - i, 0.0, 1.0)
-		var fill := CREAM if game.card_pulse > 0.0 and i == floori(game.cards) - 1 else GOLD
-		plate(Rect2(x, 37, 20, 34), fill if progress == 1.0 else Color("#6f647d"), 2)
-		if progress > 0.0 and progress < 1.0:
-			draw_rect(Rect2(x + 3, 68 - 27 * progress, 14, 27 * progress), GOLD.darkened(0.18))
-		star(Vector2(x + 10, 54), 5, INK)
+		var filled := Rect2(x, 37, 20, 34)
+		draw_ui("hud_super_card_empty", filled)
+		if progress > 0.0:
+			draw_ui_fill("hud_super_card_filled", filled, progress, true)
 	label("V/Y • SUPER" if game.cards >= 5.0 else ("V/Y • EX" if game.cards >= 1.0 else "CHARGING"),
 		Vector2(850, 59), 15, GOLD if game.cards >= 1.0 else CREAM)
 	center("E L T E   U N I V E R S I T Y    •    W I N T E R   E X A M I N A T I O N S", Vector2(480, 515), 13, CREAM)
@@ -1087,8 +1081,8 @@ func fight_hints() -> void:
 
 
 func hint(value: String, point: Vector2) -> void:
-	var width := BODY.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 28.0
-	plate(Rect2(point - Vector2(width * 0.5, 13), Vector2(width, 26)), CREAM, 2)
+	var width := maxf(150.0, BODY.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 32.0)
+	draw_ui_strip("tutorial_hint", point, width)
 	center(value, point + Vector2(0, 6), 17, NAVY)
 
 
@@ -1097,9 +1091,6 @@ func dialog() -> void:
 	if game.state == "grade" and draw_ui("endterm_results", Rect2(306, 76, 348, 294)):
 		draw_results()
 		return
-	if game.state == "pause" and draw_ui("paused", Rect2(241, 104, 478, 334)):
-		draw_pause()
-		return
 	if art.has("paper"):
 		draw_texture_rect(art.paper, Rect2(244, 110, 472, 338), false)
 	else:
@@ -1107,32 +1098,32 @@ func dialog() -> void:
 	center("E L T E   •   E N D T E R M   E X A M", Vector2(480, 158), 14, RED)
 	match game.state:
 		"pause":
-			center("Intermission", Vector2(480, 234), 60, INK, true)
+			draw_ui("title_intermission", Rect2(330, 188, 300, 55))
 			draw_pause()
 		"quit_confirm":
-			center("Leave this exam?", Vector2(480, 228), 44, INK, true)
+			draw_ui("title_leave_this_exam", Rect2(330, 188, 300, 55))
 			center("This attempt won't be graded.", Vector2(480, 292), 22, NAVY)
-			button(PRIMARY, "KEEP PLAYING", RED, game.menu_focus == 0, "keep_playing")
-			button(SECONDARY, "RETURN TO TITLE", NAVY, game.menu_focus == 1, "return_to_title")
+			button(PRIMARY, "keep_playing", game.menu_focus == 0)
+			button(SECONDARY, "return_to_title", game.menu_focus == 1)
 		"dead":
-			center("See Me After Class", Vector2(480, 233), 43, INK, true)
+			draw_ui("title_see_me_after_class", Rect2(330, 188, 300, 55))
 			center("EXAM PROGRESS  •  %d%%" % int(game.progress() * 100), Vector2(480, 276), 16, NAVY)
-			draw_rect(Rect2(314, 293, 332, 15), INK)
-			draw_rect(Rect2(317, 296, 326 * game.progress(), 9), RED)
-			button(PRIMARY, "RETRY", RED, game.menu_focus == 0, "retry")
-			button(SECONDARY, "RETURN TO TITLE", NAVY, game.menu_focus == 1, "return_to_title")
+			draw_ui("exam_progress_frame", Rect2(314, 293, 332, 15))
+			draw_ui_fill("exam_progress_fill", Rect2(317, 296, 326, 9), game.progress())
+			button(PRIMARY, "retry", game.menu_focus == 0)
+			button(SECONDARY, "return_to_title", game.menu_focus == 1)
 		"grade":
 			center("Exam Results", Vector2(480, 212), 48, INK, true)
 			center("TIME %s    •    HITS TAKEN %d    •    PARRIES %d" % [game.formatted_time(), 3 - game.hp, game.parries], Vector2(480, 249), 18, NAVY)
 			center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 276), 16, NAVY)
 			center(game.grade(), Vector2(480, 353), 69, RED, true)
-			button(PRIMARY, "RETRY", NAVY, game.menu_focus == 0, "retry")
-			button(SECONDARY, "CONTINUE", RED, game.menu_focus == 1, "continue")
+			button(PRIMARY, "retry", game.menu_focus == 0)
+			button(SECONDARY, "continue", game.menu_focus == 1)
 		"demo_end":
 			center("Winter Break!", Vector2(480, 225), 48, INK, true)
 			center("Sipu passed Data Structures.", Vector2(480, 277), 23, NAVY)
 			center("END OF LEVEL 1–1  •  THANKS FOR PLAYING", Vector2(480, 315), 16, NAVY)
-			button(Rect2(386, 374, 188, 46), "RETURN TO TITLE", RED, true, "return_to_title")
+			button(Rect2(386, 374, 188, 46), "return_to_title", true)
 
 
 func draw_pause() -> void:
@@ -1141,8 +1132,8 @@ func draw_pause() -> void:
 	center("   •   ".join(controls.slice(0, 4)), Vector2(480, 287), 13, NAVY)
 	center("   •   ".join(controls.slice(4)), Vector2(480, 305), 13, NAVY)
 	center("M: Sound %s   •   F: Film %s" % ["off" if game.audio.muted else "on", "on" if game.film_enabled else "off"], Vector2(480, 325), 18, NAVY)
-	button(PRIMARY, "RESUME", RED, game.menu_focus == 0, "resume")
-	button(SECONDARY, "LEAVE EXAM", NAVY, game.menu_focus == 1, "leave_exam")
+	button(PRIMARY, "resume", game.menu_focus == 0)
+	button(SECONDARY, "leave_exam", game.menu_focus == 1)
 
 
 func draw_results() -> void:
@@ -1154,17 +1145,49 @@ func draw_results() -> void:
 	if not draw_ui("grade_" + game.grade().to_lower(), Rect2(514, 207, 112, 103)):
 		center(game.grade(), Vector2(566, 284), 66, RED, true)
 	center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 347), 16, NAVY)
-	button(PRIMARY, "RETRY", NAVY, game.menu_focus == 0, "retry")
-	button(SECONDARY, "CONTINUE", RED, game.menu_focus == 1, "continue")
+	button(PRIMARY, "retry", game.menu_focus == 0)
+	button(SECONDARY, "continue", game.menu_focus == 1)
 
 
 func ribbon(value: String) -> void:
 	if (value == "READY?" and draw_ui("ready", Rect2(235, 169, 490, 100))) or (value == "KNOCKOUT!" and draw_ui("knockout", Rect2(220, 169, 520, 100))):
 		return
 	var font_size := 53 if value.length() < 12 else 44
-	var width := maxf(420, DISPLAY.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 74)
-	plate(Rect2(480 - width / 2, 170, width, 100), NAVY, 8)
-	center(value, Vector2(480, 236), font_size, GOLD, true)
+	var width := maxf(420, DISPLAY.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 184)
+	draw_ui_strip("ribbon_banner", Vector2(480, 220), width)
+	center(value, Vector2(480, 230), font_size, CREAM, true)
+
+
+func draw_ui_strip(key: String, point: Vector2, width: float) -> void:
+	if not ui_slices.has(key):
+		return
+	var texture: Texture2D = ui[key]
+	var pixels := texture.get_size()
+	var left: float = ui_slices[key].left
+	var right: float = ui_slices[key].right
+	var src := [0.0, left, pixels.x - right, pixels.x]
+	var dst := [0.0, left * Reel.ART_SCALE, width - right * Reel.ART_SCALE, width]
+	var height := pixels.y * Reel.ART_SCALE
+	var origin := point - Vector2(width, height) * 0.5
+	for i in 3:
+		draw_texture_rect_region(texture, Rect2(origin + Vector2(dst[i], 0), Vector2(dst[i + 1] - dst[i], height)),
+			Rect2(src[i], 0, src[i + 1] - src[i], pixels.y))
+
+
+func draw_ui_fill(key: String, r: Rect2, fraction: float, vertical: bool = false) -> void:
+	if not ui.has(key) or fraction <= 0.0:
+		return
+	var texture: Texture2D = ui[key]
+	var source := Rect2(Vector2.ZERO, texture.get_size())
+	if vertical:
+		r.position.y += r.size.y * (1.0 - fraction)
+		source.position.y += source.size.y * (1.0 - fraction)
+		r.size.y *= fraction
+		source.size.y *= fraction
+	else:
+		r.size.x *= fraction
+		source.size.x *= fraction
+	draw_texture_rect_region(texture, r, source)
 
 
 func draw_ui(key: String, r: Rect2) -> bool:
@@ -1177,26 +1200,12 @@ func draw_ui(key: String, r: Rect2) -> bool:
 	return true
 
 
-func button(r: Rect2, value: String, color: Color, focused: bool = false, sprite: String = "", overscan: bool = true) -> void:
+func button(r: Rect2, sprite: String, focused: bool, overscan: bool = true) -> void:
 	var hover := r.has_point(get_local_mouse_position())
 	var down: bool = hover and game.menu_mouse_state == game.state and r.has_point(game.menu_mouse_origin)
 	var pose := "pressed" if down else ("hover" if focused or (hover and not game.using_pad) else "normal")
 	var frame := r.grow_individual(2, 13, 2, 13) if overscan else r
-	if focused and overscan:
-		var width := minf(frame.size.x, frame.size.y * (416.0 / 224.0))
-		var outline := Vector2(width * 0.68, frame.size.y * 0.72)
-		var focus_rect := Rect2(r.get_center() - outline * 0.5, outline)
-		draw_rect(focus_rect, INK, false, 4, true)
-		draw_rect(focus_rect, GOLD, false, 2, true)
-	if not sprite.is_empty() and draw_ui("buttons/%s_%s" % [sprite, pose], frame):
-		return
-	if draw_ui("buttons/blank_" + pose, frame):
-		center(value, r.get_center() + Vector2(0, 5 if down else 4), 13, INK, true)
-		return
-	if focused:
-		plate(r.grow(4), GOLD, 2)
-	plate(r, color.lightened(0.14) if hover else color, 4)
-	center(value, r.get_center() + Vector2(0, 6), 19, CREAM)
+	draw_ui("buttons/%s_%s" % [sprite, pose], frame)
 
 
 func plate(r: Rect2, color: Color, width: float) -> void:

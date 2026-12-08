@@ -2,7 +2,6 @@ extends RefCounted
 
 const HERO := {"name": "Sipu", "manifest": "res://assets/art/hero/manifest.json"}
 const ART_SCALE := 0.5
-const HERO_WIDTH := 256.0 * 1.35
 
 var clips: Dictionary = {}
 var body := Rect2(-12.5, -66.5, 25, 66.5)
@@ -11,8 +10,6 @@ var sprite_scale := ART_SCALE
 
 func _init(manifest: String = HERO.manifest, phase: String = "") -> void:
 	var data := read_manifest(manifest)
-	if manifest == HERO.manifest:
-		sprite_scale *= HERO_WIDTH / float(data.get("frame_size", [256])[0])
 	if not phase.is_empty():
 		data = data.get("phases", {}).get(phase, {})
 	var box: Dictionary = data.get("suggested_hitbox", {})

@@ -61,34 +61,34 @@
     "lamp_books": {
       "file": "props/lamp_books.png",
       "frame_size": [
-        292,
-        412
+        394,
+        556
       ],
       "position": [
         0,
-        668
+        524
       ]
     },
     "snowy_papers": {
       "file": "props/snowy_papers.png",
       "frame_size": [
-        229,
-        145
+        309,
+        196
       ],
       "position": [
-        335,
-        935
+        295,
+        884
       ]
     },
     "tree": {
       "file": "props/tree.png",
       "frame_size": [
-        283,
-        557
+        382,
+        752
       ],
       "position": [
-        1637,
-        523
+        1538,
+        328
       ]
     }
   }

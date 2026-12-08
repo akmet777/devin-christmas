@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d4ljemfiiyar4"
-path="res://.godot/imported/blank_normal.png-81547618236ec1be73972d5d25021529.ctex"
+uid="uid://bkd4acc3abed4"
+path="res://.godot/imported/loadout_panel.svg-156603c38ce73ee5437163e24243c604.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/ui/buttons/blank_normal.png"
-dest_files=["res://.godot/imported/blank_normal.png-81547618236ec1be73972d5d25021529.ctex"]
+source_file="res://assets/art/ui/src/loadout_panel.svg"
+dest_files=["res://.godot/imported/loadout_panel.svg-156603c38ce73ee5437163e24243c604.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false
