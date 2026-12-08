@@ -50,6 +50,10 @@ func _run() -> void:
 	_expect(game.attack_windup() > 0.56, "the wall contact regression is exercised during Stack's wind-up")
 	game._check_boss_contact()
 	_expect(game.hp == 3, "a Stack wind-up cannot hit Sipu at the arena wall before launch")
+	game.crouched = true
+	game._check_boss_contact()
+	_expect(game.hp == 3, "the crouched hurtbox also clears the arena wall")
+	game.crouched = false
 	game.position_in_arena.x = 150.0
 	_advance_attack(game, 1.35)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [2, 1, 0], "Stack pops in LIFO order")
