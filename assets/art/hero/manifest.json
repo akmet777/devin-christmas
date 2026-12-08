@@ -1,0 +1,403 @@
+{
+  "character": "Cursor",
+  "facing": "right",
+  "frame_size": [
+    256,
+    224
+  ],
+  "fps": 24,
+  "pivot": [
+    128,
+    204
+  ],
+  "suggested_hitbox": {
+    "x": -25,
+    "y": -133,
+    "width": 50,
+    "height": 133
+  },
+  "animations": {
+    "idle": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": true,
+      "source": "src/idle.kra",
+      "frames": [
+        {
+          "file": "cursor/idle_0001.png",
+          "pose": "Idle 1",
+          "hold": 2
+        },
+        {
+          "file": "cursor/idle_0002.png",
+          "pose": "Idle 2",
+          "hold": 2
+        },
+        {
+          "file": "cursor/idle_0003.png",
+          "pose": "Idle 3",
+          "hold": 2
+        },
+        {
+          "file": "cursor/idle_0004.png",
+          "pose": "Idle 4",
+          "hold": 2
+        },
+        {
+          "file": "cursor/idle_0005.png",
+          "pose": "Idle 5",
+          "hold": 2
+        },
+        {
+          "file": "cursor/idle_0006.png",
+          "pose": "Idle 6",
+          "hold": 2
+        }
+      ]
+    },
+    "run": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": true,
+      "source": "src/run.kra",
+      "frames": [
+        {
+          "file": "cursor/run_0001.png",
+          "pose": "Run 1",
+          "hold": 2
+        },
+        {
+          "file": "cursor/run_0002.png",
+          "pose": "Run 2",
+          "hold": 2
+        },
+        {
+          "file": "cursor/run_0003.png",
+          "pose": "Run 3",
+          "hold": 2
+        },
+        {
+          "file": "cursor/run_0004.png",
+          "pose": "Run 4",
+          "hold": 2
+        },
+        {
+          "file": "cursor/run_0005.png",
+          "pose": "Run 5",
+          "hold": 2
+        },
+        {
+          "file": "cursor/run_0006.png",
+          "pose": "Run 6",
+          "hold": 2
+        }
+      ]
+    },
+    "jump": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 4,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/jump_dash.kra",
+      "frames": [
+        {
+          "file": "cursor/jump_0001.png",
+          "pose": "Jump anticipation",
+          "hold": 2
+        },
+        {
+          "file": "cursor/jump_0002.png",
+          "pose": "Jump rise",
+          "hold": 2
+        },
+        {
+          "file": "cursor/jump_0003.png",
+          "pose": "Jump fall",
+          "hold": 2
+        },
+        {
+          "file": "cursor/jump_0004.png",
+          "pose": "Jump land",
+          "hold": 2
+        }
+      ]
+    },
+    "dash": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 2,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/jump_dash.kra",
+      "frames": [
+        {
+          "file": "cursor/dash_0001.png",
+          "pose": "Dash",
+          "hold": 1
+        },
+        {
+          "file": "cursor/dash_0002.png",
+          "pose": "Dash recover",
+          "hold": 2
+        }
+      ]
+    },
+    "shoot_straight": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 2,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/shoot.kra",
+      "frames": [
+        {
+          "file": "cursor/shoot_straight_0001.png",
+          "pose": "Shoot straight",
+          "hold": 1,
+          "muzzle": [
+            210,
+            94
+          ]
+        },
+        {
+          "file": "cursor/shoot_straight_0002.png",
+          "pose": "Shoot recoil",
+          "hold": 2,
+          "muzzle": [
+            192,
+            88
+          ]
+        }
+      ]
+    },
+    "shoot_diagonal_up": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 1,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/shoot.kra",
+      "frames": [
+        {
+          "file": "cursor/shoot_diagonal_up_0001.png",
+          "pose": "Shoot diagonal up",
+          "hold": 2,
+          "muzzle": [
+            210,
+            46
+          ]
+        }
+      ]
+    },
+    "shoot_up": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 1,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/shoot.kra",
+      "frames": [
+        {
+          "file": "cursor/shoot_up_0001.png",
+          "pose": "Shoot up",
+          "hold": 2,
+          "muzzle": [
+            174,
+            25
+          ]
+        }
+      ]
+    },
+    "run_shoot_straight": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 1,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/shoot.kra",
+      "frames": [
+        {
+          "file": "cursor/run_shoot_straight_0001.png",
+          "pose": "Run shoot straight",
+          "hold": 2,
+          "muzzle": [
+            200,
+            83
+          ]
+        }
+      ]
+    },
+    "run_shoot_diagonal_up": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 1,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/shoot.kra",
+      "frames": [
+        {
+          "file": "cursor/run_shoot_diagonal_up_0001.png",
+          "pose": "Run shoot diagonal up",
+          "hold": 2,
+          "muzzle": [
+            196,
+            43
+          ]
+        }
+      ]
+    },
+    "hurt": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 2,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hurt_parry_death.kra",
+      "frames": [
+        {
+          "file": "cursor/hurt_0001.png",
+          "pose": "Hurt 1",
+          "hold": 1
+        },
+        {
+          "file": "cursor/hurt_0002.png",
+          "pose": "Hurt 2",
+          "hold": 2
+        }
+      ]
+    },
+    "parry": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 2,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hurt_parry_death.kra",
+      "frames": [
+        {
+          "file": "cursor/parry_0001.png",
+          "pose": "Parry 1",
+          "hold": 1
+        },
+        {
+          "file": "cursor/parry_0002.png",
+          "pose": "Parry 2",
+          "hold": 1
+        }
+      ]
+    },
+    "death": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 1,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hurt_parry_death.kra",
+      "frames": [
+        {
+          "file": "cursor/death_0001.png",
+          "pose": "Death ghost",
+          "hold": 2
+        }
+      ]
+    },
+    "knockout": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 1,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hurt_parry_death.kra",
+      "frames": [
+        {
+          "file": "cursor/knockout_0001.png",
+          "pose": "Knockout",
+          "hold": 2
+        }
+      ]
+    }
+  }
+}
