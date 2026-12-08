@@ -1326,8 +1326,8 @@ func draw_results() -> void:
 	label("HITS TAKEN", Vector2(331, 247), 17, INK, true)
 	if not draw_ui("grade_" + game.grade().to_lower(), Rect2(514, 207, 112, 103)):
 		center(game.grade(), Vector2(566, 284), 66, RED, true)
-	center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 347), 16, NAVY)
-	center("STARTED AT  " + game.PHASES[game.starting_phase], Vector2(480, 363), 14, NAVY)
+	center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 336), 16, NAVY)
+	center("STARTED AT  " + game.PHASES[game.starting_phase], Vector2(480, 352), 14, NAVY)
 	button(PRIMARY, "retry", game.menu_focus == 0)
 	button(SECONDARY, "continue", game.menu_focus == 1)
 
