@@ -461,7 +461,451 @@
       "kind": "effect",
       "parryable": false,
       "source": "src/projectiles.kra"
+    },
+    "dash_streak": {
+      "file": "sprites/dash_streak.png",
+      "frame_size": [
+        116,
+        106
+      ],
+      "pivot": [
+        58,
+        53
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/hero_effects.kra"
+    },
+    "parry_smear": {
+      "file": "sprites/parry_smear.png",
+      "frame_size": [
+        76,
+        145
+      ],
+      "pivot": [
+        38,
+        72
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/hero_effects.kra"
+    },
+    "fx_pop": {
+      "file": "sprites/fx_pop.png",
+      "frame_size": [
+        23,
+        26
+      ],
+      "pivot": [
+        11,
+        13
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/hero_effects.kra"
     }
   },
-  "parry_color": "#ff5fa8"
+  "parry_color": "#ff5fa8",
+  "animations": {
+    "devin_icon_summon": {
+      "frame_size": [
+        188,
+        114
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        94,
+        57
+      ],
+      "kind": "effect",
+      "loop": false,
+      "source": "src/devin_icon_summon.kra",
+      "frames": [
+        {
+          "file": "sprites/devin_icon_summon_0001.png",
+          "pose": "devin_icon_summon 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_summon_0002.png",
+          "pose": "devin_icon_summon 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_summon_0003.png",
+          "pose": "devin_icon_summon 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_summon_0004.png",
+          "pose": "devin_icon_summon 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_summon_0005.png",
+          "pose": "devin_icon_summon 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_summon_0006.png",
+          "pose": "devin_icon_summon 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_summon_0007.png",
+          "pose": "devin_icon_summon 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_summon_0008.png",
+          "pose": "devin_icon_summon 08",
+          "hold": 1
+        }
+      ]
+    },
+    "devin_icon_idle": {
+      "frame_size": [
+        188,
+        114
+      ],
+      "frame_count": 12,
+      "fps": 24,
+      "pivot": [
+        94,
+        57
+      ],
+      "kind": "effect",
+      "loop": true,
+      "source": "src/devin_icon_idle.kra",
+      "frames": [
+        {
+          "file": "sprites/devin_icon_idle_0001.png",
+          "pose": "devin_icon_idle 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_idle_0002.png",
+          "pose": "devin_icon_idle 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_idle_0003.png",
+          "pose": "devin_icon_idle 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_idle_0004.png",
+          "pose": "devin_icon_idle 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_idle_0005.png",
+          "pose": "devin_icon_idle 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_idle_0006.png",
+          "pose": "devin_icon_idle 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_idle_0007.png",
+          "pose": "devin_icon_idle 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_idle_0008.png",
+          "pose": "devin_icon_idle 08",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_idle_0009.png",
+          "pose": "devin_icon_idle 09",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_idle_0010.png",
+          "pose": "devin_icon_idle 10",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_idle_0011.png",
+          "pose": "devin_icon_idle 11",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_idle_0012.png",
+          "pose": "devin_icon_idle 12",
+          "hold": 1
+        }
+      ]
+    },
+    "devin_icon_fade": {
+      "frame_size": [
+        188,
+        114
+      ],
+      "frame_count": 5,
+      "fps": 24,
+      "pivot": [
+        94,
+        57
+      ],
+      "kind": "effect",
+      "loop": false,
+      "source": "src/devin_icon_fade.kra",
+      "frames": [
+        {
+          "file": "sprites/devin_icon_fade_0001.png",
+          "pose": "devin_icon_fade 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_fade_0002.png",
+          "pose": "devin_icon_fade 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_fade_0003.png",
+          "pose": "devin_icon_fade 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_fade_0004.png",
+          "pose": "devin_icon_fade 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_icon_fade_0005.png",
+          "pose": "devin_icon_fade 05",
+          "hold": 1
+        }
+      ]
+    },
+    "devin_beam_start": {
+      "frame_size": [
+        354,
+        165
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        0,
+        82
+      ],
+      "kind": "effect",
+      "loop": false,
+      "source": "src/devin_beam_start.kra",
+      "frames": [
+        {
+          "file": "sprites/devin_beam_start_0001.png",
+          "pose": "devin_beam_start 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_start_0002.png",
+          "pose": "devin_beam_start 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_start_0003.png",
+          "pose": "devin_beam_start 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_start_0004.png",
+          "pose": "devin_beam_start 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_start_0005.png",
+          "pose": "devin_beam_start 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_start_0006.png",
+          "pose": "devin_beam_start 06",
+          "hold": 1
+        }
+      ],
+      "hitbox_height": 64
+    },
+    "devin_beam_loop": {
+      "frame_size": [
+        640,
+        104
+      ],
+      "frame_count": 12,
+      "fps": 24,
+      "pivot": [
+        0,
+        52
+      ],
+      "kind": "effect",
+      "loop": true,
+      "source": "src/devin_beam_loop.kra",
+      "frames": [
+        {
+          "file": "sprites/devin_beam_loop_0001.png",
+          "pose": "devin_beam_loop 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_loop_0002.png",
+          "pose": "devin_beam_loop 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_loop_0003.png",
+          "pose": "devin_beam_loop 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_loop_0004.png",
+          "pose": "devin_beam_loop 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_loop_0005.png",
+          "pose": "devin_beam_loop 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_loop_0006.png",
+          "pose": "devin_beam_loop 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_loop_0007.png",
+          "pose": "devin_beam_loop 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_loop_0008.png",
+          "pose": "devin_beam_loop 08",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_loop_0009.png",
+          "pose": "devin_beam_loop 09",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_loop_0010.png",
+          "pose": "devin_beam_loop 10",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_loop_0011.png",
+          "pose": "devin_beam_loop 11",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_loop_0012.png",
+          "pose": "devin_beam_loop 12",
+          "hold": 1
+        }
+      ],
+      "tileable_x": true,
+      "tile_width": 640,
+      "nominal_length": 1920,
+      "hitbox_height": 64
+    },
+    "devin_beam_end": {
+      "frame_size": [
+        256,
+        144
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        0,
+        72
+      ],
+      "kind": "effect",
+      "loop": false,
+      "source": "src/devin_beam_end.kra",
+      "frames": [
+        {
+          "file": "sprites/devin_beam_end_0001.png",
+          "pose": "devin_beam_end 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_end_0002.png",
+          "pose": "devin_beam_end 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_end_0003.png",
+          "pose": "devin_beam_end 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_end_0004.png",
+          "pose": "devin_beam_end 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_end_0005.png",
+          "pose": "devin_beam_end 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_end_0006.png",
+          "pose": "devin_beam_end 06",
+          "hold": 1
+        }
+      ],
+      "hitbox_height": 64
+    },
+    "devin_beam_impact": {
+      "frame_size": [
+        226,
+        226
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        113,
+        113
+      ],
+      "kind": "effect",
+      "loop": false,
+      "source": "src/devin_beam_impact.kra",
+      "frames": [
+        {
+          "file": "sprites/devin_beam_impact_0001.png",
+          "pose": "devin_beam_impact 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_impact_0002.png",
+          "pose": "devin_beam_impact 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_impact_0003.png",
+          "pose": "devin_beam_impact 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_impact_0004.png",
+          "pose": "devin_beam_impact 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_impact_0005.png",
+          "pose": "devin_beam_impact 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/devin_beam_impact_0006.png",
+          "pose": "devin_beam_impact 06",
+          "hold": 1
+        }
+      ]
+    }
+  }
 }

@@ -33,6 +33,7 @@ func _run() -> void:
 	_check_story(game)
 	_check_running_shots(game)
 	_check_player_mechanics(game)
+	_check_retest(game)
 
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
@@ -141,14 +142,45 @@ func _check_story(game: Node) -> void:
 	game._input(x)
 	click.pressed = false
 	game._input(click)
-	game._physics_process(0.02)
+	game._physics_process(game.MENU_DELAY + 0.01)
 	_expect(game.title_armed and game.state == "title", "releasing controls arms a fresh title input")
 	_expect(game.studio.menu_play.position == Vector2(376, 412) and game.studio.menu_backdrop_origin == Vector2(-48, -27),
 		"the title screen uses the manifest PLAY placement and campus crop")
 	game.studio.click(game.studio.menu_play.get_center())
 	_expect(game.state == "loadout" and game.loadout_focus == 2, "PLAY opens the loadout with Start Exam focused")
+	game.studio.click(game.studio.START_EXAM.get_center())
+	_expect(game.state == "loadout", "loadout rejects immediate click-through")
+	game._physics_process(game.MENU_DELAY + 0.01)
 	game.studio.click(game.studio.STORY.get_center())
 	_expect(game.state == "story" and game.story_step == 0, "the loadout can replay the prologue")
+	game.story_step = 4
+	game.story_time = game.STORY_REVEAL
+	_enter_spam(game)
+	_expect(game.state == "title" and not game.title_armed, "18 Enter taps at 90 ms down / 76 ms up cannot spam through the title")
+	game._physics_process(0.16)
+	game.studio.click(game.studio.menu_play.get_center())
+	_expect(game.state == "loadout", "PLAY accepts after a genuine quiet period")
+	_enter_spam(game)
+	_expect(game.state == "loadout" and not game.loadout_armed, "18 Enter taps cannot spam from PLAY into the exam")
+	game._physics_process(0.16)
+	game.studio.click(game.studio.START_EXAM.get_center())
+	_expect(game.state == "fight", "Start Exam accepts a new input after its own quiet period")
+
+
+func _enter_spam(game: Node) -> void:
+	var enter := InputEventKey.new()
+	enter.physical_keycode = KEY_ENTER
+	for i in 18:
+		enter.pressed = true
+		game._input(enter)
+		Input.action_press("accept")
+		for frame in 6:
+			game._physics_process(0.090 / 6.0)
+		enter.pressed = false
+		game._input(enter)
+		Input.action_release("accept")
+		for frame in 5:
+			game._physics_process(0.076 / 5.0)
 
 
 func _check_running_shots(game: Node) -> void:
@@ -168,7 +200,7 @@ func _check_running_shots(game: Node) -> void:
 		game.shots.clear()
 		game._fire(0, false)
 		var frame: Dictionary = reel.frame(reel.shot_name(direction, true), game.clock)
-		var fingertip: Vector2 = game.position_in_arena + (frame.muzzle - frame.pivot) * reel.ART_SCALE * Vector2(game.facing, 1)
+		var fingertip: Vector2 = game.position_in_arena + (frame.muzzle - frame.pivot) * reel.sprite_scale * Vector2(game.facing, 1)
 		_expect(game.studio.hero_frame() == frame and game.shots[0].p.is_equal_approx(fingertip),
 			"running shot starts at the displayed frame's fingertip")
 	game.clock = 0.0
@@ -201,7 +233,7 @@ func _check_player_mechanics(game: Node) -> void:
 	game.pending_jump = true
 	for i in 8:
 		game._update_player(1.0 / 60.0)
-	_expect(not game.grounded and game.roll_blend > 0.9 and game.roll_angle > 0.0, "lateral jump enters a forward roll")
+	_expect(not game.grounded and game.ball_age > 0.1 and game.ball_angle > 1.0, "lateral jump rapidly tumbles forward")
 	Input.action_release("jump")
 	Input.action_release("right")
 	game.start_fight()
@@ -215,6 +247,19 @@ func _check_player_mechanics(game: Node) -> void:
 	_expect(not game.grounded and game.motion.y < 0.0, "jump pressed a frame into a ground dash launches when the dash ends")
 	Input.action_release("jump")
 	game.start_fight()
+	Input.action_press("jump")
+	game.pending_jump = true
+	var apex := 0.0
+	var landed := false
+	for i in 55:
+		game._update_player(1.0 / 60.0)
+		if i == 7:
+			_expect(game.ball_age > 0.1 and game.ball_angle > 0.3 and game.ball_angle < 0.8, "stationary jump tumbles slowly")
+		apex = maxf(apex, game.GROUND - game.position_in_arena.y)
+		landed = landed or game.ball_land > 0.0
+	_expect(apex > 210.0 and apex < 240.0 and landed, "held jump reaches the intended apex and enters the landing squash")
+	Input.action_release("jump")
+	game.start_fight()
 	game.intro = 0.0
 	game.cards = 4.0
 	game._confirm_parry(game.position_in_arena)
@@ -226,6 +271,45 @@ func _check_player_mechanics(game: Node) -> void:
 	_expect(game.super_beam == game.SUPER_BEAM_TIME and game.boss_hp == game.PHASE_HP[0] - 180.0 and game.hit_stop >= 0.1,
 		"ultimate casts a heavy beam across the arena")
 	game.start_fight()
+
+
+func _check_retest(game: Node) -> void:
+	game.start_fight()
+	game.intro = 0.0
+	game.position_in_arena.y = 235.0
+	game.grounded = false
+	game._confirm_parry(game.position_in_arena)
+	game.pending_jump_release = true
+	game._update_player(1.0 / 60.0)
+	_expect(game.motion.y < -400.0, "releasing a parry tap does not cut its bounce")
+	game.can_dash = false
+	game.pending_dash = true
+	game.pending_jump = true
+	game._update_player(1.0 / 60.0)
+	_expect(game.parry_window > 0.0 and game.dash == 0.0, "an unavailable dash does not suppress air parry")
+	game.cards = 5.0
+	game._fire(0, true)
+	game._release_super()
+	_expect(game.super_aim.y > 0.0 and game.boss_hp == game.PHASE_HP[0] - game.SUPER_DAMAGE, "Super fired at high altitude aims down and hits once")
+	game.start_fight()
+	Input.action_press("lock")
+	Input.action_press("down")
+	game._update_player(1.0 / 60.0)
+	_expect(game.aim == Vector2.DOWN and not game.crouched, "locked ground aim points down instead of ducking")
+	Input.action_release("lock")
+	Input.action_release("down")
+	Input.action_press("right")
+	game.pending_jump = true
+	game._physics_process(0.5)
+	_expect(game.position_in_arena.x > 150.0 and game.pending_jump and game.shots.is_empty(), "READY allows movement and preserves queued jump without combat")
+	Input.action_release("right")
+	game.pending_jump = false
+	game.intro = 0.0
+	game._physics_process(1.0 / 60.0)
+	_expect(game.enemies.size() == 1 and game.enemies[0].kind == "practice" and game.tower.is_empty(), "the opening parry lesson has one pink and no red attacks")
+	var deadline: float = game.exam_remaining
+	game.start_fight()
+	_expect(game.exam_remaining == deadline and game.elapsed == 0.0, "retry keeps the deadline but resets the grade timer")
 
 
 func _advance_attack(game: Node, seconds: float) -> void:
