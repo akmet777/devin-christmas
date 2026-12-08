@@ -117,6 +117,7 @@ func _run() -> void:
 	_check_straight_down(game)
 	_check_player_mechanics(game)
 	_check_tuck_and_apex(game)
+	_check_queue_walkers(game)
 	_check_retest(game)
 	_check_audio(game)
 	_check_fairness(game)
@@ -612,6 +613,50 @@ func _check_tuck_and_apex(game: Node) -> void:
 	for i in range(60):
 		game._update_shots(1.0 / 60.0)
 	_expect(is_zero_approx(shot.v.y) and game.boss_hp < game.PHASE_HP[0], "an unassisted horizontal Pen shot hits Stack from the jump apex")
+
+
+func _check_queue_walkers(game: Node) -> void:
+	for mode in ["standing", "running", "ducking"]:
+		game.start_fight()
+		game.phase = 1
+		game.intro = 0.0
+		game.boss_hp = game.PHASE_HP[1]
+		game.motion.x = 285.0 if mode == "running" else 0.0
+		game.crouched = mode == "ducking"
+		game.spawn_enemy(Vector2(316, game.QUEUE_ENTRY.y), Vector2.ZERO, "node", false, 15)
+		for hit in 5:
+			game._fire(0, false)
+			game._update_shots(0.35)
+		_expect(game.enemies.size() == 1 and is_equal_approx(game.enemies[0].health, game.QUEUE_OPEN_WALK_HP - 19.0),
+			"five %s Pen shots hurt the walker but do not kill it" % mode)
+		game._fire(0, false)
+		game._update_shots(0.35)
+		_expect(game.enemies.is_empty() and game.shots.is_empty() and not game.impacts.is_empty()
+			and game.impacts.back().weapon == -1 and game.boss_hp == game.PHASE_HP[1] and game.cards == 0.0,
+			"the sixth %s Pen shot pops the opener without granting boss damage or meter" % mode)
+	game.spawn_enemy(Vector2(316, game.QUEUE_ENTRY.y), Vector2.ZERO, "node", false, 15, 1, true)
+	game._fire(0, true)
+	game._update_shots(0.35)
+	_expect(game.enemies.is_empty(), "Pen EX deals its own damage and can destroy a later caster before it fires")
+	game.start_fight()
+	game.phase = 1
+	game.intro = 0.0
+	game.crouched = true
+	game.spawn_enemy(game.position_in_arena + Vector2(43, -18), Vector2.ZERO, "node", false, 15)
+	game._update_enemies(0.0)
+	_expect(game.hp == 3, "a ducking Sipu can graze the outer edge of a walker")
+	game.enemies[0].p.x -= 6.0
+	game._update_enemies(0.0)
+	_expect(game.hp == 2, "entering the walker's body core still hurts")
+	game.start_fight()
+	game.phase = 1
+	game.intro = 0.0
+	game.grounded = false
+	game.position_in_arena.y = 417.0
+	game.spawn_enemy(Vector2(game.position_in_arena.x, game.QUEUE_ENTRY.y), Vector2.ZERO, "node", false, 15)
+	game._update_enemies(0.0)
+	_expect(game.hp == 3, "a jump can graze the walker's tall ticket without taking contact damage")
+	game.start_fight()
 
 
 func _check_retest(game: Node) -> void:

@@ -48,6 +48,11 @@ const QUEUE_WINDUP := 0.60
 const QUEUE_ENTRY := Vector2(684, 432)
 const QUEUE_WALK_SPEED := 172.0
 const QUEUE_OPEN_WALK_SPEED := 140.0
+const QUEUE_OPEN_WALK_HP := 22.0
+const QUEUE_WALK_HP := 26.0
+const QUEUE_WALK_TICKET := Rect2(-18, -60, 36, 75)
+const QUEUE_WALK_CORE := Rect2(-11, -9, 22, 19)
+const QUEUE_WALK_FLASH := 0.085
 const TREE_SHOOT := [0.90, 2.85]
 const TREE_SEED_SPEED := 206.0
 const QUEUE_GATE := 44.0
@@ -958,7 +963,8 @@ func _update_shots(dt: float) -> void:
 				continue
 		shot.age += step
 		if shot.weapon == 2 or (shot.weapon == 1 and shot.special):
-			var direction: Vector2 = shot.p.direction_to(shot.target)
+			var target: Vector2 = _highlighter_target(shot) if phase == 1 and shot.weapon == 2 else shot.target
+			var direction: Vector2 = shot.p.direction_to(target)
 			shot.v = shot.v.lerp(direction * (440 if shot.weapon == 2 else 550), minf(1.0, step * (12 if shot.weapon == 2 else 8)))
 		elif shot.weapon == 3:
 			if shot.rolling:
@@ -988,6 +994,9 @@ func _update_shots(dt: float) -> void:
 				spread_hint_shown = true
 			shots.remove_at(i)
 			continue
+		if phase == 1 and _hit_queue_walker(shot, previous):
+			shots.remove_at(i)
+			continue
 		var left := float([74, 88, 78][phase])
 		var body := Rect2(BOSS - Vector2(left, 86), Vector2(left + 88.0, 184))
 		var feet := Rect2(BOSS.x - 75.0, GROUND - 27.0, 150.0, 27.0)
@@ -1012,6 +1021,64 @@ func _update_shots(dt: float) -> void:
 			damage_boss(shot.damage, impact_point, COLORS[shot.weapon], shot.special, shot.weapon, shot.v, mark)
 			if state == "victory" or intro > 0.0:
 				return
+
+
+func _highlighter_target(shot: Dictionary) -> Vector2:
+	var target: Vector2 = shot.target
+	var nearest := INF
+	for enemy in enemies:
+		if enemy.kind != "node":
+			continue
+		var point: Vector2 = enemy.p + QUEUE_WALK_TICKET.get_center()
+		var offset: Vector2 = point - shot.p
+		var distance := offset.length_squared()
+		if offset.dot(shot.v) > 0.0 and distance < nearest:
+			nearest = distance
+			target = point
+	return target
+
+
+func _hit_queue_walker(shot: Dictionary, from: Vector2) -> bool:
+	var nearest := INF
+	var victim := -1
+	var impact := from
+	var to: Vector2 = shot.p
+	var swept := Rect2(from.min(to), (to - from).abs()).grow(0.001)
+	for i in enemies.size():
+		var walker := enemies[i]
+		if walker.kind != "node":
+			continue
+		var target := Rect2(walker.p + QUEUE_WALK_TICKET.position, QUEUE_WALK_TICKET.size).grow(shot.radius)
+		if not target.intersects(swept):
+			continue
+		if target.has_point(from):
+			victim = i
+			impact = from
+			break
+		var corners := [target.position, Vector2(target.end.x, target.position.y), target.end, Vector2(target.position.x, target.end.y)]
+		for j in 4:
+			var hit: Variant = Geometry2D.segment_intersects_segment(from, to, corners[j], corners[(j + 1) % 4])
+			if hit != null and from.distance_squared_to(hit) < nearest:
+				nearest = from.distance_squared_to(hit)
+				victim = i
+				impact = hit
+	if victim < 0:
+		return false
+	var walker := enemies[victim]
+	walker.health -= shot.damage
+	if walker.health > 0.0:
+		walker.flash = QUEUE_WALK_FLASH
+		burst(impact, COLORS[shot.weapon], 4, -shot.v)
+		audio.play_cue("contact")
+	else:
+		enemies.remove_at(victim)
+		var point: Vector2 = walker.p + QUEUE_WALK_TICKET.get_center()
+		impacts.append({"p": point, "v": Vector2.ZERO, "color": GOLD,
+			"life": 0.23, "duration": 0.23, "special": true, "weapon": -1})
+		burst(point, CREAM, 12)
+		burst(walker.p, RED, 10)
+		audio.play_cue("split")
+	return true
 
 
 func _cancel_small_projectiles(from: Vector2, to: Vector2, radius: float) -> void:
@@ -1184,8 +1251,13 @@ func _update_attack(dt: float) -> void:
 
 func spawn_enemy(point: Vector2, velocity: Vector2, kind: String, pink: bool, radius: float,
 		stage: int = 0, orb_caster: bool = false) -> void:
-	enemies.append({"p": point, "v": velocity, "kind": kind, "pink": pink,
-		"radius": radius, "age": 0.0, "stage": stage, "fired": false, "charged": false, "orb_caster": orb_caster})
+	var enemy := {"p": point, "v": velocity, "kind": kind, "pink": pink,
+		"radius": radius, "age": 0.0, "stage": stage, "fired": false, "charged": false, "orb_caster": orb_caster}
+	if kind == "node":
+		enemy.max_health = QUEUE_OPEN_WALK_HP if attack_cycle == 0 and stage == 0 else QUEUE_WALK_HP
+		enemy.health = enemy.max_health
+		enemy.flash = 0.0
+	enemies.append(enemy)
 
 
 func _spawn_stack_block(tier: int, kind: String, pink: bool, speed: float = STACK_BLOCK_SPEED) -> void:
@@ -1245,6 +1317,7 @@ func _update_enemies(dt: float) -> void:
 			audio.play_cue("split")
 			continue
 		if enemy.kind == "node":
+			enemy.flash = maxf(0.0, enemy.flash - dt)
 			if enemy.p.x <= QUEUE_GATE:
 				burst(enemy.p, GOLD, 6, Vector2.LEFT)
 				enemies.remove_at(i)
@@ -1269,7 +1342,13 @@ func _update_enemies(dt: float) -> void:
 		elif enemy.kind != "practice" and not player_protected():
 			var tuck: Rect2 = studio.tucked_hurtbox()
 			var touches: bool
-			if tuck.has_area():
+			if enemy.kind == "node":
+				var half_width := 29.0 if crouched else HERO_HALF_WIDTH
+				var height := 26.0 if crouched else HERO_HEIGHT
+				var body := Rect2(position_in_arena - Vector2(half_width, height), Vector2(half_width * 2.0, height - 8.0))
+				var core := Rect2(enemy.p + QUEUE_WALK_CORE.position, QUEUE_WALK_CORE.size)
+				touches = core.intersects(tuck if tuck.has_area() else body)
+			elif tuck.has_area():
 				touches = tuck.grow(radius).has_point(enemy.p)
 			else:
 				touches = absf(delta.x) < radius + (29.0 if crouched else HERO_HALF_WIDTH) and absf(delta.y) < radius + (12.0 if crouched else HERO_HEIGHT * 0.5)

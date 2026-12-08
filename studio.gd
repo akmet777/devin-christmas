@@ -687,6 +687,15 @@ func draw_enemy(e: Dictionary) -> void:
 		if e.kind == "practice":
 			draw_arc(e.p, 21 + sin(game.clock * 9.0) * 3.0, 0, TAU, 28, PINK, 2.5, true)
 	elif e.kind == "node":
+		var ticket := Rect2(e.p + game.QUEUE_WALK_TICKET.position, game.QUEUE_WALK_TICKET.size)
+		var lit: bool = e.flash > 0.0
+		plate(ticket, CREAM if lit else Color("#bc453d"), 3.5)
+		var meter := Rect2(ticket.position + Vector2(5, 7), Vector2(ticket.size.x - 10, 5))
+		draw_rect(meter, INK)
+		meter.size.x *= e.health / e.max_health
+		draw_rect(meter, GOLD)
+		for stripe in [20, 25, 30]:
+			draw_line(ticket.position + Vector2(9, stripe), ticket.position + Vector2(ticket.size.x - 9, stripe), CREAM, 1.5, true)
 		var charging: bool = e.kind == "node" and e.charged and not e.fired
 		if charging:
 			var charge := inverse_lerp(game.QUEUE_ORB_CHARGE_AGE, game.QUEUE_ORB_FIRE_AGE, e.age)
@@ -1421,6 +1430,9 @@ func fight_banner() -> String:
 
 
 func secondary_fight_hint() -> String:
+	if game.phase == 1 and game.intro <= 0.0 and game.attack_cycle == 0 and (
+			game.attack_index == 0 or game.enemies.any(func(e: Dictionary) -> bool: return e.kind == "node" and e.stage == 0)):
+		return "Hold %s to shoot the walker" % ("RT" if game.using_pad else "X")
 	var parry_teaching: bool = game.parries == 0 and game.phase == 0 and game.enemies.any(func(e: Dictionary) -> bool: return e.pink and e.kind in ["block", "practice"])
 	if game.phase == 0 and game.jump_lesson >= 0.0 and game.jump_lesson < game.STACK_JUMP_END:
 		return "Hop over the low block with %s" % ("A" if game.using_pad else "Space/Z")
