@@ -8,14 +8,30 @@ const PINK := Color("#ff5fa8")
 const BLUE := Color("#3f5f9c")
 const GROUND := 450.0
 const BOSS := Vector2(773, 316)
+const ARENA_END := 620.0
+const DASH_TIME := 0.18
 const PHASES := ["STACK", "QUEUE", "BINARY TREE"]
 const PHASE_HP := [112.0, 132.0, 145.0]
+const STACK_POP := [1.22, 1.83, 2.44]
+const QUEUE_SPAWN := [0.54, 1.20, 1.86, 2.52]
+const QUEUE_OPEN := [0.54, 2.78, 3.45, 4.12]
+const TREE_SHOOT := [0.77, 1.94]
+const QUEUE_GATE := 44.0
+const WINDUP := 0.35
+const SPLIT_TIME := 0.52
 const WEAPONS := ["Pen Shot", "Paper Spread", "Highlighter Homing", "Eraser Lob"]
+const WEAPON_CUES := ["pen", "paper", "marker", "eraser"]
 const COLORS := [Color("#92d6f2"), CREAM, GOLD, Color("#aabce8")]
 const Studio := preload("res://studio.gd")
+const ArcadeAudio := preload("res://arcade_audio.gd")
 
 var studio: Node2D
-var state := "title"
+var audio := ArcadeAudio.new()
+var state := "story"
+var story_step := 0
+var story_time := 0.0
+var story_hold := 0.0
+var film_enabled := true
 var clock := 0.0
 var elapsed := 0.0
 var position_in_arena := Vector2(150, GROUND)
@@ -25,10 +41,23 @@ var facing := 1.0
 var grounded := true
 var coyote := 0.0
 var jump_buffer := 0.0
+var jump_released_since_buffer := false
+var pending_jump := false
+var pending_jump_release := false
+var pending_dash := false
+var jump_pose := 0.0
 var dash := 0.0
+var dash_dir := 1.0
+var dash_recover := 0.0
 var can_dash := true
 var invulnerable := 0.0
 var parry_window := 0.0
+var parry_confirm := 0.0
+var parry_point := Vector2.ZERO
+var land_pose := 0.0
+var hurt_stun := 0.0
+var crouched := false
+var aim_locked := false
 var hit_stop := 0.0
 var hp := 3
 var cards := 0.0
@@ -37,19 +66,40 @@ var phase := 0
 var boss_hp := 112.0
 var attack_time := 0.0
 var attack_index := 0
+var attack_cycle := 0
+var attack_charging := false
 var tower: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var shots: Array[Dictionary] = []
 var effects: Array[Dictionary] = []
-var cooldown := 0.0
+var impacts: Array[Dictionary] = []
+var cooldowns := [0.0, 0.0]
+var shot_gap := 0.0
+var pending_swap := false
+var pending_special := false
+var swap_pulse := 0.0
+var card_pulse := 0.0
 var flash := 0.0
+var local_flash_gate := 0.0
+var contact_gate := 0.0
 var muzzle := 0.0
+var muzzle_point := Vector2.ZERO
+var muzzle_aim := Vector2.RIGHT
+var muzzle_weapon := 0
+var muzzle_special := false
 var shake := 0.0
+var shake_axis := Vector2.RIGHT
+var super_charge := 0.0
+var super_beam := 0.0
+var super_origin := Vector2.ZERO
+var super_aim := Vector2.RIGHT
 var intro := 0.0
-var knockout := 0.0
+var victory_timer := 0.0
+var defeat_time := 0.0
 var loadout := [0, 1]
 var selected := 0
 var edit_slot := 0
+var menu_focus := 0
 
 
 func _ready() -> void:
@@ -58,13 +108,18 @@ func _ready() -> void:
 	_bind("up", [KEY_UP, KEY_W], [JOY_BUTTON_DPAD_UP], [Vector2(JOY_AXIS_LEFT_Y, -1)])
 	_bind("down", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN], [Vector2(JOY_AXIS_LEFT_Y, 1)])
 	_bind("jump", [KEY_Z, KEY_SPACE], [JOY_BUTTON_A])
-	_bind("shoot", [KEY_X, KEY_J], [JOY_BUTTON_X])
+	_bind("shoot", [KEY_X, KEY_J], [JOY_BUTTON_X], [Vector2(JOY_AXIS_TRIGGER_RIGHT, 1)])
 	_bind("dash", [KEY_C, KEY_K], [JOY_BUTTON_B])
-	_bind("lock", [KEY_SHIFT], [JOY_BUTTON_LEFT_SHOULDER])
+	_bind("lock", [KEY_SHIFT], [JOY_BUTTON_LEFT_SHOULDER], [Vector2(JOY_AXIS_TRIGGER_LEFT, 1)])
 	_bind("swap", [KEY_Q], [JOY_BUTTON_RIGHT_SHOULDER])
 	_bind("special", [KEY_V, KEY_L], [JOY_BUTTON_Y])
-	_bind("accept", [KEY_ENTER], [JOY_BUTTON_A])
+	_bind("accept", [KEY_ENTER], [JOY_BUTTON_X])
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
+	_bind("back", [KEY_BACKSPACE], [JOY_BUTTON_B])
+	_bind("replay", [KEY_R], [JOY_BUTTON_Y])
+	_bind("mute", [KEY_M], [])
+	_bind("film", [KEY_F], [])
+	add_child(audio)
 	studio = Studio.new()
 	studio.game = self
 	add_child(studio)
@@ -99,10 +154,22 @@ func start_fight() -> void:
 	grounded = true
 	coyote = 0.0
 	jump_buffer = 0.0
+	jump_released_since_buffer = false
+	pending_jump = false
+	pending_jump_release = false
+	pending_dash = false
+	jump_pose = 0.0
 	dash = 0.0
+	dash_dir = 1.0
+	dash_recover = 0.0
 	can_dash = true
 	invulnerable = 0.0
 	parry_window = 0.0
+	parry_confirm = 0.0
+	land_pose = 0.0
+	hurt_stun = 0.0
+	crouched = false
+	aim_locked = false
 	hit_stop = 0.0
 	hp = 3
 	cards = 0.0
@@ -111,17 +178,31 @@ func start_fight() -> void:
 	boss_hp = PHASE_HP[0]
 	attack_time = 0.0
 	attack_index = 0
+	attack_cycle = 0
+	attack_charging = false
 	tower.clear()
 	enemies.clear()
 	shots.clear()
 	effects.clear()
-	cooldown = 0.0
+	impacts.clear()
+	cooldowns = [0.0, 0.0]
+	shot_gap = 0.0
+	pending_swap = false
+	pending_special = false
+	swap_pulse = 0.0
+	card_pulse = 0.0
 	flash = 0.0
+	local_flash_gate = 0.0
+	contact_gate = 0.0
 	muzzle = 0.0
 	shake = 0.0
+	super_charge = 0.0
+	super_beam = 0.0
 	intro = 1.35
-	knockout = 0.0
+	victory_timer = 0.0
+	defeat_time = 0.0
 	selected = 0
+	audio.play_cue("start")
 
 
 func cycle_weapon(slot: int, direction: int) -> void:
@@ -129,6 +210,7 @@ func cycle_weapon(slot: int, direction: int) -> void:
 	if next == loadout[1 - slot]:
 		next = posmod(next + direction, WEAPONS.size())
 	loadout[slot] = next
+	audio.play_cue("swap")
 
 
 func _input(event: InputEvent) -> void:
@@ -138,10 +220,27 @@ func _input(event: InputEvent) -> void:
 
 func _physics_process(dt: float) -> void:
 	clock += dt
-	studio.queue_redraw()
+	studio.update_view()
+	if Input.is_action_just_pressed("mute"):
+		audio.toggle_mute()
+	if Input.is_action_just_pressed("film"):
+		film_enabled = not film_enabled
+	if state == "story":
+		story_time += dt
+		if Input.is_action_pressed("jump") or Input.is_action_pressed("accept"):
+			story_hold += dt
+		else:
+			story_hold = 0.0
+		if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("back") or story_hold > 0.66:
+			state = "title"
+		elif Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("accept"):
+			advance_story()
+		return
 	if state == "title":
 		if Input.is_action_just_pressed("accept"):
 			start_fight()
+		elif Input.is_action_just_pressed("replay"):
+			start_story()
 		elif Input.is_action_just_pressed("up") or Input.is_action_just_pressed("down"):
 			edit_slot = 1 - edit_slot
 		elif Input.is_action_just_pressed("left"):
@@ -149,119 +248,242 @@ func _physics_process(dt: float) -> void:
 		elif Input.is_action_just_pressed("right"):
 			cycle_weapon(edit_slot, 1)
 		return
+	if state == "victory":
+		_decay_feedback(dt)
+		victory_timer -= dt
+		_update_effects(dt)
+		if victory_timer <= 0.0 or Input.is_action_just_pressed("accept"):
+			state = "grade"
+			menu_focus = 1
+			shake = 0.0
+		return
+	if state == "dead":
+		defeat_time += dt
 	if Input.is_action_just_pressed("pause"):
 		if state == "fight":
 			state = "pause"
+			menu_focus = 0
 		elif state == "pause":
 			state = "fight"
-		else:
-			state = "title"
+		elif state == "quit_confirm":
+			state = "pause"
+			menu_focus = 1
 		return
-	if state == "pause":
+	if state in ["pause", "dead", "grade", "quit_confirm"]:
+		if Input.is_action_just_pressed("back") and state in ["pause", "quit_confirm"]:
+			if state == "pause":
+				state = "fight"
+			else:
+				state = "pause"
+				menu_focus = 1
+			return
+		if Input.is_action_just_pressed("left") or Input.is_action_just_pressed("right"):
+			menu_focus = 1 - menu_focus
 		if Input.is_action_just_pressed("accept"):
-			state = "fight"
+			menu_choose(menu_focus)
 		return
-	if state == "dead" or state == "grade":
-		if Input.is_action_just_pressed("accept"):
-			start_fight() if state == "dead" else _continue()
-		elif Input.is_action_just_pressed("swap"):
-			start_fight()
-		return
-	if state == "knockout":
-		knockout -= dt
-		_update_effects(dt)
-		if knockout <= 0.0:
-			state = "grade"
-		return
+	_decay_feedback(dt)
+	pending_swap = pending_swap or Input.is_action_just_pressed("swap")
+	pending_special = pending_special or Input.is_action_just_pressed("special")
+	pending_jump = pending_jump or Input.is_action_just_pressed("jump")
+	pending_jump_release = pending_jump_release or Input.is_action_just_released("jump")
+	pending_dash = pending_dash or Input.is_action_just_pressed("dash")
 	if hit_stop > 0.0:
 		hit_stop -= dt
 		return
 	intro = maxf(0.0, intro - dt)
 	elapsed += dt if intro <= 0.0 else 0.0
 	flash = maxf(0.0, flash - dt)
+	local_flash_gate = maxf(0.0, local_flash_gate - dt)
+	contact_gate = maxf(0.0, contact_gate - dt)
 	muzzle = maxf(0.0, muzzle - dt)
-	shake = move_toward(shake, 0.0, dt * 33)
+	swap_pulse = maxf(0.0, swap_pulse - dt)
+	card_pulse = maxf(0.0, card_pulse - dt)
 	_update_player(dt)
 	if intro <= 0.0:
 		_update_attack(dt)
-	_update_shots(dt)
-	_update_enemies(dt)
+		_update_shots(dt)
+		if intro > 0.0 or state == "victory":
+			return
+		_update_enemies(dt)
+		if state == "fight":
+			_check_boss_contact()
 	_update_effects(dt)
 
 
-func _continue() -> void:
-	state = "title"
+func menu_choose(choice: int) -> void:
+	if state == "quit_confirm":
+		state = "pause" if choice == 0 else "title"
+		menu_focus = 0
+	elif state == "pause" and choice == 1:
+		state = "quit_confirm"
+		menu_focus = 0
+	elif choice == 1:
+		state = "title"
+	elif state == "pause":
+		state = "fight"
+	else:
+		start_fight()
+
+
+func start_story() -> void:
+	state = "story"
+	story_step = 0
+	story_time = 0.0
+	story_hold = 0.0
+	audio.play_cue("tick")
+
+
+func advance_story() -> void:
+	if story_step >= 5:
+		state = "title"
+	else:
+		story_step += 1
+		story_time = 0.0
+		audio.play_cue("tick")
+
+
+func _decay_feedback(dt: float) -> void:
+	shake = move_toward(shake, 0.0, dt * (24.0 + shake * 6.0))
+	parry_confirm = maxf(0.0, parry_confirm - dt)
+	super_beam = maxf(0.0, super_beam - dt)
+
+
+func kick(strength: float, direction: Vector2) -> void:
+	if strength >= shake:
+		shake = strength
+		shake_axis = direction.normalized() if not direction.is_zero_approx() else Vector2.RIGHT
 
 
 func _update_player(dt: float) -> void:
 	var x := signf(Input.get_axis("left", "right"))
 	var y := signf(Input.get_axis("up", "down"))
 	var locked := Input.is_action_pressed("lock")
+	aim_locked = locked
+	crouched = grounded and y > 0 and x == 0.0 and not locked
 	invulnerable = maxf(0.0, invulnerable - dt)
+	hurt_stun = maxf(0.0, hurt_stun - dt)
 	parry_window = maxf(0.0, parry_window - dt)
-	cooldown -= dt
-	if x != 0.0:
+	land_pose = maxf(0.0, land_pose - dt)
+	jump_pose = maxf(0.0, jump_pose - dt)
+	dash_recover = maxf(0.0, dash_recover - dt)
+	for slot in cooldowns.size():
+		cooldowns[slot] = maxf(0.0, cooldowns[slot] - dt)
+	shot_gap = maxf(0.0, shot_gap - dt)
+	if dash <= 0.0 and x != 0.0:
 		facing = x
-	aim = Vector2(x, y).normalized() if x != 0.0 or y != 0.0 else Vector2(facing, 0)
-	if Input.is_action_just_pressed("swap"):
+	aim = Vector2(x, y).normalized() if (x != 0.0 or y != 0.0) and not crouched else Vector2(facing, 0)
+	if pending_swap:
+		pending_swap = false
 		selected = 1 - selected
-	if Input.is_action_just_pressed("jump"):
-		if not grounded and coyote <= 0.0:
+		swap_pulse = 0.12
+		audio.play_cue("swap")
+	if pending_jump:
+		pending_jump = false
+		if not grounded and dash <= 0.0 and not pending_dash:
 			parry_window = 0.19
 		jump_buffer = 0.12
+		jump_released_since_buffer = false
 	else:
 		jump_buffer -= dt
 	coyote = 0.09 if grounded else coyote - dt
-	if jump_buffer > 0.0 and coyote > 0.0 and dash <= 0.0:
-		motion.y = -565
+	if pending_jump_release:
+		pending_jump_release = false
+		if jump_buffer > 0.0:
+			jump_released_since_buffer = true
+		if motion.y < -190:
+			motion.y = -190
+	var trigger_dash := pending_dash
+	pending_dash = false
+	if trigger_dash and can_dash and hurt_stun <= 0.0:
+		dash = DASH_TIME
+		dash_dir = facing
+		if jump_buffer > 0.0:
+			jump_buffer = maxf(jump_buffer, dash + dt)
+		can_dash = false
+		crouched = false
+		invulnerable = maxf(invulnerable, DASH_TIME + 2.0 / 60.0)
+		burst(position_in_arena - Vector2(0, 26), CREAM, 12)
+		audio.play_cue("dash")
+	if dash > 0.0:
+		motion = Vector2(dash_dir * lerpf(455, 845, pow(dash / DASH_TIME, 0.60)), 0)
+		dash = maxf(0.0, dash - dt)
+		if dash <= 0.0:
+			dash_recover = 0.082
+			motion.x = dash_dir * 285 if x == dash_dir and not locked else 0.0
+			if grounded:
+				can_dash = true
+	else:
+		if hurt_stun <= 0.0:
+			var acceleration := (4200.0 if grounded else 2460.0) if x != 0.0 else (5000.0 if grounded else 1100.0)
+			if x != 0.0 and motion.x * x < 0.0:
+				acceleration = 12000.0 if grounded else 6900.0
+			motion.x = move_toward(motion.x, 0.0 if locked or crouched else 285.0 * x, dt * acceleration)
+		motion.y = minf(680.0, motion.y + dt * (1880.0 if motion.y > 0.0 else 1360.0))
+	if jump_buffer > 0.0 and coyote > 0.0 and dash <= 0.0 and hurt_stun <= 0.0:
+		motion.y = -190.0 if jump_released_since_buffer or not Input.is_action_pressed("jump") else -565.0
 		grounded = false
+		crouched = false
 		coyote = 0.0
 		jump_buffer = 0.0
+		jump_released_since_buffer = false
+		jump_pose = 0.075
 		burst(position_in_arena, CREAM, 8)
-	if Input.is_action_just_released("jump") and motion.y < -190:
-		motion.y = -190
-	if Input.is_action_just_pressed("dash") and can_dash:
-		dash = 0.18
-		can_dash = false
-		invulnerable = maxf(invulnerable, 0.14)
-		burst(position_in_arena - Vector2(0, 26), CREAM, 12)
-	if dash > 0.0:
-		dash -= dt
-		motion = Vector2(facing * 700, 0)
-		if grounded and dash <= 0.0:
-			can_dash = true
-	else:
-		motion.x = move_toward(motion.x, 0.0 if locked else 285.0 * x, dt * (4100 if x != 0.0 else 5000))
-		motion.y = minf(680.0, motion.y + dt * (1880.0 if motion.y > 0.0 else 1360.0))
+		audio.play_cue("jump")
 	position_in_arena += motion * dt
-	position_in_arena.x = clampf(position_in_arena.x, 32.0, 927.0)
+	if position_in_arena.x > ARENA_END or position_in_arena.x < 32.0:
+		motion.x = 0.0
+	position_in_arena.x = clampf(position_in_arena.x, 32.0, ARENA_END)
 	if position_in_arena.y >= GROUND:
 		if not grounded:
 			burst(position_in_arena, CREAM, 9)
 			can_dash = true
+			land_pose = 0.10
+			audio.play_cue("land")
 		grounded = true
 		position_in_arena.y = GROUND
 		motion.y = 0
 	else:
 		grounded = false
 	if intro > 0.0:
+		pending_special = false
 		return
-	if Input.is_action_just_pressed("special") and cards >= 1:
+	if super_charge > 0.0:
+		super_charge -= dt
+		if super_charge <= 0.0:
+			_release_super()
+		return
+	if hurt_stun > 0.0:
+		return
+	var trigger_special := pending_special
+	pending_special = false
+	if trigger_special and cards >= 1:
 		_fire(loadout[selected], true)
-	elif Input.is_action_pressed("shoot") and cooldown <= 0.0:
+	elif Input.is_action_pressed("shoot") and cooldowns[selected] <= 0.0 and shot_gap <= 0.0:
 		_fire(loadout[selected], false)
 
 
 func _fire(weapon: int, special: bool) -> void:
-	var origin := position_in_arena - Vector2(0, 47) + aim * 29
+	var origin: Vector2 = studio.weapon_muzzle(aim, crouched)
 	var full := special and cards >= 5
+	if full:
+		cards -= 5
+		super_origin = origin
+		super_aim = aim
+		super_charge = 0.18
+		invulnerable = maxf(invulnerable, 0.55)
+		hit_stop = maxf(hit_stop, 0.075)
+		kick(5.0, -aim)
+		audio.play_cue("super_charge")
+		burst(origin, GOLD, 24, aim)
+		return
 	if special:
-		cards -= 5 if full else 1
+		cards -= 1
+	audio.play_cue("ex" if special else WEAPON_CUES[weapon])
 	var count := 5 if weapon == 1 else 1
 	if special:
 		count = [1, 12, 3, 1][weapon]
-	if full:
-		count = 1
+	var volley := {"marked": false}
 	for i in count:
 		var angle := (i - (count - 1) * 0.5) * (0.13 if weapon == 1 else 0.26)
 		if special and weapon == 1 and not full:
@@ -269,23 +491,36 @@ func _fire(weapon: int, special: bool) -> void:
 		var velocity := aim.rotated(angle) * float([710, 550, 400, 460][weapon])
 		if weapon == 3:
 			velocity.y -= 170
-		if full:
-			velocity = aim * 600
-		var damage := float([3.8, 2.9, 2.6, 8.0][weapon])
+		var damage := float([3.8, 2.15, 2.6, 8.0][weapon])
 		if special:
 			damage = float([23, 5, 10, 29][weapon])
-		if full:
-			damage = 65
 		shots.append({"p": origin, "v": velocity, "age": 0.0,
 			"life": 0.44 if weapon == 1 and not special else 2.9,
-			"damage": damage, "weapon": weapon if not full else 0,
-			"radius": 31.0 if full else (13.0 if special else 6.0),
-			"bounces": 0, "special": special})
-	muzzle = 0.085
-	cooldown = [0.125, 0.24, 0.14, 0.29][weapon]
+			"damage": damage, "weapon": weapon,
+			"radius": 13.0 if special else 6.0,
+			"bounces": 0, "special": special, "hit_boss": false,
+			"rolling": false, "roll_age": 0.0, "volley": volley,
+			"target": BOSS + Vector2(0, (i - 1) * 45 if count == 3 else 0)})
+	muzzle = 0.115 if special else 0.085
+	muzzle_point = origin
+	muzzle_aim = aim
+	muzzle_weapon = weapon
+	muzzle_special = special
+	cooldowns[selected] = [0.125, 0.24, 0.14, 0.29][weapon]
+	shot_gap = 0.05
 	if special or weapon == 3:
-		shake = 7.0 if full else 2.0
+		kick(3.0 if special else 2.0, -aim)
 	burst(origin, COLORS[weapon], 5 if not special else 12)
+
+
+func _release_super() -> void:
+	super_beam = 0.24
+	hit_stop = maxf(hit_stop, 0.04)
+	kick(7.0, -super_aim)
+	audio.play_cue("super")
+	var hit := Geometry2D.get_closest_point_to_segment(BOSS, super_origin, super_origin + super_aim * 1040)
+	if Rect2(BOSS - Vector2(96, 93), Vector2(192, 211)).grow(20).has_point(hit):
+		damage_boss(65.0, hit, GOLD, true, -1, super_aim)
 
 
 func _update_shots(dt: float) -> void:
@@ -293,104 +528,209 @@ func _update_shots(dt: float) -> void:
 		var shot := shots[i]
 		shot.age += dt
 		if shot.weapon == 2:
-			var direction: Vector2 = shot.p.direction_to(BOSS)
-			shot.v = shot.v.lerp(direction * 440, minf(1.0, dt * 8))
+			var direction: Vector2 = shot.p.direction_to(shot.target)
+			shot.v = shot.v.lerp(direction * 440, minf(1.0, dt * 12))
 		elif shot.weapon == 3:
-			shot.v.y += 980 * dt
+			if shot.rolling:
+				shot.roll_age += dt
+			else:
+				shot.v.y += 980 * dt
 		shot.p += shot.v * dt
-		if shot.p.y >= GROUND and shot.weapon == 3 and shot.bounces == 0:
-			shot.bounces += 1
-			shot.p.y = GROUND - 1
-			shot.v.y = -absf(shot.v.y) * 0.69
-			burst(shot.p, COLORS[3], 5)
-		if shot.p.distance_to(BOSS) < 99.0 + shot.radius:
+		if shot.weapon == 3 and not shot.rolling and shot.p.y + shot.radius >= GROUND:
+			shot.p.y = GROUND - shot.radius
+			audio.play_cue("skid")
+			burst(shot.p + Vector2(0, shot.radius), COLORS[3], 6, Vector2(-signf(shot.v.x), -0.5))
+			if shot.special:
+				shot.rolling = true
+				shot.v = Vector2(460 * (signf(shot.v.x) if absf(shot.v.x) > 1 else facing), 0)
+			elif shot.bounces == 0:
+				shot.bounces += 1
+				shot.v.y = -absf(shot.v.y) * 0.69
+			else:
+				shots.remove_at(i)
+				continue
+		if shot.roll_age > 1.5 or shot.age >= shot.life or not Rect2(-60, -65, 1080, 570).has_point(shot.p):
 			shots.remove_at(i)
-			damage_boss(shot.damage, shot.p, COLORS[shot.weapon], shot.special)
-			if state == "knockout":
+			continue
+		var body := Rect2(BOSS - Vector2(88, 86), Vector2(176, 184)).grow(shot.radius)
+		var feet := Rect2(BOSS.x - 87, GROUND - 27, 174, 27).grow(shot.radius)
+		var hit_body := body.has_point(shot.p)
+		var hit_feet: bool = shot.weapon == 3 and feet.has_point(shot.p)
+		if not shot.hit_boss and (hit_body or hit_feet):
+			shot.hit_boss = true
+			if not shot.special or shot.weapon not in [0, 2, 3]:
+				shots.remove_at(i)
+			var mark: bool = shot.special or shot.weapon != 1 or not bool(shot.volley.marked)
+			shot.volley.marked = true
+			var impact_point: Vector2 = shot.p
+			if shot.special and shot.weapon == 2:
+				impact_point.y = shot.target.y
+			damage_boss(shot.damage, impact_point, COLORS[shot.weapon], shot.special, shot.weapon, shot.v, mark)
+			if state == "victory" or intro > 0.0:
 				return
-		elif shot.age >= shot.life or not Rect2(-60, -65, 1080, 570).has_point(shot.p):
-			shots.remove_at(i)
 
 
-func damage_boss(amount: float, point: Vector2, color: Color, special: bool = false) -> void:
+func damage_boss(amount: float, point: Vector2, color: Color, special: bool = false,
+		weapon: int = -1, velocity: Vector2 = Vector2.ZERO, mark: bool = true) -> void:
+	if state != "fight" or intro > 0.0:
+		return
 	boss_hp = maxf(0.0, boss_hp - amount)
 	if not special:
-		cards = minf(5.0, cards + amount * 0.009)
-	flash = 0.062
-	shake = maxf(shake, 1.8)
-	burst(point, color, 4)
+		_charge(amount * 0.009)
+	if mark:
+		if special or local_flash_gate <= 0.0 or weapon in [1, 3]:
+			var duration := 0.12 if special else (0.08 if weapon in [1, 3] else 0.043)
+			impacts.append({"p": point, "v": velocity.normalized(), "color": color,
+				"life": duration, "duration": duration, "special": special, "weapon": weapon})
+			local_flash_gate = 0.08
+			var count := 15 if special else (9 if weapon in [1, 3] else 5)
+			burst(point, color, count, -velocity)
+		if special:
+			flash = 0.083
+			kick(4.0, velocity)
+			hit_stop = maxf(hit_stop, 0.033)
+			if contact_gate < 0.045:
+				audio.play_cue("heavy_contact")
+				contact_gate = 0.12
+		else:
+			kick(2.0 if weapon == 3 else 1.0, velocity)
+			if contact_gate <= 0.0:
+				audio.play_cue("contact")
+				contact_gate = 0.06
 	if boss_hp > 0.0:
 		return
 	tower.clear()
 	enemies.clear()
+	shots.clear()
+	muzzle = 0.0
 	burst(BOSS, GOLD, 35)
-	shake = 12.0
+	kick(9.0, Vector2(-1, -0.3))
+	hit_stop = maxf(hit_stop, 0.066)
 	if phase == PHASES.size() - 1:
-		knockout = 2.25
-		state = "knockout"
+		victory_timer = 2.25
+		state = "victory"
+		flash = 0.0
+		audio.play_cue("win")
 	else:
 		phase += 1
 		boss_hp = PHASE_HP[phase]
 		attack_time = 0.0
 		attack_index = 0
+		attack_cycle = 0
+		attack_charging = false
 		intro = 1.05
+		audio.play_cue("phase")
+
+
+func attack_windup() -> float:
+	if intro > 0.0 or state != "fight":
+		return 0.0
+	var launch := -1.0
+	match phase:
+		0:
+			if attack_index in [3, 4, 5]:
+				launch = STACK_POP[attack_index - 3]
+		1:
+			var queue_times := QUEUE_OPEN if attack_cycle == 0 else QUEUE_SPAWN
+			if attack_index < queue_times.size():
+				launch = queue_times[attack_index]
+		2:
+			if attack_index < TREE_SHOOT.size():
+				launch = TREE_SHOOT[attack_index]
+	var until := launch - attack_time
+	return 1.0 - until / WINDUP if until >= 0.0 and until < WINDUP else 0.0
+
+
+func stack_position(tier: int, lifting: bool) -> Vector2:
+	var rest := Vector2(657, 430 - tier * 32)
+	var heights := [423, 364, 423] if attack_cycle % 2 == 0 else [399, 377, 426]
+	var lane := Vector2(677, heights[tier])
+	return rest.lerp(lane, attack_windup()) if lifting else rest
+
+
+func _next_attack_cycle() -> void:
+	attack_time = 0.0
+	attack_index = 0
+	attack_cycle += 1
+
+
+func tree_socket(index: int) -> Vector2:
+	return Vector2(681, 305 + index * 38 + (13 if attack_cycle % 2 == 1 else 0))
 
 
 func _update_attack(dt: float) -> void:
 	attack_time += dt
+	var charging := attack_windup() > 0.0
+	if charging and not attack_charging:
+		audio.play_cue("charge")
+	attack_charging = charging
 	match phase:
 		0:
 			if attack_index < 3:
-				if attack_time >= 0.39 + attack_index * 0.28:
+				if attack_time >= 0.16 + attack_index * 0.25:
 					tower.push_back({"tier": attack_index, "pink": attack_index == 1})
 					attack_index += 1
-			elif not tower.is_empty() and attack_time >= 1.53 + (attack_index - 3) * 0.47:
+					audio.play_cue("tick")
+			elif not tower.is_empty() and attack_time >= STACK_POP[attack_index - 3]:
 				var block: Dictionary = tower.pop_back()
-				var target_y := [423.0, 365.0, 411.0]
-				spawn_enemy(Vector2(672, target_y[block.tier]), Vector2(-405, 0), "block", block.pink, 16)
+				var heights := [423, 364, 423] if attack_cycle % 2 == 0 else [399, 377, 426]
+				spawn_enemy(Vector2(677, heights[block.tier]), Vector2(-380, 0), "block", block.pink, 14, block.tier)
 				attack_index += 1
-			elif attack_time >= 3.35:
-				attack_time = 0.0
-				attack_index = 0
+				audio.play_cue("spawn")
+			elif attack_time >= 3.65:
+				_next_attack_cycle()
 		1:
-			if attack_index < 4 and attack_time >= 0.52 + attack_index * 0.50:
-				spawn_enemy(Vector2(684, 424), Vector2(-170, 0), "node", false, 17, attack_index % 2)
+			var queue_times := QUEUE_OPEN if attack_cycle == 0 else QUEUE_SPAWN
+			if attack_index < queue_times.size() and attack_time >= queue_times[attack_index]:
+				spawn_enemy(Vector2(684, 432), Vector2(-172, 0), "node", false, 15, attack_index)
 				attack_index += 1
-			elif attack_time >= 3.68:
-				attack_time = 0.0
-				attack_index = 0
+				audio.play_cue("spawn")
+			elif attack_time >= (5.48 if attack_cycle == 0 else 4.18):
+				_next_attack_cycle()
 		2:
-			if attack_index < 2 and attack_time >= 0.76 + attack_index * 1.09:
-				var origin := Vector2(680, 333 + attack_index * 48)
-				var target := Vector2(position_in_arena.x, 392)
-				spawn_enemy(origin, origin.direction_to(target) * 278, "seed", attack_index == 1, 18, 0)
+			if attack_index < TREE_SHOOT.size() and attack_time >= TREE_SHOOT[attack_index]:
+				var origin := tree_socket(attack_index)
+				var target := Vector2(position_in_arena.x, 392 if attack_cycle % 2 == 0 else (358 if attack_index == 0 else 428))
+				spawn_enemy(origin, origin.direction_to(target) * 250, "seed", attack_index == 1, 16, 0)
 				attack_index += 1
-			elif attack_time >= 3.38:
-				attack_time = 0.0
-				attack_index = 0
+				audio.play_cue("spawn")
+			elif attack_time >= 3.66:
+				_next_attack_cycle()
 
 
 func spawn_enemy(point: Vector2, velocity: Vector2, kind: String, pink: bool, radius: float, stage: int = 0) -> void:
 	enemies.append({"p": point, "v": velocity, "kind": kind, "pink": pink,
-		"radius": radius, "age": 0.0, "stage": stage, "fired": false})
+		"radius": radius, "age": 0.0, "stage": stage, "fired": false, "charged": false})
 
 
 func _update_enemies(dt: float) -> void:
-	var center := position_in_arena - Vector2(0, 39)
+	var center := position_in_arena - Vector2(0, 25 if crouched else 39)
 	for i in range(enemies.size() - 1, -1, -1):
 		var enemy := enemies[i]
 		enemy.age += dt
 		enemy.p += enemy.v * dt
-		if enemy.kind == "seed" and enemy.stage < 2 and enemy.age >= 0.41:
+		if enemy.kind == "seed" and enemy.stage < 2 and enemy.age >= SPLIT_TIME:
 			enemies.remove_at(i)
 			for branch in [-1, 1]:
 				var velocity: Vector2 = enemy.v.rotated(branch * (0.38 if enemy.stage == 0 else 0.23))
-				spawn_enemy(enemy.p, velocity * 1.13, "seed", enemy.pink and branch == 1, enemy.radius * 0.77, enemy.stage + 1)
+				var side: Vector2 = enemy.v.normalized().orthogonal() * (enemy.radius * 0.83 + 2.0) * branch
+				spawn_enemy(enemy.p + side, velocity * 1.13, "seed", enemy.pink and branch == 1, enemy.radius * 0.77, enemy.stage + 1)
 			burst(enemy.p, GOLD, 6)
+			audio.play_cue("split")
 			continue
-		if enemy.kind == "node" and enemy.age >= 0.90 and not enemy.fired:
-			enemy.fired = true
-			spawn_enemy(enemy.p - Vector2(12, 38), Vector2(-355, 0), "orb", enemy.stage == 1, 12)
+		if enemy.kind == "node":
+			if enemy.p.x <= QUEUE_GATE:
+				burst(enemy.p, GOLD, 6, Vector2.LEFT)
+				enemies.remove_at(i)
+				continue
+			if enemy.age >= 0.55 and not enemy.charged:
+				enemy.charged = true
+				audio.play_cue("charge")
+			if enemy.age >= 0.90 and not enemy.fired:
+				enemy.fired = true
+				var velocity := Vector2(-312, -15 if attack_cycle % 2 == 0 else -42)
+				spawn_enemy(enemy.p - Vector2(12, 58), velocity, "orb", enemy.stage % 2 == 1, 10)
+				audio.play_cue("tick")
 		if not Rect2(-80, -80, 1120, 640).has_point(enemy.p):
 			enemies.remove_at(i)
 			continue
@@ -399,34 +739,76 @@ func _update_enemies(dt: float) -> void:
 		if enemy.pink and parry_window > 0.0 and delta.length() < radius + 38.0:
 			enemies.remove_at(i)
 			parries += 1
-			cards = minf(5.0, cards + 1.0)
+			_charge(1.0)
 			motion.y = -480
 			can_dash = true
 			dash = 0.0
 			parry_window = 0.0
 			jump_buffer = 0.0
+			jump_released_since_buffer = false
 			invulnerable = maxf(0.18, invulnerable)
 			hit_stop = 0.05
+			parry_confirm = 0.125
+			parry_point = enemy.p
+			kick(5.0, Vector2(0, -1))
 			burst(enemy.p, PINK, 23)
-		elif absf(delta.x) < radius + 14.0 and absf(delta.y) < radius + 26.0 and invulnerable <= 0.0:
-			hp -= 1
-			invulnerable = 1.20
-			motion.y = -235
-			shake = 9.0
-			burst(center, RED, 18)
-			if hp == 0:
-				state = "dead"
+			audio.play_cue("parry")
+		elif absf(delta.x) < radius + 14.0 and absf(delta.y) < radius + (14.0 if crouched else 26.0) and invulnerable <= 0.0:
+			_hurt(enemy.p)
+			if state == "dead":
 				return
 
 
-func burst(point: Vector2, color: Color, count: int) -> void:
+func _check_boss_contact() -> void:
+	if invulnerable > 0.0:
+		return
+	var left := 616.0 if attack_windup() > 0.56 else 646.0
+	var contact := Rect2(left, 222, 865 - left, GROUND - 222)
+	var hero_height := 40.0 if crouched else 64.0
+	var hurtbox := Rect2(position_in_arena - Vector2(14, hero_height), Vector2(28, hero_height - 9))
+	if contact.intersects(hurtbox):
+		_hurt(BOSS)
+
+
+func _hurt(source: Vector2) -> void:
+	hp -= 1
+	invulnerable = 1.20
+	hurt_stun = 0.22
+	crouched = false
+	dash = 0.0
+	var away := signf(position_in_arena.x - source.x)
+	motion = Vector2(away * 286, -255)
+	hit_stop = 0.05
+	kick(8.0, motion)
+	burst(position_in_arena - Vector2(0, 39), RED, 18, motion)
+	audio.play_cue("hurt")
+	if hp == 0:
+		state = "dead"
+		defeat_time = 0.0
+		menu_focus = 0
+		audio.play_cue("dead")
+
+
+func _charge(amount: float) -> void:
+	var before := floori(cards)
+	cards = minf(5.0, cards + amount)
+	if floori(cards) > before:
+		card_pulse = 0.17
+
+
+func burst(point: Vector2, color: Color, count: int, direction: Vector2 = Vector2.ZERO) -> void:
 	for i in count:
-		var velocity := Vector2.from_angle(randf_range(0, TAU)) * randf_range(27, 168)
+		var angle := randf_range(0, TAU) if direction.is_zero_approx() else direction.angle() + randf_range(-1.4, 1.4)
+		var velocity := Vector2.from_angle(angle) * randf_range(27, 168)
 		effects.append({"p": point, "v": velocity, "life": randf_range(0.13, 0.38),
 			"color": color, "r": randf_range(1.5, 5.5)})
 
 
 func _update_effects(dt: float) -> void:
+	for i in range(impacts.size() - 1, -1, -1):
+		impacts[i].life -= dt
+		if impacts[i].life <= 0.0:
+			impacts.remove_at(i)
 	for i in range(effects.size() - 1, -1, -1):
 		var particle := effects[i]
 		particle.p += particle.v * dt
@@ -441,6 +823,22 @@ func progress() -> float:
 
 
 func grade() -> String:
-	var score := 94 - (3 - hp) * 12 + mini(3, parries) * 4
-	score -= maxi(0, int((elapsed - 34.0) / 2.0))
+	var score := 94 - hit_penalty() + parry_bonus() - time_penalty()
 	return "A" if score >= 90 else ("B" if score >= 80 else ("C" if score >= 70 else ("D" if score >= 60 else "F")))
+
+
+func hit_penalty() -> int:
+	return (3 - hp) * 12
+
+
+func parry_bonus() -> int:
+	return mini(3, parries) * 4
+
+
+func time_penalty() -> int:
+	return maxi(0, int((elapsed - 34.0) / 2.0))
+
+
+func formatted_time() -> String:
+	var seconds := int(elapsed)
+	return "%d:%02d" % [floori(seconds / 60.0), seconds % 60]
