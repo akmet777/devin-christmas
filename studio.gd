@@ -20,7 +20,9 @@ const Reel := preload("res://hero_reel.gd")
 const DISPLAY := preload("res://assets/fonts/Limelight-Regular.ttf")
 const BODY := preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
 const FILM := preload("res://film.gdshader")
-const PLAY := Rect2(93, 364, 271, 49)
+const CAMPUS := preload("res://assets/art/bg/bg_far.png")
+const MENU_PLAY := Rect2(377, 415, 206, 111)
+const START_EXAM := Rect2(93, 364, 271, 49)
 const STORY := Rect2(375, 364, 139, 49)
 const LOADOUT := [Rect2(93, 285, 421, 29), Rect2(93, 322, 421, 29)]
 const PRIMARY := Rect2(284, 374, 188, 46)
@@ -47,6 +49,13 @@ var boss_reels := {}
 var fx := {}
 var fx_reel: RefCounted
 var ui := {}
+var menu_backdrop: Texture2D = CAMPUS
+var menu_backdrop_origin := Vector2(-48, -27)
+var menu_backdrop_scale := Reel.ART_SCALE
+var menu_tint := Color8(26, 18, 44, 48)
+var menu_logo := Rect2(228, 36, 504, 275)
+var menu_name := Rect2(354, 318, 252, 100)
+var menu_play := MENU_PLAY
 var arena: Node2D
 var arena_layers: Array[Dictionary] = []
 var arena_floor_shift := 0.0
@@ -73,11 +82,13 @@ func _ready() -> void:
 		if ResourceLoader.exists(path, "Texture2D"):
 			fx[key] = {"texture": load(path), "pivot": Vector2(entry.pivot[0], entry.pivot[1]),
 				"parryable": entry.get("parryable", false)}
-	var cards: Dictionary = Reel.read_manifest(UI_MANIFEST).get("sprites", {})
+	var ui_manifest := Reel.read_manifest(UI_MANIFEST)
+	var cards: Dictionary = ui_manifest.get("sprites", {})
 	for key in cards:
 		var path := UI_MANIFEST.get_base_dir().path_join(cards[key].file)
 		if ResourceLoader.exists(path, "Texture2D"):
 			ui[key] = load(path)
+	load_title_layout(ui_manifest.get("title_screen", {}))
 	for key in ["arena", "title", "paper", "intro/page_1", "intro/page_2"]:
 		var path: String = ART + key + ".png"
 		if ResourceLoader.exists(path, "Texture2D"):
@@ -108,6 +119,31 @@ func _ready() -> void:
 	film.material = material_for_film
 	layer.add_child(film)
 	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func load_title_layout(layout: Dictionary) -> void:
+	for layer in layout.get("layers", []):
+		var position_in_frame := Vector2(layer.position[0], layer.position[1]) * Reel.ART_SCALE
+		var sprite_scale := float(layer.get("scale", 1.0)) * Reel.ART_SCALE
+		if layer.has("source_rect"):
+			var path := UI_MANIFEST.get_base_dir().path_join(layer.file).simplify_path()
+			if ResourceLoader.exists(path, "Texture2D"):
+				menu_backdrop = load(path)
+				menu_backdrop_scale = sprite_scale
+				menu_backdrop_origin = position_in_frame - Vector2(layer.source_rect[0], layer.source_rect[1]) * sprite_scale
+		elif layer.has("color_rgba"):
+			var rgba: Array = layer.color_rgba
+			menu_tint = Color8(rgba[0], rgba[1], rgba[2], rgba[3])
+		elif ui.has(layer.get("sprite", "")):
+			var texture: Texture2D = ui[layer.sprite]
+			var bounds := Rect2(position_in_frame, texture.get_size() * sprite_scale)
+			match layer.sprite:
+				"title_logo":
+					menu_logo = bounds
+				"name_card_sipu":
+					menu_name = bounds
+				"buttons/play_normal":
+					menu_play = bounds
 
 
 func load_arena() -> void:
@@ -149,16 +185,17 @@ func update_view() -> void:
 	var weight: float = game.shake * game.shake / maxf(1.0, game.shake + 2.0)
 	var cross: Vector2 = game.shake_axis.orthogonal()
 	world.position = (game.shake_axis * cos(game.clock * 143.0) + cross * sin(game.clock * 171.0) * 0.35) * weight
-	if game.state in ["story", "title", "pause", "dead", "grade", "quit_confirm", "demo_end"]:
+	world.visible = game.state not in ["title", "story"]
+	if game.state in ["story", "title", "loadout", "pause", "dead", "grade", "quit_confirm", "demo_end"]:
 		world.position = Vector2.ZERO
 	if painted_arena:
-		var target: float = clampf((game.position_in_arena.x - 320.0) * 0.065, -22, 22) if game.state != "title" else 0.0
-		camera_x = lerpf(camera_x, target, 0.13)
+		var target: float = clampf((game.position_in_arena.x - 320.0) * 0.065, -22, 22)
+		camera_x = lerpf(camera_x, target, 0.13) if world.visible and game.state != "loadout" else 0.0
 		world.position.y += arena_floor_shift
 		arena.position.y = -arena_floor_shift
 		for layer in arena_layers:
 			layer.node.position.x = -camera_x * layer.parallax
-	film.visible = game.film_enabled
+	film.visible = game.film_enabled and game.state != "title"
 	world.queue_redraw()
 	queue_redraw()
 
@@ -166,15 +203,18 @@ func update_view() -> void:
 func click(p: Vector2) -> void:
 	match game.state:
 		"title":
-			if not game.title_armed:
-				return
-			if PLAY.has_point(p):
-				game.start_fight()
+			if menu_play.has_point(p):
+				game.open_loadout()
+		"loadout":
+			if START_EXAM.has_point(p):
+				game.loadout_focus = 2
+				game.choose_loadout_action()
 			elif STORY.has_point(p):
-				game.start_story()
+				game.loadout_focus = 3
+				game.choose_loadout_action()
 			for i in LOADOUT.size():
 				if LOADOUT[i].has_point(p):
-					game.edit_slot = i
+					game.loadout_focus = i
 					if p.x - LOADOUT[i].position.x < 27:
 						game.cycle_weapon(i, -1)
 					elif LOADOUT[i].end.x - p.x < 27:
@@ -193,14 +233,13 @@ func _draw() -> void:
 	var title_screen: bool = game.state == "title"
 	if world_view:
 		background()
-		if not title_screen and game.state != "story":
+		if game.state not in ["title", "story", "loadout"]:
 			fight()
 		return
 	if game.state == "story":
 		book()
 		return
 	if title_screen:
-		hero(Vector2(730, 456), 1, 3.1, true)
 		title()
 		if game.title_wipe > 0.0:
 			var radius: float = maxf(0.1, 570.0 * ease(1.0 - game.title_wipe / game.TITLE_WIPE, -2.0))
@@ -212,6 +251,9 @@ func _draw() -> void:
 					opening + direction * 1120.0,
 					opening + Vector2.from_angle(TAU * (i + 1) / 96.0) * 1120.0,
 					opening + Vector2.from_angle(TAU * (i + 1) / 96.0) * radius]), INK)
+	elif game.state == "loadout":
+		hero(Vector2(730, 456), 1, 3.1, true)
+		loadout_screen()
 	else:
 		hud()
 		if game.state == "fight":
@@ -275,6 +317,29 @@ func background() -> void:
 
 
 func title() -> void:
+	var backdrop: Texture2D = ui.get("title_bg", menu_backdrop)
+	var size := backdrop.get_size() * menu_backdrop_scale
+	var origin := menu_backdrop_origin
+	if backdrop != menu_backdrop:
+		size *= maxf(1056.0 / size.x, 594.0 / size.y)
+		origin = Vector2(480, 270) - size * 0.5
+	var drift := Vector2(sin(game.clock * 0.34) * 4, sin(game.clock * 0.23) * 2)
+	draw_texture_rect(backdrop, Rect2(origin + drift, size), false)
+	draw_rect(Rect2(0, 0, 960, 540), menu_tint)
+	for i in snow.size():
+		var p := Vector2(fposmod(snow[i].x + sin(game.clock * 0.7 + i) * 20, 960),
+			fposmod(snow[i].y + game.clock * (12 + (i % 5) * 5), 540))
+		draw_circle(p, 0.8 + (i % 5) * 0.32, Color(0.95, 0.94, 1.0, 0.26 + (i % 4) * 0.09), true, -1.0, true)
+	if not draw_ui("title_logo", menu_logo):
+		center("Crunch Before", Vector2(480, 151), 70, CREAM, true)
+		center("Christmas", Vector2(480, 248), 85, CREAM, true)
+	if not draw_ui("name_card_sipu", menu_name):
+		plate(Rect2(354, 332, 252, 71), CREAM, 3)
+		center("SIPU  •  CS STUDENT", Vector2(480, 376), 24, INK, true)
+	button(menu_play, "PLAY", RED, game.title_armed and not game.using_pointer, "play", false)
+
+
+func loadout_screen() -> void:
 	draw_rect(Rect2(0, 0, 960, 540), Color(0.055, 0.044, 0.09, 0.24))
 	plate(Rect2(52, 56, 498, 413), CREAM, 9)
 	draw_rect(Rect2(67, 70, 467, 386), Color("#b68c67"), false, 1.0)
@@ -288,16 +353,16 @@ func title() -> void:
 	label("01   /   DATA STRUCTURES", Vector2(94, 256), 17, RED)
 	for i in LOADOUT.size():
 		var r: Rect2 = LOADOUT[i]
-		plate(r, GOLD if game.edit_slot == i else Color("#e1d1b7"), 2)
+		plate(r, GOLD if game.loadout_focus == i else Color("#e1d1b7"), 2)
 		var weapon: int = game.loadout[i]
 		label("‹", r.position + Vector2(9, 21), 24, INK)
 		label("›", r.end - Vector2(19, 8), 24, INK)
 		label("%s:  %s" % ["Starting" if i == 0 else "Backup", game.WEAPONS[weapon]], r.position + Vector2(30, 20), 17, INK)
 		label(["Fast • straight", "Fan • close range", "Seeks • low power", "Heavy • bounces"][weapon], r.position + Vector2(272, 20), 14, NAVY)
-	button(PLAY, "START EXAM", RED, true, "start")
-	button(STORY, "PROLOGUE", NAVY)
-	label("D-PAD: UP/DOWN SLOT, LEFT/RIGHT WEAPON   •   X START" if game.using_pad else
-		"UP/DOWN SLOT   •   LEFT/RIGHT WEAPON   •   ENTER START", Vector2(95, 438), 13, NAVY)
+	button(START_EXAM, "START EXAM", RED, game.loadout_focus == 2, "start")
+	button(STORY, "PROLOGUE", NAVY, game.loadout_focus == 3)
+	label("D-PAD: SELECT / CHANGE WEAPON  •  X CONFIRM  •  B BACK" if game.using_pad else
+		"ARROWS: SELECT / CHANGE WEAPON  •  ENTER CONFIRM  •  ESC BACK", Vector2(95, 438), 13, NAVY)
 	if not draw_ui("name_card_sipu", Rect2(651, 449, 162, 61)):
 		plate(Rect2(592, 461, 279, 32), NAVY, 3)
 		center(Reel.HERO.name.to_upper() + "   •   CS STUDENT", Vector2(732, 483), 17, CREAM)
@@ -1044,11 +1109,11 @@ func draw_ui(key: String, r: Rect2) -> bool:
 	return true
 
 
-func button(r: Rect2, value: String, color: Color, focused: bool = false, sprite: String = "") -> void:
+func button(r: Rect2, value: String, color: Color, focused: bool = false, sprite: String = "", overscan: bool = true) -> void:
 	var hover := r.has_point(get_local_mouse_position())
 	var down: bool = hover and game.menu_mouse_state == game.state and r.has_point(game.menu_mouse_origin)
 	var pose := "pressed" if down else ("hover" if focused or (hover and not game.using_pad) else "normal")
-	if not sprite.is_empty() and draw_ui("buttons/%s_%s" % [sprite, pose], r.grow_individual(2, 13, 2, 13)):
+	if not sprite.is_empty() and draw_ui("buttons/%s_%s" % [sprite, pose], r.grow_individual(2, 13, 2, 13) if overscan else r):
 		return
 	if focused:
 		plate(r.grow(4), GOLD, 2)

@@ -662,5 +662,79 @@
       "grade_d",
       "grade_f"
     ]
+  },
+  "title_screen": {
+    "frame_size": [
+      1920,
+      1080
+    ],
+    "position_origin": "top_left",
+    "fallback": "title_screen_1080p.png",
+    "layers": [
+      {
+        "file": "../bg/bg_far.png",
+        "position": [
+          0,
+          0
+        ],
+        "scale": 1,
+        "z": 0,
+        "source_rect": [
+          96,
+          54,
+          1920,
+          1080
+        ]
+      },
+      {
+        "color_rgba": [
+          26,
+          18,
+          44,
+          48
+        ],
+        "frame_size": [
+          1920,
+          1080
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "scale": 1,
+        "z": 1
+      },
+      {
+        "sprite": "title_logo",
+        "file": "title_logo.png",
+        "position": [
+          462,
+          82
+        ],
+        "scale": 1,
+        "z": 2
+      },
+      {
+        "sprite": "name_card_sipu",
+        "file": "name_card_sipu.png",
+        "position": [
+          707,
+          642
+        ],
+        "scale": 1,
+        "z": 3
+      },
+      {
+        "sprite": "buttons/play_normal",
+        "file": "buttons/play_normal.png",
+        "position": [
+          752,
+          824
+        ],
+        "scale": 1,
+        "z": 4,
+        "button": "play"
+      }
+    ]
   }
 }

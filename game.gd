@@ -46,6 +46,7 @@ var title_wipe := 0.0
 var title_armed := false
 var menu_mouse_state := ""
 var menu_mouse_origin := Vector2.ZERO
+var using_pointer := true
 var film_enabled := true
 var clock := 0.0
 var elapsed := 0.0
@@ -122,7 +123,7 @@ var victory_timer := 0.0
 var defeat_time := 0.0
 var loadout := [0, 1]
 var selected := 0
-var edit_slot := 0
+var loadout_focus := 2
 var menu_focus := 0
 
 
@@ -248,8 +249,12 @@ func cycle_weapon(slot: int, direction: int) -> void:
 func _input(event: InputEvent) -> void:
 	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.55):
 		using_pad = true
+		using_pointer = false
 	elif (event is InputEventKey and event.pressed) or (event is InputEventMouseButton and event.pressed):
 		using_pad = false
+		using_pointer = event is InputEventMouseButton
+	elif event is InputEventMouseMotion:
+		using_pointer = true
 	var button := _button_id(event)
 	if not button.is_empty() and not event.is_echo():
 		if event.is_pressed():
@@ -321,15 +326,24 @@ func _physics_process(dt: float) -> void:
 			title_armed = title_wipe <= 0.0 and story_buttons.is_empty()
 			return
 		if Input.is_action_just_pressed("accept"):
-			start_fight()
+			open_loadout()
+		return
+	if state == "loadout":
+		if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("back"):
+			state = "title"
 		elif Input.is_action_just_pressed("replay"):
 			start_story()
-		elif Input.is_action_just_pressed("up") or Input.is_action_just_pressed("down"):
-			edit_slot = 1 - edit_slot
-		elif Input.is_action_just_pressed("left"):
-			cycle_weapon(edit_slot, -1)
-		elif Input.is_action_just_pressed("right"):
-			cycle_weapon(edit_slot, 1)
+		elif Input.is_action_just_pressed("up"):
+			loadout_focus = posmod(loadout_focus - 1, 4)
+		elif Input.is_action_just_pressed("down"):
+			loadout_focus = posmod(loadout_focus + 1, 4)
+		elif Input.is_action_just_pressed("left") or Input.is_action_just_pressed("right"):
+			if loadout_focus < 2:
+				cycle_weapon(loadout_focus, -1 if Input.is_action_just_pressed("left") else 1)
+			else:
+				loadout_focus = 5 - loadout_focus
+		elif Input.is_action_just_pressed("accept"):
+			choose_loadout_action()
 		return
 	if state == "victory":
 		_decay_feedback(dt)
@@ -423,6 +437,19 @@ func menu_choose(choice: int) -> void:
 		state = "fight"
 	else:
 		start_fight()
+
+
+func open_loadout() -> void:
+	if state == "title" and title_armed:
+		loadout_focus = 2
+		state = "loadout"
+
+
+func choose_loadout_action() -> void:
+	if loadout_focus == 2:
+		start_fight()
+	elif loadout_focus == 3:
+		start_story()
 
 
 func start_story() -> void:

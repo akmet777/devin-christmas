@@ -116,6 +116,8 @@ func _check_story(game: Node) -> void:
 	game._input(click)
 	game._physics_process(game.STORY_SKIP)
 	_expect(game.state == "title" and not game.title_armed, "one held button skips with a closed title gate")
+	game.studio.click(game.studio.menu_play.get_center())
+	_expect(game.state == "title", "PLAY respects the prologue input gate")
 	game._physics_process(game.TITLE_WIPE + 0.01)
 	_expect(not game.title_armed, "title stays gated until every held button is released")
 	x.pressed = false
@@ -124,6 +126,12 @@ func _check_story(game: Node) -> void:
 	game._input(click)
 	game._physics_process(0.02)
 	_expect(game.title_armed and game.state == "title", "releasing controls arms a fresh title input")
+	_expect(game.studio.menu_play.position == Vector2(376, 412) and game.studio.menu_backdrop_origin == Vector2(-48, -27),
+		"the title screen uses the manifest PLAY placement and campus crop")
+	game.studio.click(game.studio.menu_play.get_center())
+	_expect(game.state == "loadout" and game.loadout_focus == 2, "PLAY opens the loadout with Start Exam focused")
+	game.studio.click(game.studio.STORY.get_center())
+	_expect(game.state == "story" and game.story_step == 0, "the loadout can replay the prologue")
 
 
 func _check_running_shots(game: Node) -> void:
