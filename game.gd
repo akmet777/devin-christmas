@@ -1089,6 +1089,8 @@ func attack_windup() -> float:
 				var until_jump := launch - jump_lesson
 				return 1.0 - until_jump / WINDUP if until_jump < WINDUP else 0.0
 			elif attack_index in [3, 4, 5]:
+				if tower.is_empty() or tower.back().get("parried", false):
+					return 0.0
 				launch = stack_pop_times()[attack_index - 3]
 		1:
 			var queue_times := QUEUE_OPEN if attack_cycle == 0 else QUEUE_SPAWN

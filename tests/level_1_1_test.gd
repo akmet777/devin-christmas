@@ -121,6 +121,13 @@ func _run() -> void:
 	_advance_attack(game, 1.94)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [2, 1, 0], "Stack pops in LIFO order")
 	_expect(game.enemies.size() == 3 and game.enemies[1].pink, "Stack's middle pop is parryable")
+	game.attack_index = 4
+	game.attack_time = game.stack_pop_times()[1] - 0.10
+	game.tower.append({"tier": 1, "pink": true})
+	_expect(game.attack_windup() > 0.0, "the high lane warns before launch")
+	game.tower.back()["parried"] = true
+	_expect(game.attack_windup() == 0.0, "the Stack pose and lane warning clear when the block is parried")
+	game.tower.clear()
 
 	game.damage_boss(game.boss_hp + 25.0, game.BOSS, game.GOLD, true)
 	_expect(game.phase == 1 and game.enemies.is_empty(), "first clear advances to an empty Queue arena")

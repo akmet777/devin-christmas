@@ -708,9 +708,7 @@ func stack_lane_tell(item: Dictionary) -> void:
 	var color := PINK if item.pink else GOLD
 	draw_line(badge, lane, INK, 8, true)
 	draw_line(badge, lane, color, 3, true)
-	var warning: Texture2D = ui.get("lane_warning")
-	if warning:
-		draw_texture_rect(warning, Rect2(badge + Vector2(24, -18.5), Vector2(60, 37)), false)
+	draw_fx("lane_warning", badge + Vector2(54, 0), 60.0)
 	plate(Rect2(badge - Vector2(19, 18), Vector2(38, 36)), color, 4)
 	center("#" + str(item.tier + 1), badge + Vector2(0, 7), 20, INK, true)
 
@@ -1174,7 +1172,7 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 	elif windup > 0.0:
 		pose = "telegraph"
 		if key == "stack":
-			var tier: int = game.tower.back().tier if not game.tower.is_empty() else 2
+			var tier: int = 2 if game.jump_lesson >= 0.0 and game.jump_lesson < game.STACK_JUMP_LAUNCH else game.tower.back().tier
 			var lane: Vector2 = game.stack_lane(tier)
 			var lane_pose := "telegraph_high" if game.stack_lane_is_high(lane.y) else "telegraph_low"
 			if clips.clips.has(lane_pose):
