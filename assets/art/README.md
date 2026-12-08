@@ -6,3 +6,9 @@
 - `hero/cursor/` contains 30 transparent, right-facing PNGs at 1× on a consistent 256 × 224 canvas for a roughly 180 px tall hero at 1920 × 1080. The origin for placement is the shared foot baseline at **(128, 204)**, or **(256, 408)** in the sources.
 - `hero/manifest.json` lists the ordered drawings, source documents, loop status, and timing. The animation timebase is 24 fps; each drawing's `hold` is its duration in ticks on that timebase (usually two). The jump poses are keyed to gameplay events: anticipation, rise, fall, and land. The running shots are single action poses to insert into the run cycle.
 - Muzzles are pixel coordinates from the top-left of each shooting drawing. To position a shot from the character origin, subtract the pivot and mirror the resulting X offset when facing left. The suggested hurtbox rectangle is relative to the pivot; it excludes accessories and effects, and is not meant to resize per drawing.
+
+## Data Structures (boss) and combat sprites
+
+- `boss/manifest.json` groups the same animation records under `phases.stack`, `phases.queue`, and `phases.binary_tree`. Each phase faces left and uses an 832 × 680 canvas with foot pivot **(416, 630)**. Boss artwork stands roughly 500 px tall at idle; wind-ups, transformations, and defeats change silhouette. The collapse tag is `boss_knockout`; `transition` is separate.
+- `fx/manifest.json` identifies player projectiles, harmful enemy projectiles, parryable projectiles, and standalone effects. The parry box and parry node use **#ff5fa8**. The pink burst is feedback for a parry, not a projectile.
+- `boss/src/` and `fx/src/` hold the 2× Krita sources with named layers for individual drawings. Some authored hit flashes and sweep strokes overlap the boss silhouette and remain part of those poses.

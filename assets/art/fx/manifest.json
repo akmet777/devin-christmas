@@ -1,0 +1,467 @@
+{
+  "sprites": {
+    "stack_block": {
+      "file": "sprites/stack_block.png",
+      "frame_size": [
+        91,
+        64
+      ],
+      "pivot": [
+        45,
+        32
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "stack_base_hurt_accents": {
+      "file": "sprites/stack_base_hurt_accents.png",
+      "frame_size": [
+        183,
+        185
+      ],
+      "pivot": [
+        91,
+        92
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "stack_push_block": {
+      "file": "sprites/stack_push_block.png",
+      "frame_size": [
+        124,
+        65
+      ],
+      "pivot": [
+        62,
+        32
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "stack_throw_block": {
+      "file": "sprites/stack_throw_block.png",
+      "frame_size": [
+        91,
+        69
+      ],
+      "pivot": [
+        45,
+        34
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "stack_more_hurt_accents": {
+      "file": "sprites/stack_more_hurt_accents.png",
+      "frame_size": [
+        185,
+        43
+      ],
+      "pivot": [
+        92,
+        21
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "queue_red_box": {
+      "file": "sprites/queue_red_box.png",
+      "frame_size": [
+        91,
+        75
+      ],
+      "pivot": [
+        45,
+        37
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "queue_parry_box": {
+      "file": "sprites/queue_parry_box.png",
+      "frame_size": [
+        60,
+        82
+      ],
+      "pivot": [
+        30,
+        41
+      ],
+      "kind": "enemy_projectile",
+      "parryable": true,
+      "source": "src/phase_effects.kra"
+    },
+    "queue_base_hurt_accents": {
+      "file": "sprites/queue_base_hurt_accents.png",
+      "frame_size": [
+        185,
+        109
+      ],
+      "pivot": [
+        92,
+        54
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "queue_base_dizzy": {
+      "file": "sprites/queue_base_dizzy.png",
+      "frame_size": [
+        246,
+        116
+      ],
+      "pivot": [
+        123,
+        58
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "queue_more_dizzy": {
+      "file": "sprites/queue_more_dizzy.png",
+      "frame_size": [
+        201,
+        246
+      ],
+      "pivot": [
+        100,
+        123
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "tree_red_node": {
+      "file": "sprites/tree_red_node.png",
+      "frame_size": [
+        72,
+        77
+      ],
+      "pivot": [
+        36,
+        38
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "tree_parry_node": {
+      "file": "sprites/tree_parry_node.png",
+      "frame_size": [
+        64,
+        77
+      ],
+      "pivot": [
+        32,
+        38
+      ],
+      "kind": "enemy_projectile",
+      "parryable": true,
+      "source": "src/phase_effects.kra"
+    },
+    "binary_tree_base_hurt_accents": {
+      "file": "sprites/binary_tree_base_hurt_accents.png",
+      "frame_size": [
+        185,
+        182
+      ],
+      "pivot": [
+        92,
+        91
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "binary_tree_base_dizzy": {
+      "file": "sprites/binary_tree_base_dizzy.png",
+      "frame_size": [
+        228,
+        246
+      ],
+      "pivot": [
+        114,
+        123
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "tree_intro_rays": {
+      "file": "sprites/tree_intro_rays.png",
+      "frame_size": [
+        73,
+        158
+      ],
+      "pivot": [
+        36,
+        79
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "tree_sweep_lines": {
+      "file": "sprites/tree_sweep_lines.png",
+      "frame_size": [
+        146,
+        214
+      ],
+      "pivot": [
+        73,
+        107
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "binary_tree_more_dizzy": {
+      "file": "sprites/binary_tree_more_dizzy.png",
+      "frame_size": [
+        220,
+        246
+      ],
+      "pivot": [
+        110,
+        123
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/phase_effects.kra"
+    },
+    "pen_shot": {
+      "file": "sprites/pen_shot.png",
+      "frame_size": [
+        102,
+        37
+      ],
+      "pivot": [
+        51,
+        18
+      ],
+      "kind": "player_projectile",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "pen_muzzle": {
+      "file": "sprites/pen_muzzle.png",
+      "frame_size": [
+        129,
+        107
+      ],
+      "pivot": [
+        64,
+        53
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "pen_impact": {
+      "file": "sprites/pen_impact.png",
+      "frame_size": [
+        136,
+        115
+      ],
+      "pivot": [
+        68,
+        57
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "pen_ex": {
+      "file": "sprites/pen_ex.png",
+      "frame_size": [
+        165,
+        80
+      ],
+      "pivot": [
+        82,
+        40
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "paper_spread": {
+      "file": "sprites/paper_spread.png",
+      "frame_size": [
+        68,
+        66
+      ],
+      "pivot": [
+        34,
+        33
+      ],
+      "kind": "player_projectile",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "paper_unfold": {
+      "file": "sprites/paper_unfold.png",
+      "frame_size": [
+        80,
+        59
+      ],
+      "pivot": [
+        40,
+        29
+      ],
+      "kind": "player_projectile",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "paper_impact": {
+      "file": "sprites/paper_impact.png",
+      "frame_size": [
+        140,
+        137
+      ],
+      "pivot": [
+        70,
+        68
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "paper_ex": {
+      "file": "sprites/paper_ex.png",
+      "frame_size": [
+        160,
+        151
+      ],
+      "pivot": [
+        80,
+        75
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "highlighter_homing": {
+      "file": "sprites/highlighter_homing.png",
+      "frame_size": [
+        103,
+        60
+      ],
+      "pivot": [
+        51,
+        30
+      ],
+      "kind": "player_projectile",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "highlighter_impact": {
+      "file": "sprites/highlighter_impact.png",
+      "frame_size": [
+        132,
+        135
+      ],
+      "pivot": [
+        66,
+        67
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "eraser_lob": {
+      "file": "sprites/eraser_lob.png",
+      "frame_size": [
+        69,
+        55
+      ],
+      "pivot": [
+        34,
+        27
+      ],
+      "kind": "player_projectile",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "eraser_impact": {
+      "file": "sprites/eraser_impact.png",
+      "frame_size": [
+        133,
+        109
+      ],
+      "pivot": [
+        66,
+        54
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "enemy_red_block": {
+      "file": "sprites/enemy_red_block.png",
+      "frame_size": [
+        105,
+        69
+      ],
+      "pivot": [
+        52,
+        34
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "enemy_red_bauble": {
+      "file": "sprites/enemy_red_bauble.png",
+      "frame_size": [
+        96,
+        98
+      ],
+      "pivot": [
+        48,
+        49
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    },
+    "enemy_parry_box": {
+      "file": "sprites/enemy_parry_box.png",
+      "frame_size": [
+        101,
+        98
+      ],
+      "pivot": [
+        50,
+        49
+      ],
+      "kind": "enemy_projectile",
+      "parryable": true,
+      "source": "src/projectiles.kra"
+    },
+    "parry_burst": {
+      "file": "sprites/parry_burst.png",
+      "frame_size": [
+        154,
+        143
+      ],
+      "pivot": [
+        77,
+        71
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/projectiles.kra"
+    }
+  },
+  "parry_color": "#ff5fa8"
+}
