@@ -7,12 +7,14 @@
 - `hero/manifest.json` lists the ordered drawings, source documents, loop status, and timing. The animation timebase is 24 fps; each drawing's `hold` is its duration in ticks on that timebase. The jump poses are keyed to gameplay events: anticipation, rise, fall, and land.
 - Idle, run, and both running shots use 16 unique drawings with one tick each. The three run cycles share stride timing, so keep the frame index when switching aim while running. Their current sources are the corresponding `*_loop.kra` documents; the original sources are retained.
 - Dash spans four ticks (167 ms, the closest whole-tick duration to 180 ms), and parry spans six. Jump includes preload, rise, apex, fall, and landing drawings; use the gameplay jump trajectory for vertical placement. `defeat` replaces the player's old `knockout` tag; `death` is still the separate ghost pose. Victory is a 16-drawing loop. Draw `dash_streak`, `parry_smear`, and `fx_pop` from the FX manifest separately.
+- `duck_enter`, `duck_idle`, `duck_shoot`, and `duck_exit` share the standing baseline. `jump_roll` uses a ball-center pivot; mirror its right-facing frames for leftward motion. `jump_roll_land` returns to the normal foot pivot. `ultimate` has frame-local `icon_anchor` and `beam_origin` coordinates for the separate effects; the points can be above the hero canvas.
 - Muzzles are pixel coordinates from the top-left of each shooting drawing. To position a shot from the character origin, subtract the pivot and mirror the resulting X offset when facing left. The suggested hurtbox rectangle is relative to the pivot; it excludes accessories and effects, and is not meant to resize per drawing.
 
 ## Data Structures (boss) and combat sprites
 
 - `boss/manifest.json` groups the same animation records under `phases.stack`, `phases.queue`, and `phases.binary_tree`. Each phase faces left and uses an 832 × 680 canvas with foot pivot **(416, 630)**. Boss artwork stands roughly 500 px tall at idle; wind-ups, transformations, and defeats change silhouette. The collapse tag is `boss_knockout`; `transition` is separate.
 - `fx/manifest.json` identifies player projectiles, harmful enemy projectiles, parryable projectiles, and standalone effects. The parry box and parry node use **#ff5fa8**. The pink burst is feedback for a parry, not a projectile.
+- Devin's ultimate effects are in `fx/manifest.json` under `animations`, with the same 24 fps/tick timing as the hero. Tile `devin_beam_loop` horizontally three times for 1920 px of art; its suggested hitbox is 64 px high around the beam origin.
 - `boss/src/` and `fx/src/` hold the 2× Krita sources with named layers for individual drawings. Some authored hit flashes and sweep strokes overlap the boss silhouette and remain part of those poses.
 
 ## ELTE arena

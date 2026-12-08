@@ -975,6 +975,645 @@
           "hold": 2
         }
       ]
+    },
+    "duck_enter": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hero_prone_ultimate.kra",
+      "frames": [
+        {
+          "file": "cursor/duck_enter_0001.png",
+          "pose": "Duck stand",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_enter_0002.png",
+          "pose": "Duck dip",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_enter_0003.png",
+          "pose": "Duck dive",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_enter_0004.png",
+          "pose": "Duck stretch",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_enter_0005.png",
+          "pose": "Duck belly hit",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_enter_0006.png",
+          "pose": "Duck down",
+          "hold": 1
+        }
+      ]
+    },
+    "duck_idle": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 12,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": true,
+      "source": "src/hero_prone_ultimate.kra",
+      "frames": [
+        {
+          "file": "cursor/duck_idle_0001.png",
+          "pose": "Duck breathe 01",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_idle_0002.png",
+          "pose": "Duck breathe 02",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_idle_0003.png",
+          "pose": "Duck breathe 03",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_idle_0004.png",
+          "pose": "Duck breathe 04",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_idle_0005.png",
+          "pose": "Duck breathe 05",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_idle_0006.png",
+          "pose": "Duck breathe 06",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_idle_0007.png",
+          "pose": "Duck breathe 07",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_idle_0008.png",
+          "pose": "Duck breathe 08",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_idle_0009.png",
+          "pose": "Duck breathe 09",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_idle_0010.png",
+          "pose": "Duck breathe 10",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_idle_0011.png",
+          "pose": "Duck breathe 11",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_idle_0012.png",
+          "pose": "Duck breathe 12",
+          "hold": 1
+        }
+      ]
+    },
+    "duck_shoot": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 12,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": true,
+      "source": "src/hero_prone_ultimate.kra",
+      "frames": [
+        {
+          "file": "cursor/duck_shoot_0001.png",
+          "pose": "Duck fire 01",
+          "hold": 1,
+          "muzzle": [
+            210,
+            178
+          ]
+        },
+        {
+          "file": "cursor/duck_shoot_0002.png",
+          "pose": "Duck fire 02",
+          "hold": 1,
+          "muzzle": [
+            207,
+            178
+          ]
+        },
+        {
+          "file": "cursor/duck_shoot_0003.png",
+          "pose": "Duck fire 03",
+          "hold": 1,
+          "muzzle": [
+            208,
+            178
+          ]
+        },
+        {
+          "file": "cursor/duck_shoot_0004.png",
+          "pose": "Duck fire 04",
+          "hold": 1,
+          "muzzle": [
+            209,
+            178
+          ]
+        },
+        {
+          "file": "cursor/duck_shoot_0005.png",
+          "pose": "Duck fire 05",
+          "hold": 1,
+          "muzzle": [
+            209,
+            178
+          ]
+        },
+        {
+          "file": "cursor/duck_shoot_0006.png",
+          "pose": "Duck fire 06",
+          "hold": 1,
+          "muzzle": [
+            209,
+            178
+          ]
+        },
+        {
+          "file": "cursor/duck_shoot_0007.png",
+          "pose": "Duck fire 07",
+          "hold": 1,
+          "muzzle": [
+            209,
+            178
+          ]
+        },
+        {
+          "file": "cursor/duck_shoot_0008.png",
+          "pose": "Duck fire 08",
+          "hold": 1,
+          "muzzle": [
+            206,
+            178
+          ]
+        },
+        {
+          "file": "cursor/duck_shoot_0009.png",
+          "pose": "Duck fire 09",
+          "hold": 1,
+          "muzzle": [
+            207,
+            179
+          ]
+        },
+        {
+          "file": "cursor/duck_shoot_0010.png",
+          "pose": "Duck fire 10",
+          "hold": 1,
+          "muzzle": [
+            209,
+            179
+          ]
+        },
+        {
+          "file": "cursor/duck_shoot_0011.png",
+          "pose": "Duck fire 11",
+          "hold": 1,
+          "muzzle": [
+            210,
+            179
+          ]
+        },
+        {
+          "file": "cursor/duck_shoot_0012.png",
+          "pose": "Duck fire 12",
+          "hold": 1,
+          "muzzle": [
+            210,
+            178
+          ]
+        }
+      ]
+    },
+    "duck_exit": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 5,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hero_prone_ultimate.kra",
+      "frames": [
+        {
+          "file": "cursor/duck_exit_0001.png",
+          "pose": "Duck lift",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_exit_0002.png",
+          "pose": "Duck push off",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_exit_0003.png",
+          "pose": "Duck kneel",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_exit_0004.png",
+          "pose": "Duck rise",
+          "hold": 1
+        },
+        {
+          "file": "cursor/duck_exit_0005.png",
+          "pose": "Duck settle",
+          "hold": 1
+        }
+      ]
+    },
+    "ultimate": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 16,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hero_prone_ultimate.kra",
+      "frames": [
+        {
+          "file": "cursor/ultimate_0001.png",
+          "pose": "Ultimate gather 1",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            10
+          ],
+          "beam_origin": [
+            169,
+            13
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0002.png",
+          "pose": "Ultimate gather 2",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            7
+          ],
+          "beam_origin": [
+            169,
+            10
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0003.png",
+          "pose": "Ultimate leap 1",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            -20
+          ],
+          "beam_origin": [
+            169,
+            -17
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0004.png",
+          "pose": "Ultimate leap 2",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            -20
+          ],
+          "beam_origin": [
+            169,
+            -17
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0005.png",
+          "pose": "Ultimate arms up 1",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            -20
+          ],
+          "beam_origin": [
+            169,
+            -17
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0006.png",
+          "pose": "Ultimate arms up 2",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            -20
+          ],
+          "beam_origin": [
+            169,
+            -17
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0007.png",
+          "pose": "Ultimate summon 1",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            15
+          ],
+          "beam_origin": [
+            169,
+            18
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0008.png",
+          "pose": "Ultimate summon 2",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            11
+          ],
+          "beam_origin": [
+            169,
+            14
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0009.png",
+          "pose": "Ultimate brace 1",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            17
+          ],
+          "beam_origin": [
+            169,
+            20
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0010.png",
+          "pose": "Ultimate brace 2",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            14
+          ],
+          "beam_origin": [
+            169,
+            17
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0011.png",
+          "pose": "Ultimate fire 1",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            21
+          ],
+          "beam_origin": [
+            169,
+            24
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0012.png",
+          "pose": "Ultimate fire 2",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            17
+          ],
+          "beam_origin": [
+            169,
+            20
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0013.png",
+          "pose": "Ultimate hold 1",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            21
+          ],
+          "beam_origin": [
+            169,
+            24
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0014.png",
+          "pose": "Ultimate hold 2",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            18
+          ],
+          "beam_origin": [
+            169,
+            21
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0015.png",
+          "pose": "Ultimate landing 1",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            17
+          ],
+          "beam_origin": [
+            169,
+            20
+          ]
+        },
+        {
+          "file": "cursor/ultimate_0016.png",
+          "pose": "Ultimate landing 2",
+          "hold": 1,
+          "icon_anchor": [
+            130,
+            14
+          ],
+          "beam_origin": [
+            169,
+            17
+          ]
+        }
+      ]
+    },
+    "jump_roll": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 12,
+      "fps": 24,
+      "pivot": [
+        128,
+        112
+      ],
+      "loop": true,
+      "source": "src/jump_roll.kra",
+      "frames": [
+        {
+          "file": "cursor/jump_roll_0001.png",
+          "pose": "Jump roll 01",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_0002.png",
+          "pose": "Jump roll 02",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_0003.png",
+          "pose": "Jump roll 03",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_0004.png",
+          "pose": "Jump roll 04",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_0005.png",
+          "pose": "Jump roll 05",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_0006.png",
+          "pose": "Jump roll 06",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_0007.png",
+          "pose": "Jump roll 07",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_0008.png",
+          "pose": "Jump roll 08",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_0009.png",
+          "pose": "Jump roll 09",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_0010.png",
+          "pose": "Jump roll 10",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_0011.png",
+          "pose": "Jump roll 11",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_0012.png",
+          "pose": "Jump roll 12",
+          "hold": 1
+        }
+      ],
+      "suggested_hitbox": {
+        "x": -52,
+        "y": -52,
+        "width": 104,
+        "height": 104
+      }
+    },
+    "jump_roll_land": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/jump_roll.kra",
+      "frames": [
+        {
+          "file": "cursor/jump_roll_land_0001.png",
+          "pose": "Roll uncurl",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_land_0002.png",
+          "pose": "Roll reach",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_land_0003.png",
+          "pose": "Roll landing squash",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_land_0004.png",
+          "pose": "Roll rebound",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_land_0005.png",
+          "pose": "Roll recover",
+          "hold": 1
+        },
+        {
+          "file": "cursor/jump_roll_land_0006.png",
+          "pose": "Roll settle",
+          "hold": 1
+        }
+      ]
     }
   }
 }
