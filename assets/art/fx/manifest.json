@@ -3,16 +3,17 @@
     "stack_block": {
       "file": "sprites/stack_block.png",
       "frame_size": [
-        91,
-        64
+        80,
+        56
       ],
       "pivot": [
-        45,
-        32
+        40,
+        28
       ],
       "kind": "enemy_projectile",
       "parryable": false,
-      "source": "src/phase_effects.kra"
+      "source": "src/phase_effects.kra",
+      "display_scale": 1
     },
     "stack_base_hurt_accents": {
       "file": "sprites/stack_base_hurt_accents.png",
@@ -45,16 +46,17 @@
     "stack_throw_block": {
       "file": "sprites/stack_throw_block.png",
       "frame_size": [
-        91,
-        69
+        80,
+        60
       ],
       "pivot": [
-        45,
-        34
+        40,
+        30
       ],
       "kind": "enemy_projectile",
       "parryable": false,
-      "source": "src/phase_effects.kra"
+      "source": "src/phase_effects.kra",
+      "display_scale": 1
     },
     "stack_more_hurt_accents": {
       "file": "sprites/stack_more_hurt_accents.png",
@@ -421,16 +423,17 @@
     "enemy_red_block": {
       "file": "sprites/enemy_red_block.png",
       "frame_size": [
-        105,
-        69
+        80,
+        53
       ],
       "pivot": [
-        52,
-        34
+        40,
+        26
       ],
       "kind": "enemy_projectile",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "enemy_red_bauble": {
       "file": "sprites/enemy_red_bauble.png",
@@ -449,16 +452,17 @@
     "enemy_parry_box": {
       "file": "sprites/enemy_parry_box.png",
       "frame_size": [
-        101,
-        98
+        80,
+        78
       ],
       "pivot": [
-        50,
-        49
+        40,
+        39
       ],
       "kind": "enemy_projectile",
       "parryable": true,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "parry_burst": {
       "file": "sprites/parry_burst.png",
@@ -544,6 +548,21 @@
       "kind": "effect",
       "parryable": false,
       "source": "src/lane_warning.kra",
+      "display_scale": 1
+    },
+    "stack_number_badge": {
+      "file": "sprites/stack_number_badge.png",
+      "frame_size": [
+        32,
+        32
+      ],
+      "pivot": [
+        16,
+        16
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/stack_number_badge.kra",
       "display_scale": 1
     }
   },

@@ -1107,6 +1107,30 @@
         540
       ],
       "source": "src/boss_select_bg.svg"
+    },
+    "comic_panel_cover": {
+      "file": "comic_panel_cover.png",
+      "frame_size": [
+        914,
+        506
+      ],
+      "pivot": [
+        457,
+        253
+      ],
+      "source": "src/comic_panel_cover.kra"
+    },
+    "comic_panel_cover_wide": {
+      "file": "comic_panel_cover_wide.png",
+      "frame_size": [
+        914,
+        244
+      ],
+      "pivot": [
+        457,
+        122
+      ],
+      "source": "src/comic_panel_cover_wide.kra"
     }
   },
   "buttons": {
