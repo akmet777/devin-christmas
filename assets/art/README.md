@@ -20,6 +20,12 @@
 - At 1920 × 1080, the plank band begins at y=925 and the suggested contact baseline is y=1010. Use either `bg_front.png` or the positioned sprites in `bg/props/`, not both.
 - `bg/src/` contains the layered Krita composite and the full overscan campus painting.
 
+## UI
+
+- `ui/manifest.json` lists the transparent sprite files, sizes, center pivots, and Krita source documents. The title screen combines `title_logo.png`, `name_card_sipu.png`, and the PLAY button.
+- The HUD includes HP.3 through HP.0, five grade cards, and the endterm clock. READY and KNOCKOUT are standalone banners. PAUSED and ENDTERM RESULTS are separate panels; the six grade stamps are separate sprites.
+- The nine buttons have normal, hover, and pressed states on a shared 416 × 224 canvas. START uses three authored drawings. The other hover and pressed states retain the illustration and letterforms of their normal state.
+
 ## Opening comic
 
 - `intro/manifest.json` lists the two 1920 × 1080 PNGs in reading order. Each page has three panels and is shown as a still.
