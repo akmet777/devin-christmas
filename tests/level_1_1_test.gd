@@ -32,6 +32,7 @@ func _run() -> void:
 		"idle wraps through the manifest beginning")
 	_check_story(game)
 	_check_running_shots(game)
+	_check_player_mechanics(game)
 
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
@@ -146,6 +147,45 @@ func _check_running_shots(game: Node) -> void:
 		_expect(game.studio.hero_frame() == frame and game.shots[0].p.is_equal_approx(fingertip),
 			"running shot starts at the displayed frame's fingertip")
 	game.clock = 0.0
+
+
+func _check_player_mechanics(game: Node) -> void:
+	game.start_fight()
+	game.intro = 0.0
+	var jump_keys := InputMap.action_get_events("jump")
+	_expect(jump_keys.any(func(event: InputEvent) -> bool: return event is InputEventKey and event.physical_keycode == KEY_SPACE)
+		and jump_keys.any(func(event: InputEvent) -> bool: return event is InputEventKey and event.physical_keycode == KEY_Z),
+		"Space and Z share the jump and air parry action")
+	Input.action_press("down")
+	Input.action_press("shoot")
+	game._update_player(1.0 / 60.0)
+	_expect(game.crouched and game.duck_blend > 0.0 and game.shots[0].v.y == 0.0 and game.shots[0].p.y > game.GROUND - 25.0,
+		"holding Down fires straight from a low prone muzzle")
+	game.spawn_enemy(game.position_in_arena - Vector2(0, 46), Vector2.ZERO, "block", false, 8.0)
+	game._update_enemies(1.0 / 60.0)
+	_expect(game.hp == 3, "a prone Sipu ducks a mid-height projectile")
+	Input.action_release("down")
+	Input.action_release("shoot")
+	Input.action_press("jump")
+	Input.action_press("right")
+	game.pending_jump = true
+	for i in 8:
+		game._update_player(1.0 / 60.0)
+	_expect(not game.grounded and game.roll_blend > 0.9 and game.roll_angle > 0.0, "lateral jump enters a forward roll")
+	Input.action_release("jump")
+	Input.action_release("right")
+	game.start_fight()
+	game.intro = 0.0
+	game.cards = 4.0
+	game._confirm_parry(game.position_in_arena)
+	_expect(game.cards == 5.0, "parry fills one complete Super card")
+	game._fire(0, true)
+	_expect(game.cards == 0.0 and game.super_charge > 0.0 and game.super_origin.y < game.GROUND - 90.0,
+		"five cards summon the ultimate above Sipu")
+	game._release_super()
+	_expect(game.super_beam == game.SUPER_BEAM_TIME and game.boss_hp == game.PHASE_HP[0] - 65.0 and game.hit_stop >= 0.1,
+		"ultimate casts a heavy beam across the arena")
+	game.start_fight()
 
 
 func _advance_attack(game: Node, seconds: float) -> void:

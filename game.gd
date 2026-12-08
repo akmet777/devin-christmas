@@ -10,6 +10,9 @@ const GROUND := 450.0
 const BOSS := Vector2(773, 316)
 const ARENA_END := 620.0
 const DASH_TIME := 0.18
+const DUCK_TRANSITION := 0.125
+const SUPER_CHARGE_TIME := 0.40
+const SUPER_BEAM_TIME := 0.66
 const PHASES := ["STACK", "QUEUE", "BINARY TREE"]
 const PHASE_HP := [112.0, 132.0, 145.0]
 const STACK_POP := [1.22, 1.83, 2.44]
@@ -69,6 +72,11 @@ var parry_point := Vector2.ZERO
 var land_pose := 0.0
 var hurt_stun := 0.0
 var crouched := false
+var duck_blend := 0.0
+var roll_blend := 0.0
+var roll_angle := 0.0
+var roll_age := 0.0
+var roll_land := 0.0
 var aim_locked := false
 var hit_stop := 0.0
 var hp := 3
@@ -185,6 +193,11 @@ func start_fight() -> void:
 	land_pose = 0.0
 	hurt_stun = 0.0
 	crouched = false
+	duck_blend = 0.0
+	roll_blend = 0.0
+	roll_angle = 0.0
+	roll_age = 0.0
+	roll_land = 0.0
 	aim_locked = false
 	hit_stop = 0.0
 	hp = 3
@@ -468,7 +481,7 @@ func _update_player(dt: float) -> void:
 	var y := signf(Input.get_axis("up", "down"))
 	var locked := Input.is_action_pressed("lock")
 	aim_locked = locked
-	crouched = grounded and y > 0 and x == 0.0 and not locked
+	crouched = grounded and y > 0 and dash <= 0.0 and hurt_stun <= 0.0
 	invulnerable = maxf(0.0, invulnerable - dt)
 	hurt_stun = maxf(0.0, hurt_stun - dt)
 	parry_window = maxf(0.0, parry_window - dt)
@@ -547,12 +560,26 @@ func _update_player(dt: float) -> void:
 			burst(position_in_arena, CREAM, 9)
 			can_dash = true
 			land_pose = 0.10
+			if roll_blend > 0.15:
+				roll_land = 0.13
 			audio.play_cue("land")
 		grounded = true
 		position_in_arena.y = GROUND
 		motion.y = 0
 	else:
 		grounded = false
+		roll_land = 0.0
+	roll_land = maxf(0.0, roll_land - dt)
+	var rolling := not grounded and x != 0.0 and not locked and dash <= 0.0 and dash_recover <= 0.0 and hurt_stun <= 0.0 and parry_window <= 0.0
+	roll_blend = move_toward(roll_blend, 1.0 if rolling else 0.0, dt * (14.0 if rolling else 10.0))
+	if rolling:
+		roll_angle = wrapf(roll_angle + motion.x * dt * 0.055, -PI, PI)
+		roll_age += dt
+	else:
+		roll_angle = lerp_angle(roll_angle, 0.0, minf(1.0, dt * 14.0))
+		if roll_blend <= 0.0:
+			roll_age = 0.0
+	duck_blend = move_toward(duck_blend, 1.0 if crouched else 0.0, dt / DUCK_TRANSITION)
 	if super_charge > 0.0:
 		super_charge -= dt
 		if super_charge <= 0.0:
@@ -574,14 +601,14 @@ func _fire(weapon: int, special: bool) -> void:
 	if full:
 		cards -= 5
 		supers_used += 1
-		super_origin = origin
-		super_aim = aim
-		super_charge = 0.18
-		invulnerable = maxf(invulnerable, 0.55)
+		super_origin = position_in_arena - Vector2(0, 111)
+		super_aim = Vector2.RIGHT
+		super_charge = SUPER_CHARGE_TIME
+		invulnerable = maxf(invulnerable, SUPER_CHARGE_TIME + SUPER_BEAM_TIME)
 		hit_stop = maxf(hit_stop, 0.075)
-		kick(5.0, -aim)
+		kick(5.0, -super_aim)
 		audio.play_cue("super_charge")
-		burst(origin, GOLD, 24, aim)
+		burst(super_origin, GOLD, 24, super_aim)
 		return
 	if special:
 		cards -= 1
@@ -621,9 +648,9 @@ func _fire(weapon: int, special: bool) -> void:
 
 
 func _release_super() -> void:
-	super_beam = 0.24
-	hit_stop = maxf(hit_stop, 0.04)
-	kick(7.0, -super_aim)
+	super_beam = SUPER_BEAM_TIME
+	hit_stop = maxf(hit_stop, 0.10)
+	kick(11.0, -super_aim)
 	audio.play_cue("super")
 	var hit := Geometry2D.get_closest_point_to_segment(BOSS, super_origin, super_origin + super_aim * 1040)
 	if Rect2(BOSS - Vector2(96, 93), Vector2(192, 211)).grow(20).has_point(hit):
@@ -719,7 +746,6 @@ func damage_boss(amount: float, point: Vector2, color: Color, special: bool = fa
 	hit_stop = maxf(hit_stop, 0.066)
 	if phase == PHASES.size() - 1:
 		impacts.clear()
-		super_beam = 0.0
 		victory_timer = 2.25
 		state = "victory"
 		flash = 0.0
@@ -818,7 +844,7 @@ func spawn_enemy(point: Vector2, velocity: Vector2, kind: String, pink: bool, ra
 
 
 func _update_enemies(dt: float) -> void:
-	var center := position_in_arena - Vector2(0, 25 if crouched else 39)
+	var center := position_in_arena - Vector2(0, 14 if crouched else 39)
 	if parry_window > 0.0:
 		for block in tower:
 			if block.pink and not block.get("parried", false):
@@ -864,7 +890,7 @@ func _update_enemies(dt: float) -> void:
 		if enemy.pink and parry_window > 0.0 and delta.length() < radius + 38.0:
 			enemies.remove_at(i)
 			_confirm_parry(enemy.p)
-		elif absf(delta.x) < radius + 14.0 and absf(delta.y) < radius + (14.0 if crouched else 26.0) and invulnerable <= 0.0:
+		elif absf(delta.x) < radius + (29.0 if crouched else 14.0) and absf(delta.y) < radius + (12.0 if crouched else 26.0) and invulnerable <= 0.0:
 			_hurt(enemy.p)
 			if state == "dead":
 				return
@@ -893,8 +919,9 @@ func _check_boss_contact() -> void:
 		return
 	var left := 616.0 if attack_windup() > 0.56 else 646.0
 	var contact := Rect2(left, 222, 865 - left, GROUND - 222)
-	var hero_height := 40.0 if crouched else 64.0
-	var hurtbox := Rect2(position_in_arena - Vector2(14, hero_height), Vector2(28, hero_height - 9))
+	var hero_height := 26.0 if crouched else 64.0
+	var half_width := 29.0 if crouched else 14.0
+	var hurtbox := Rect2(position_in_arena - Vector2(half_width, hero_height), Vector2(half_width * 2.0, hero_height - 9))
 	if contact.intersects(hurtbox):
 		_hurt(BOSS)
 

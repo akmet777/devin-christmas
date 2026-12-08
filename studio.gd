@@ -45,6 +45,7 @@ var snow := PackedVector2Array()
 var reel: RefCounted
 var boss_reels := {}
 var fx := {}
+var fx_reel: RefCounted
 var ui := {}
 var arena: Node2D
 var arena_layers: Array[Dictionary] = []
@@ -62,6 +63,7 @@ func _ready() -> void:
 		return
 	scale = Vector2(2, 2)
 	reel = Reel.new()
+	fx_reel = Reel.new(FX_MANIFEST)
 	for key in BOSS_KEYS:
 		boss_reels[key] = Reel.new(BOSS_MANIFEST, key)
 	var sprites: Dictionary = Reel.read_manifest(FX_MANIFEST).get("sprites", {})
@@ -93,6 +95,7 @@ func _ready() -> void:
 	world.reel = reel
 	world.boss_reels = boss_reels
 	world.fx = fx
+	world.fx_reel = fx_reel
 	add_child(world)
 	load_arena()
 	var layer := CanvasLayer.new()
@@ -359,7 +362,7 @@ func book_controls() -> void:
 	if game.story_hold > 0.0:
 		var width: float = (r.size.x - 10.0) * clampf(game.story_hold / game.STORY_SKIP, 0.0, 1.0)
 		draw_rect(Rect2(r.position + Vector2(5, 3), Vector2(width, 19)), GOLD)
-	var controls := "A / X ADVANCE   •   HOLD A OR X / B TO SKIP" if game.using_pad else "Z / ENTER / CLICK ADVANCE   •   HOLD OR ESC TO SKIP"
+	var controls := "A / X ADVANCE   •   HOLD A OR X / B TO SKIP" if game.using_pad else "SPACE / Z / ENTER / CLICK ADVANCE   •   HOLD OR ESC TO SKIP"
 	center(controls, Vector2(480, 503), 15, INK)
 
 
@@ -485,7 +488,7 @@ func fight() -> void:
 	if game.dash > 0.0:
 		for i in [3, 2, 1]:
 			hero(game.position_in_arena - Vector2(game.dash_dir * 16 * i, 0), game.dash_dir, 1.0, false, 0.22 / i)
-	if game.hurt_stun > 0.0 or game.dash > 0.0 or game.state == "dead" or game.invulnerable < 0.22 or int(game.clock * 19) % 2 == 0:
+	if game.hurt_stun > 0.0 or game.dash > 0.0 or game.super_charge > 0.0 or game.super_beam > 0.0 or game.state == "dead" or game.invulnerable < 0.22 or int(game.clock * 19) % 2 == 0:
 		hero(game.position_in_arena, game.facing, 1.0, false)
 	if game.state == "dead" and game.defeat_time < 1.3:
 		reel_pose(reel.frame("death", 0.0), game.position_in_arena - Vector2(0, 45 + game.defeat_time * 65),
@@ -526,17 +529,50 @@ func draw_feedback() -> void:
 			star(p, radius * (1.0 - t * 0.65), Color(impact.color, 1.0 - t * 0.65))
 		if impact.special:
 			draw_arc(p, 17 + t * 39, 0, TAU, 32, Color(CREAM, 1.0 - t), 4, true)
-	if game.super_charge > 0.0:
-		draw_arc(game.super_origin, 28 + sin(game.clock * 29.0) * 9.0, 0, TAU, 30, GOLD, 5, true)
-		star(game.super_origin, 21, CREAM)
-	if game.super_beam > 0.0:
-		var ray: Vector2 = game.super_aim
-		var source: Vector2 = game.super_origin
-		var strength: float = game.super_beam / 0.24
-		draw_line(source, source + ray * 1120, Color(GOLD, strength * 0.66), 105 * strength + 9, true)
-		draw_line(source, source + ray * 1120, CREAM, 36 * strength + 3, true)
-		for i in 5:
-			star(source + ray * (125 + i * 166) + ray.orthogonal() * (1 - i % 3) * 45, 20 * strength, GOLD)
+	if game.super_charge > 0.0 or game.super_beam > 0.0:
+		draw_ultimate()
+
+
+func draw_ultimate() -> void:
+	var source: Vector2 = game.super_origin
+	var charging: bool = game.super_charge > 0.0
+	var age: float = game.SUPER_CHARGE_TIME - game.super_charge if charging else game.SUPER_BEAM_TIME - game.super_beam
+	var fade := smoothstep(0.0, 0.18, float(game.super_beam))
+	var bloom := smoothstep(0.0, 0.22, age) if charging else fade
+	var icon := source + Vector2(0, 16.0 * (1.0 - bloom) if charging else 0.0)
+	if not charging:
+		var tag := "devin_beam_start" if age < 0.12 else ("devin_beam_end" if game.super_beam < 0.18 else "devin_beam_loop")
+		var beam_age := age if age < 0.12 else (0.18 - float(game.super_beam) if game.super_beam < 0.18 else age - 0.12)
+		var start := source + Vector2(21, 0)
+		if not ultimate_fx(tag, start, beam_age, 1100.0):
+			var edge := PackedVector2Array()
+			for side in [-1, 1]:
+				for j in 13:
+					var i := j if side == -1 else 12 - j
+					var width := (42.0 + 8.0 * sin(age * 52.0 + i * 1.9)) * fade
+					edge.append(start + Vector2(i * 92, side * width))
+			draw_colored_polygon(edge, Color("#4475b9"))
+			draw_polyline(edge + PackedVector2Array([edge[0]]), INK, 4, true)
+			draw_line(start, start + Vector2(1100, 0), GOLD, 53 * fade + 1, true)
+			draw_line(start, start + Vector2(1100, 0), CREAM, 20 * fade + 1, true)
+			for i in 5:
+				star(start + Vector2(fposmod(i * 172.0 + age * 920.0, 930.0), (1 - i % 3) * 36), 14 * fade, GOLD)
+	if not ultimate_fx("devin_icon_summon" if charging else "devin_icon_idle", icon, age, 68.0):
+		var ink := Color(INK, bloom)
+		draw_arc(icon, 32.0 + sin(age * 32.0) * 4.0, 0.0, TAU, 42, Color(GOLD, bloom), 3, true)
+		oval(icon, Vector2(26, 24) * maxf(bloom, 0.01), ink)
+		oval(icon, Vector2(23, 21) * maxf(bloom, 0.01), Color("#ffcf79", bloom))
+		center("d", icon + Vector2(0, 11) * bloom, maxi(1, roundi(31 * bloom)), ink, true)
+
+
+func ultimate_fx(tag: String, point: Vector2, age: float, width: float) -> bool:
+	var pose: Dictionary = fx_reel.frame(tag, age)
+	if pose.is_empty():
+		return draw_fx(tag, point, width)
+	var texture: Texture2D = pose.texture
+	var scale_to_width := width / texture.get_width()
+	draw_texture_rect(texture, Rect2(point - pose.pivot * scale_to_width, texture.get_size() * scale_to_width), false)
+	return true
 
 
 func draw_shot(s: Dictionary) -> void:
@@ -597,10 +633,23 @@ func draw_fx(key: String, point: Vector2, width: float, angle: float = 0.0,
 func hero(p: Vector2, direction: float, size: float, pose: bool, opacity: float = 1.0) -> void:
 	var frame: Dictionary = reel.frame("idle", game.clock) if pose else hero_frame()
 	if not frame.is_empty():
+		if not pose and game.roll_blend > 0.0 and not hero_pose_overrides_roll():
+			if game.grounded or reel.frame("jump_roll", game.roll_age).is_empty():
+				var takeoff: Dictionary = reel.frame("jump", 0.0, 1)
+				if not takeoff.is_empty() and (not game.grounded or (game.roll_land > 0.0 and reel.frame("jump_roll_land", 0.0).is_empty())):
+					var center_offset := Vector2(0, -36)
+					var stretch := Vector2.ONE.lerp(Vector2(0.87, 0.83), game.roll_blend)
+					var tex: Texture2D = takeoff.texture
+					draw_set_transform(p + center_offset, game.roll_angle * game.roll_blend, stretch * size * Reel.ART_SCALE * Vector2(direction, 1))
+					draw_texture(tex, -takeoff.pivot - center_offset / Reel.ART_SCALE, Color(1, 1, 1, opacity))
+					draw_set_transform(Vector2.ZERO)
+					return
+			else:
+				p -= Vector2(0, 36)
 		var stretch := Vector2.ONE
 		if not pose:
-			if game.crouched:
-				stretch = Vector2(1.11, 0.66)
+			if game.duck_blend > 0.0 and duck_frame().is_empty():
+				stretch = Vector2.ONE.lerp(Vector2(1.35, 0.37), game.duck_blend)
 			elif game.land_pose > 0.0:
 				stretch = Vector2(1.15, 0.85)
 			elif game.jump_pose > 0.0:
@@ -650,12 +699,29 @@ func hero(p: Vector2, direction: float, size: float, pose: bool, opacity: float 
 func hero_frame() -> Dictionary:
 	if game.state == "dead":
 		return reel.frame("knockout", 0.0)
+	if game.super_charge > 0.0 or game.super_beam > 0.0:
+		var age: float = game.SUPER_CHARGE_TIME - game.super_charge if game.super_charge > 0.0 else game.SUPER_CHARGE_TIME + game.SUPER_BEAM_TIME - game.super_beam
+		var ultimate: Dictionary = reel.frame("ultimate", age)
+		if not ultimate.is_empty():
+			return ultimate
+		return reel.frame("shoot_up", age)
 	if game.hurt_stun > 0.0:
 		return reel.frame("hurt", 0.22 - game.hurt_stun)
 	if game.dash > 0.0 or game.dash_recover > 0.0:
 		return reel.frame("dash", 0.0, 0 if game.dash > 0.0 else 1)
 	if game.parry_window > 0.0 or game.parry_confirm > 0.0:
 		return reel.frame("parry", 0.19 - game.parry_window)
+	var duck := duck_frame()
+	if not duck.is_empty():
+		return duck
+	if game.roll_land > 0.0:
+		var landing: Dictionary = reel.frame("jump_roll_land", 0.13 - game.roll_land)
+		if not landing.is_empty():
+			return landing
+	if not game.grounded and game.roll_blend > 0.0:
+		var roll: Dictionary = reel.frame("jump_roll", game.roll_age)
+		if not roll.is_empty():
+			return roll
 	if running() and (game.muzzle > 0.0 or Input.is_action_pressed("shoot")):
 		var direction: Vector2 = game.muzzle_aim if game.muzzle > 0.0 else game.aim
 		var name: String = reel.shot_name(direction, true)
@@ -674,6 +740,27 @@ func hero_frame() -> Dictionary:
 	if running():
 		return reel.frame("run", game.clock)
 	return reel.frame("idle", game.clock)
+
+
+func hero_pose_overrides_roll() -> bool:
+	return game.state == "dead" or game.hurt_stun > 0.0 or game.dash > 0.0 or game.dash_recover > 0.0 \
+		or game.parry_window > 0.0 or game.parry_confirm > 0.0 or game.super_charge > 0.0 or game.super_beam > 0.0
+
+
+func duck_frame(firing: bool = false) -> Dictionary:
+	if game.crouched:
+		if firing or game.muzzle > 0.0 or Input.is_action_pressed("shoot"):
+			var shot: Dictionary = reel.frame("duck_shoot", 0.0 if firing else maxf(0.0, 0.085 - game.muzzle))
+			if not shot.is_empty():
+				return shot
+		if game.duck_blend < 1.0:
+			var enter: Dictionary = reel.frame("duck_enter", game.duck_blend * game.DUCK_TRANSITION)
+			if not enter.is_empty():
+				return enter
+		return reel.frame("duck_idle", game.clock)
+	if game.duck_blend > 0.0:
+		return reel.frame("duck_exit", (1.0 - game.duck_blend) * game.DUCK_TRANSITION)
+	return {}
 
 
 func reel_pose(frame: Dictionary, p: Vector2, direction: float, stretch: Vector2, size: float, opacity: float) -> void:
@@ -700,7 +787,11 @@ func weapon_muzzle(direction: Vector2, crouch: bool) -> Vector2:
 		if direction.y > 0.5:
 			offset = Vector2(0, -47) + direction * 35.0
 	if crouch:
-		offset.y *= 0.66
+		var duck := duck_frame(true)
+		if not duck.is_empty() and duck.muzzle != Vector2.INF:
+			offset = (duck.muzzle - duck.pivot) * Reel.ART_SCALE * Vector2(face, 1)
+		else:
+			offset = Vector2(face * 39.0, -14.0)
 	return game.position_in_arena + offset
 
 
@@ -843,21 +934,21 @@ func hud() -> void:
 func control_summary() -> String:
 	if game.using_pad:
 		return "MOVE  D-PAD/STICK   •   JUMP/PARRY  A   •   SHOOT  RT/X   •   DASH  B   •   AIM LOCK  LT   •   SWAP  RB   •   EX  Y"
-	return "MOVE  WASD/ARROWS   •   JUMP/PARRY  Z   •   SHOOT  X   •   DASH  C   •   AIM LOCK  SHIFT   •   SWAP  Q   •   EX  V"
+	return "MOVE  WASD/ARROWS   •   JUMP/PARRY  SPACE/Z   •   SHOOT  X   •   DASH  C   •   AIM LOCK  SHIFT   •   SWAP  Q   •   EX  V"
 
 
 func fight_hints() -> void:
 	if game.spread_hint > 0.0:
 		hint("Paper Spread is close range. Move closer!", Vector2(480, 118))
 	elif game.phase == 0 and game.elapsed < 2.1:
-		hint("Hold RT to shoot   •   A to jump" if game.using_pad else "Hold X to shoot   •   Z to jump", Vector2(480, 118))
+		hint("Hold RT to shoot   •   A to jump   •   Down to duck" if game.using_pad else "Hold X to shoot   •   Space/Z to jump   •   Down to duck", Vector2(480, 118))
 	if game.parries > 0 or game.phase != 0 or game.intro > 0.0:
 		return
 	for hazard in game.enemies:
 		if hazard.kind == "block" and hazard.pink and hazard.p.x > 80.0:
 			var point: Vector2 = hazard.p + world.position - Vector2(0, 30)
 			point.x = clampf(point.x, 158.0, 802.0)
-			hint("Press %s again in the air near pink" % ("A" if game.using_pad else "Z"), point)
+			hint("Press %s again in the air near pink" % ("A" if game.using_pad else "Space/Z"), point)
 			break
 
 
