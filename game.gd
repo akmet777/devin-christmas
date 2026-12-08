@@ -36,13 +36,15 @@ const STACK_FOOT_INK_X := 739.0
 const SUPER_BAR_HOLD := 0.20
 const SUPER_BAR_DRAIN := 0.40
 const STACK_POP := [1.22, 1.83, 2.44]
-const QUEUE_SPAWN := [0.54, 1.20, 1.86, 2.52]
-const QUEUE_OPEN := [0.54, 2.78, 3.45, 4.12]
+const QUEUE_SPAWN := [0.54, 1.99, 3.44, 4.89]
+const QUEUE_OPEN := [0.54, 2.19, 3.64, 5.09]
 const TREE_SHOOT := [0.77, 1.94]
 const QUEUE_GATE := 44.0
 const QUEUE_ORB_CHARGE_AGE := 0.42
-const QUEUE_ORB_FIRE_AGE := 0.95
+const QUEUE_ORB_FIRE_AGE := 1.02
+const QUEUE_ORB_RECOVERY := 0.28
 const QUEUE_ORB_CLEARANCE := 195.0
+const QUEUE_ORB_OFFSET := Vector2(12, 58)
 const WINDUP := 0.35
 const SPLIT_TIME := 0.52
 const WEAPONS := ["Pen Shot", "Paper Spread", "Highlighter Homing", "Eraser Lob"]
@@ -1057,11 +1059,11 @@ func _update_attack(dt: float) -> void:
 		1:
 			var queue_times := QUEUE_OPEN if attack_cycle == 0 else QUEUE_SPAWN
 			if attack_index < queue_times.size() and attack_time >= queue_times[attack_index]:
-				var orb_caster := attack_index == 1 if attack_cycle == 0 else attack_index % 2 == attack_cycle % 2
+				var orb_caster := attack_index == (2 if attack_cycle > 0 and attack_cycle % 2 == 0 else 1)
 				spawn_enemy(Vector2(684, 432), Vector2(-172, 0), "node", false, 15, attack_index, orb_caster)
 				attack_index += 1
 				audio.play_cue("spawn")
-			elif attack_time >= (5.48 if attack_cycle == 0 else 4.18):
+			elif attack_time >= queue_times.back() + 1.45:
 				_next_attack_cycle()
 		2:
 			if attack_index < TREE_SHOOT.size() and attack_time >= TREE_SHOOT[attack_index]:
@@ -1108,7 +1110,8 @@ func _update_enemies(dt: float) -> void:
 		var enemy := enemies[i]
 		var before: float = enemy.age
 		enemy.age += dt
-		enemy.p += enemy.v * dt
+		if enemy.kind != "node" or not enemy.charged or before >= QUEUE_ORB_FIRE_AGE + QUEUE_ORB_RECOVERY:
+			enemy.p += enemy.v * dt
 		if enemy.kind == "practice":
 			enemy.p.y = GROUND - 82.0 - minf(enemy.age * 72.0, 31.0)
 		if enemy.kind == "seed" and enemy.stage < 2 and before < SPLIT_TIME - WINDUP and enemy.age >= SPLIT_TIME - WINDUP:
@@ -1134,8 +1137,7 @@ func _update_enemies(dt: float) -> void:
 					audio.play_cue("queue_tell")
 			if enemy.charged and enemy.age >= QUEUE_ORB_FIRE_AGE and not enemy.fired:
 				enemy.fired = true
-				var velocity := Vector2(-312, -15 if attack_cycle % 2 == 0 else -42)
-				spawn_enemy(enemy.p - Vector2(12, 58), velocity, "orb", enemy.stage % 2 == 1, 10)
+				spawn_enemy(enemy.p - QUEUE_ORB_OFFSET, Vector2(-312, 0), "orb", enemy.stage % 2 == 1, 10)
 				audio.play_cue("tick")
 		if not Rect2(-80, -80, 1120, 640).has_point(enemy.p):
 			enemies.remove_at(i)

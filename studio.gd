@@ -586,8 +586,8 @@ func fight() -> void:
 		var c := PINK if e.pink else RED
 		if e.kind in ["block", "node", "practice"]:
 			var charging: bool = e.kind == "node" and e.charged and not e.fired
-			var charge := inverse_lerp(game.QUEUE_ORB_CHARGE_AGE, game.QUEUE_ORB_FIRE_AGE, e.age) if charging else 0.0
 			if charging:
+				var charge := inverse_lerp(game.QUEUE_ORB_CHARGE_AGE, game.QUEUE_ORB_FIRE_AGE, e.age)
 				draw_circle(e.p, e.radius + 7.0 + charge * 5.0, Color(GOLD, 0.30 + charge * 0.35), true, -1.0, true)
 			var half := Vector2(e.radius, e.radius)
 			var sprite := "enemy_parry_box" if e.pink else ("stack_throw_block" if e.kind == "block" else "queue_red_box")
@@ -606,13 +606,6 @@ func fight() -> void:
 				for k in [-1, 1]:
 					var tilt: float = sin(e.age * 19 + k) * 7
 					draw_line(e.p + Vector2(k * 8, 15), e.p + Vector2(k * 8 + tilt, 24), INK, 4, true)
-				if charging:
-					draw_arc(e.p, e.radius + 4.0, 0, TAU, 32, GOLD, 3.5, true)
-					var socket: Vector2 = e.p - Vector2(12, 58)
-					draw_line(e.p - Vector2(8, 12), socket, Color(GOLD, 0.65), 3, true)
-					draw_circle(socket, 9.0 + charge * 9.0, Color(GOLD, 0.25 + charge * 0.4), true, -1.0, true)
-					draw_arc(socket, 8.0 + charge * 7.0, 0, TAU, 24, GOLD, 3, true)
-					star(socket, 5.0 + charge * 8.0, CREAM)
 		else:
 			draw_line(e.p, e.p - e.v.normalized() * 21.0, c.darkened(0.2), 7, true)
 			var sprite := ("tree_parry_node" if e.pink else "tree_red_node") if e.kind == "seed" else ("queue_parry_box" if e.pink else "enemy_red_bauble")
@@ -625,6 +618,10 @@ func fight() -> void:
 					draw_line(e.p + reverse.rotated(branch * 0.48) * (e.radius + 11), e.p, GOLD, 2, true)
 	for s in game.shots:
 		draw_shot(s)
+	if game.phase == 1:
+		for e in game.enemies:
+			if e.kind == "node" and e.charged and not e.fired:
+				queue_orb_tell(e)
 	if game.dash > 0.0:
 		draw_fx("dash_streak", game.position_in_arena - Vector2(game.dash_dir * 37, 31), 95, 0.0 if game.dash_dir > 0.0 else PI, 0.8)
 		for i in [3, 2, 1]:
@@ -651,6 +648,22 @@ func fight() -> void:
 		elif game.muzzle_weapon != 0 or not draw_projectile("pen_muzzle", point, angle, "", 0.0, minf(1.0, strength)):
 			star(point, (23 if game.muzzle_special else 15) * strength + 3, tint)
 			draw_circle(point, 3.0 if game.muzzle_special else 2.0, CREAM)
+
+
+func queue_orb_tell(e: Dictionary) -> void:
+	var charge := inverse_lerp(game.QUEUE_ORB_CHARGE_AGE, game.QUEUE_ORB_FIRE_AGE, e.age)
+	draw_arc(e.p, e.radius + 4.0, 0, TAU, 32, GOLD, 3.5, true)
+	var socket: Vector2 = e.p - game.QUEUE_ORB_OFFSET
+	draw_line(e.p - Vector2(8, 12), socket, Color(GOLD, 0.65), 3, true)
+	var lane := PINK if e.stage % 2 == 1 else GOLD
+	for i in 3:
+		var tip := socket - Vector2(27 + i * 16, 0)
+		for side in [-1, 1]:
+			draw_line(tip, tip + Vector2(6, side * 5), INK, 5, true)
+			draw_line(tip, tip + Vector2(6, side * 5), lane, 2, true)
+	draw_circle(socket, 9.0 + charge * 9.0, Color(GOLD, 0.25 + charge * 0.4), true, -1.0, true)
+	draw_arc(socket, 8.0 + charge * 7.0, 0, TAU, 24, GOLD, 3, true)
+	star(socket, 5.0 + charge * 8.0, CREAM)
 
 
 func draw_feedback() -> void:

@@ -106,20 +106,39 @@ func _run() -> void:
 	_expect(game.phase == 1 and game.enemies.is_empty(), "first clear advances to an empty Queue arena")
 	_expect(game.boss_hp == game.PHASE_HP[1] and game.cards == 0.0, "overkill does not carry into Queue or earn Super cards on EX")
 	game.intro = 0.0
-	_advance_attack(game, 4.2)
+	_advance_attack(game, 5.2)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [0, 1, 2, 3], "Queue enters in FIFO order")
 	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.orb_caster).map(func(e: Dictionary) -> int: return e.stage) == [1],
 		"Queue opens with a plain walker and a single later orb caster")
 	game.enemies.clear()
 	game.position_in_arena.x = 400.0
 	game.spawn_enemy(Vector2(550, 432), Vector2.ZERO, "node", false, 15, 0, true)
-	game.spawn_enemy(Vector2(670, 432), Vector2.ZERO, "node", false, 15, 1, true)
+	game.spawn_enemy(Vector2(743, 432), Vector2(-172, 0), "node", false, 15, 1, true)
 	game._update_enemies(game.QUEUE_ORB_CHARGE_AGE)
 	_expect(not game.enemies[0].charged and game.enemies[1].charged and game.enemies.size() == 2,
 		"a caster close to Sipu stays a walker; a distant caster warns before firing")
+	var cast_at: Vector2 = game.enemies[1].p
 	game._update_enemies(game.QUEUE_ORB_FIRE_AGE - game.QUEUE_ORB_CHARGE_AGE + 0.01)
 	_expect(game.enemies.size() == 3 and game.enemies[2].kind == "orb" and game.enemies[2].pink,
 		"the warned caster fires once and keeps its parryable orb")
+	_expect(game.enemies[1].p == cast_at and game.enemies[2].p == cast_at - game.QUEUE_ORB_OFFSET
+		and game.enemies[2].v.y == 0.0, "the caster plants its feet and fires along the advertised horizontal lane")
+	game.enemies[2].p.x = game.position_in_arena.x
+	game.enemies[2].v = Vector2.ZERO
+	game.crouched = true
+	game._update_enemies(0.20)
+	_expect(game.hp == 3 and game.enemies[1].p == cast_at, "crouching clears the orb while the caster recovers")
+	game.crouched = false
+	game._update_enemies(0.01)
+	_expect(game.hp == 2, "standing in the same Queue orb lane still hurts")
+	game.hp = 3
+	game.invulnerable = 0.0
+	game.hurt_stun = 0.0
+	game.hit_stop = 0.0
+	game.enemies[2].p = cast_at - game.QUEUE_ORB_OFFSET
+	game._update_enemies(0.10)
+	game._update_enemies(0.02)
+	_expect(game.enemies[1].p.x < cast_at.x and game.enemies.size() == 3, "the caster resumes walking without firing twice")
 
 	game.damage_boss(game.boss_hp, game.BOSS, game.GOLD, true)
 	_expect(game.phase == 2, "second clear advances to Binary Tree")
