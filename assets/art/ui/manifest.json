@@ -952,6 +952,18 @@
       ],
       "source": "src/title_leave_this_exam.svg"
     },
+    "title_winter_break": {
+      "file": "title_winter_break.png",
+      "frame_size": [
+        600,
+        110
+      ],
+      "pivot": [
+        300,
+        55
+      ],
+      "source": "src/title_winter_break.svg"
+    },
     "exam_progress_frame": {
       "file": "exam_progress_frame.png",
       "frame_size": [
