@@ -166,11 +166,11 @@ func _run() -> void:
 	_expect(game.phase == 2, "second clear advances to Binary Tree")
 	game.intro = 0.0
 	game.spawn_enemy(Vector2(540, 200), Vector2.LEFT * 100, "seed", false, 16)
-	game._update_enemies(0.53)
+	game._update_enemies(game.SPLIT_TIME + 0.01)
 	_expect(game.enemies.size() == 2, "seed branches into two")
-	game._update_enemies(0.53)
+	game._update_enemies(game.SPLIT_TIME + 0.01)
 	_expect(game.enemies.size() == 4, "child seeds branch into four")
-	game._update_enemies(0.53)
+	game._update_enemies(game.SPLIT_TIME + 0.01)
 	_expect(game.enemies.size() == 4, "four leaves do not branch again")
 
 	game.spawn_enemy(game.position_in_arena - Vector2(0, 39), Vector2.ZERO, "orb", true, 10)
@@ -690,13 +690,25 @@ func _check_fairness(game: Node) -> void:
 	game._fire(1, true)
 	for frame in 100:
 		game._update_shots(1.0 / 60.0)
-	_expect(is_equal_approx(game.PHASE_HP[0] - game.boss_hp, 31.5) and game.cards == 0.0,
+	_expect(is_equal_approx(game.PHASE_HP[0] - game.boss_hp, 45.5) and game.cards == 0.0,
 		"all seven converging Paper EX pellets hit a single boss for one card")
 	game.cards = 1.0
 	game.invulnerable = 0.0
 	_expect(game._try_ultimate() and game.player_protected() and game.SUPER_DAMAGE == 30.0, "the 30 damage Ultimate protects during charge")
+	var cast_x: float = game.position_in_arena.x
+	Input.action_press("right")
+	game.pending_dash = true
 	game._update_player(game.SUPER_CHARGE_TIME + 0.001)
+	Input.action_release("right")
 	_expect(game.super_beam > 0.0 and not game.player_protected(), "the beam does not grant invulnerability after the cast")
+	_expect(game.position_in_arena.x == cast_x and game.dash == 0.0, "Ultimate holds horizontal movement and dash during its cast")
+	game.enemies.clear()
+	game.spawn_enemy(Vector2(200, 200), Vector2.ZERO, "seed", false, 10)
+	game.spawn_enemy(Vector2(200, 200), Vector2.ZERO, "orb", true, 10)
+	game.spawn_enemy(Vector2(200, 200), Vector2.ZERO, "node", false, 10)
+	game._cancel_small_projectiles(Vector2(170, 200), Vector2(230, 200), 13.0)
+	_expect(game.enemies.map(func(enemy: Dictionary) -> String: return enemy.kind) == ["orb", "node"],
+		"EX clears small red projectiles without clearing walkers or consuming pink parries")
 	var icon := Rect2(-20, 50, 80, 80)
 	_expect(game.studio.world.clamp_icon(icon).x + game.studio.world.position.x >= 5.0, "Ultimate logo stays inside the left screen edge")
 	game.hit_stop = 0.04
@@ -708,6 +720,23 @@ func _check_fairness(game: Node) -> void:
 	_expect(game.hit_stop < 0.04 and game.invulnerable == 0.4 and game.dash == 0.12
 		and game.parry_window == 0.09 and game.super_beam == beam,
 		"fixed-tick hit stop freezes the other combat windows instead of spending them")
+	for key in [KEY_Z, KEY_SPACE, KEY_ENTER]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		_expect(InputMap.action_has_event("accept", event), "keyboard menu confirm includes %s" % OS.get_keycode_string(key))
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_A
+	_expect(InputMap.action_has_event("accept", button), "gamepad A confirms menu actions")
+	game._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	var paused_at: float = game.exam_remaining
+	game._physics_process(1.0)
+	_expect(game.state == "pause" and game.exam_remaining == paused_at, "focus loss opens Intermission and freezes the exam")
+	game.state = "fight"
+	game.active_pad = 1
+	game._on_joy_connection_changed(0, false)
+	_expect(game.state == "fight", "disconnecting an unrelated pad does not interrupt the fight")
+	game._on_joy_connection_changed(1, false)
+	_expect(game.state == "pause" and game.menu_focus == 0, "disconnecting the active pad pauses at Resume")
 
 
 func _advance_attack(game: Node, seconds: float) -> void:

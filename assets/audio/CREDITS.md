@@ -6,9 +6,9 @@ filtered and compressed for the game mix.
 - [Kenney, Interface Sounds 1.0](https://kenney.nl/assets/interface-sounds),
   [pack mirror with the original license](https://github.com/Calinou/kenney-interface-sounds).
   Used for interface sounds, Pen, Paper, landing, parry chime and pop, block
-  release, split, weapon swap, skid, charge tells, card cues and comic cues.
+  release, split, weapon swap, skid, charge tells, hurt, card cues and comic cues.
 - [Juhani Junkala, The Essential Retro Video Game Sound Effects Collection](https://opengameart.org/content/512-sound-effects-8-bit-style).
-  Used for Highlighter, Eraser, EX, jump, dash, hurt, impacts, beam, READY and
+  Used for Highlighter, Eraser, EX, jump, dash, impacts, beam, READY and
   TIME’S UP.
 - Both packs are under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
 
@@ -18,3 +18,4 @@ Pierpont, published in 1857) and “God Rest Ye Merry, Gentlemen” (traditional
 English). Rendered with [FluidSynth](https://www.fluidsynth.org/) and
 [FluidR3 GM](https://packages.debian.org/fluid-soundfont-gm) by Frank Wen
 and contributors (MIT). The SoundFont is not distributed with the game.
+Boss tracks use 80-second A–B–A′ arrangements.

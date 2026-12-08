@@ -105,7 +105,8 @@ func play_cue(cue: String) -> void:
 	if not playback_enabled or muted or not players.has(cue):
 		return
 	var now := Time.get_ticks_msec()
-	if now - int(last_cue.get(cue, -1000)) < (85 if cue in RAPID else 45):
+	var cooldown := 210 if cue == "pen" else (85 if cue in RAPID else 45)
+	if now - int(last_cue.get(cue, -1000)) < cooldown:
 		return
 	last_cue[cue] = now
 	var player: AudioStreamPlayer = players[cue]

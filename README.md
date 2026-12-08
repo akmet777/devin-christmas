@@ -27,7 +27,9 @@ unless it expired; starting again through boss select gives you 15:00. In a
 browser, choose **Resume** to leave Intermission so **Esc** can exit fullscreen
 without resuming the fight. Use Up/Down to navigate Intermission, then
 Left/Right to adjust the selected volume slider, or drag either with the mouse.
-**M** toggles all audio. The one-card Ultimate deals 30 damage on contact.
+**M** toggles all audio. The one-card Ultimate roots Sipu for a half-second
+wind-up and deals 30 damage on contact; one-card EX shots are immediate and
+can clear small red projectiles. Use Enter, Space or Z to confirm on keyboard.
 
 | Action | Xbox | PlayStation |
 | --- | --- | --- |
@@ -41,7 +43,7 @@ Left/Right to adjust the selected volume slider, or drag either with the mouse.
 | EX (1 card) | Y | Triangle |
 | Ultimate (1 card) | RB | R1 |
 | Pause / resume | Menu | Options |
-| Confirm menu selection | X | Square |
+| Confirm menu selection | A or X | Cross or Square |
 | Comic advance / hold to skip | A or X | Cross or Square |
 | Comic immediate skip | B or Menu | Circle or Options |
 | Replay comic from loadout | Y | Triangle |

@@ -16,7 +16,7 @@ const HERO_HEIGHT := 86.0
 const HERO_HALF_WIDTH := 19.0
 const BALL_LAND_TIME := 0.125
 const DUCK_TRANSITION := 0.125
-const SUPER_CHARGE_TIME := 0.40
+const SUPER_CHARGE_TIME := 0.50
 const SUPER_BEAM_TIME := 0.66
 const SUPER_DAMAGE := 30.0
 const SUPER_BEAM_OFFSET := 28.0
@@ -31,7 +31,7 @@ const TIMEOUT_RIBBON_TIME := 1.25
 const MUZZLE_EX_TIME := 0.167
 const PHASES := ["STACK", "QUEUE", "BINARY TREE"]
 const PHASE_HP := [300.0, 425.0, 500.0]
-const EX_DAMAGE := [29.0, 4.5, 10.0, 32.0]
+const EX_DAMAGE := [46.0, 6.5, 15.0, 48.0]
 const STACK_FOOT_INK_X := 739.0
 const SUPER_BAR_HOLD := 0.20
 const SUPER_BAR_DRAIN := 0.40
@@ -45,7 +45,8 @@ const STACK_PINK_TIER := 1
 const QUEUE_SPAWN := [0.54, 1.99, 3.44, 4.89]
 const QUEUE_OPEN := [0.64, 4.42, 5.87, 7.32]
 const QUEUE_WINDUP := 0.60
-const TREE_SHOOT := [0.77, 1.94]
+const TREE_SHOOT := [0.90, 2.85]
+const TREE_SEED_SPEED := 206.0
 const QUEUE_GATE := 44.0
 const QUEUE_ORB_CHARGE_AGE := 0.42
 const QUEUE_ORB_FIRE_AGE := 1.02
@@ -53,7 +54,7 @@ const QUEUE_ORB_RECOVERY := 0.28
 const QUEUE_ORB_CLEARANCE := 195.0
 const QUEUE_ORB_OFFSET := Vector2(12, 58)
 const WINDUP := 0.35
-const SPLIT_TIME := 0.52
+const SPLIT_TIME := 0.68
 const WEAPONS := ["Pen Shot", "Paper Spread", "Highlighter Homing", "Eraser Lob"]
 const WEAPON_CUES := ["pen", "paper", "marker", "eraser"]
 const SPREAD_LIFETIME := 0.44
@@ -184,6 +185,8 @@ var loadout := [0, 1]
 var selected := 0
 var loadout_focus := 2
 var menu_focus := 0
+var active_pad := -1
+var browser_focus_callback: JavaScriptObject
 
 
 func _ready() -> void:
@@ -198,7 +201,7 @@ func _ready() -> void:
 	_bind("swap", [KEY_Q], [JOY_BUTTON_LEFT_SHOULDER])
 	_bind("special", [KEY_V, KEY_L], [JOY_BUTTON_Y])
 	_bind("ultimate", [KEY_B], [JOY_BUTTON_RIGHT_SHOULDER])
-	_bind("accept", [KEY_ENTER], [JOY_BUTTON_X])
+	_bind("accept", [KEY_ENTER, KEY_Z, KEY_SPACE], [JOY_BUTTON_X, JOY_BUTTON_A])
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
 	_bind("back", [KEY_BACKSPACE], [JOY_BUTTON_B])
 	_bind("replay", [KEY_R], [JOY_BUTTON_Y])
@@ -208,6 +211,13 @@ func _ready() -> void:
 	studio = Studio.new()
 	studio.game = self
 	add_child(studio)
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	if OS.has_feature("web"):
+		var browser := JavaScriptBridge.get_interface("window")
+		if browser:
+			browser_focus_callback = JavaScriptBridge.create_callback(_on_browser_focus_lost)
+			browser.addEventListener("blur", browser_focus_callback)
+			JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", browser_focus_callback)
 
 
 func _bind(action: String, keys: Array, buttons: Array, axes: Array = []) -> void:
@@ -330,9 +340,11 @@ func _input(event: InputEvent) -> void:
 			pad_debug_button = -1
 	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.55):
 		using_pad = true
+		active_pad = event.device
 		using_pointer = false
 	elif (event is InputEventKey and event.pressed) or (event is InputEventMouseButton and event.pressed):
 		using_pad = false
+		active_pad = -1
 		using_pointer = event is InputEventMouseButton
 	elif event is InputEventMouseMotion:
 		using_pointer = true
@@ -395,6 +407,37 @@ func _notification(what: int) -> void:
 		menu_mouse_state = ""
 		volume_drag = -1
 		pad_debug_button = -1
+		_pause_for_interruption()
+
+
+func _on_browser_focus_lost(args: Array) -> void:
+	if args[0].type == "blur" or JavaScriptBridge.get_interface("document").hidden:
+		_pause_for_interruption()
+
+
+func _exit_tree() -> void:
+	if browser_focus_callback:
+		JavaScriptBridge.get_interface("window").removeEventListener("blur", browser_focus_callback)
+		JavaScriptBridge.get_interface("document").removeEventListener("visibilitychange", browser_focus_callback)
+
+
+func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	if device == active_pad and not connected:
+		active_pad = -1
+		_pause_for_interruption()
+
+
+func _pause_for_interruption() -> void:
+	if state == "fight":
+		state = "pause"
+		menu_focus = 0
+		pending_jump = false
+		pending_jump_release = false
+		pending_dash = false
+		pending_swap = false
+		pending_special = false
+		pending_ultimate = false
+		studio.request_view_update()
 
 
 func _physics_process(dt: float) -> void:
@@ -465,7 +508,7 @@ func _physics_process(dt: float) -> void:
 		_decay_feedback(dt)
 		victory_timer -= dt
 		_update_effects(dt)
-		if victory_timer <= 0.0 or Input.is_action_just_pressed("accept"):
+		if victory_timer <= 0.0:
 			state = "grade"
 			menu_focus = 1
 			shake = 0.0
@@ -686,7 +729,8 @@ func kick(strength: float, direction: Vector2) -> void:
 
 
 func _update_player(dt: float, actions_enabled: bool = true) -> void:
-	var x := signf(Input.get_axis("left", "right"))
+	var rooted := super_charge > 0.0
+	var x := 0.0 if rooted else signf(Input.get_axis("left", "right"))
 	var y := signf(Input.get_axis("up", "down"))
 	var locked := Input.is_action_pressed("lock")
 	aim_locked = locked
@@ -709,12 +753,12 @@ func _update_player(dt: float, actions_enabled: bool = true) -> void:
 		selected = 1 - selected
 		swap_pulse = 0.12
 		audio.play_cue("swap")
-	var trigger_dash := actions_enabled and pending_dash and can_dash and hurt_stun <= 0.0
+	var trigger_dash := actions_enabled and not rooted and pending_dash and can_dash and hurt_stun <= 0.0
 	if actions_enabled and pending_jump:
 		pending_jump = false
-		if not grounded and dash <= 0.0 and not trigger_dash:
+		if not rooted and not grounded and dash <= 0.0 and not trigger_dash:
 			parry_window = PARRY_WINDOW_TIME
-		jump_buffer = maxf(0.12, dash + dt) if grounded else 0.12
+		jump_buffer = 0.0 if rooted else (maxf(0.12, dash + dt) if grounded else 0.12)
 		jump_released_since_buffer = false
 	else:
 		jump_buffer -= dt
@@ -755,7 +799,7 @@ func _update_player(dt: float, actions_enabled: bool = true) -> void:
 			motion.x = move_toward(motion.x, 0.0 if locked or crouched else 285.0 * x, dt * acceleration)
 		var gravity := 2040.0 if not grounded and absf(motion.y) < 150.0 else (3384.0 if motion.y > 0.0 else 2448.0)
 		motion.y = minf(1224.0, motion.y + dt * gravity)
-	if jump_buffer > 0.0 and coyote > 0.0 and dash <= 0.0 and hurt_stun <= 0.0:
+	if not rooted and jump_buffer > 0.0 and coyote > 0.0 and dash <= 0.0 and hurt_stun <= 0.0:
 		motion.y = -JUMP_CUT if jump_released_since_buffer or not Input.is_action_pressed("jump") else -JUMP_SPEED
 		grounded = false
 		crouched = false
@@ -767,6 +811,8 @@ func _update_player(dt: float, actions_enabled: bool = true) -> void:
 		can_cut_jump = true
 		burst(position_in_arena, CREAM, 8)
 		audio.play_cue("jump")
+	if rooted:
+		motion.x = 0.0
 	position_in_arena += motion * dt
 	if position_in_arena.x > ARENA_END or position_in_arena.x < 32.0:
 		motion.x = 0.0
@@ -867,6 +913,8 @@ func _try_ultimate() -> bool:
 	super_origin = position_in_arena - Vector2(0, 111)
 	super_aim = Vector2.RIGHT if absf(super_origin.y - BOSS.y) <= 82.0 else super_origin.direction_to(BOSS)
 	super_charge = SUPER_CHARGE_TIME
+	motion.x = 0.0
+	dash = 0.0
 	hit_stop = maxf(hit_stop, 0.075)
 	kick(5.0, -super_aim)
 	audio.play_cue("super_charge")
@@ -914,7 +962,10 @@ func _update_shots(dt: float) -> void:
 				shot.roll_age += dt
 			else:
 				shot.v.y += 980 * dt
+		var previous: Vector2 = shot.p
 		shot.p += shot.v * step
+		if shot.special:
+			_cancel_small_projectiles(previous, shot.p, shot.radius)
 		if shot.weapon == 3 and not shot.rolling and shot.p.y + shot.radius >= GROUND:
 			shot.p.y = GROUND - shot.radius
 			audio.play_cue("skid")
@@ -958,6 +1009,17 @@ func _update_shots(dt: float) -> void:
 			damage_boss(shot.damage, impact_point, COLORS[shot.weapon], shot.special, shot.weapon, shot.v, mark)
 			if state == "victory" or intro > 0.0:
 				return
+
+
+func _cancel_small_projectiles(from: Vector2, to: Vector2, radius: float) -> void:
+	for index in range(enemies.size() - 1, -1, -1):
+		var enemy := enemies[index]
+		if enemy.pink or enemy.kind not in ["block", "orb", "seed"]:
+			continue
+		var contact := Geometry2D.get_closest_point_to_segment(enemy.p, from, to)
+		if contact.distance_to(enemy.p) <= radius + enemy.radius:
+			enemies.remove_at(index)
+			burst(enemy.p, GOLD, 5)
 
 
 func damage_boss(amount: float, point: Vector2, color: Color, special: bool = false,
@@ -1103,10 +1165,10 @@ func _update_attack(dt: float) -> void:
 			if attack_index < TREE_SHOOT.size() and attack_time >= TREE_SHOOT[attack_index]:
 				var origin := tree_socket(attack_index)
 				var target := Vector2(position_in_arena.x, 392 if attack_cycle % 2 == 0 else (358 if attack_index == 0 else 428))
-				spawn_enemy(origin, origin.direction_to(target) * 250, "seed", attack_index == 1, 16, 0)
+				spawn_enemy(origin, origin.direction_to(target) * TREE_SEED_SPEED, "seed", attack_index == 1, 16, 0)
 				attack_index += 1
 				audio.play_cue("spawn")
-			elif attack_time >= 3.66:
+			elif attack_time >= 4.95:
 				_next_attack_cycle()
 
 

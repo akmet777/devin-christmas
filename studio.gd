@@ -425,7 +425,7 @@ func boss_select_screen() -> void:
 			hint("Starts mid-exam • Phase %d/3" % (i + 1), Vector2(r.get_center().x, 470))
 	button(BOSS_BACK, "back", false)
 	center("← / →  SELECT   •   %s  CONFIRM   •   %s  BACK" %
-		(["X", "B"] if game.using_pad else ["ENTER", "ESC"]), Vector2(480, 510), 17, CREAM)
+		(["A / X", "B"] if game.using_pad else ["ENTER / SPACE / Z", "ESC"]), Vector2(480, 510), 17, CREAM)
 
 
 func loadout_screen() -> void:
@@ -450,8 +450,8 @@ func loadout_screen() -> void:
 	button(START_EXAM, "start", game.loadout_focus == 2)
 	button(STORY, "prologue", game.loadout_focus == 3)
 	center("[%s]" % ("Y" if game.using_pad else "R"), Vector2(STORY.get_center().x, STORY.end.y + 5), 13, NAVY, true)
-	label("D-PAD: SELECT / CHANGE WEAPON  •  X CONFIRM  •  B BACK" if game.using_pad else
-		"ARROWS: SELECT / CHANGE WEAPON  •  ENTER CONFIRM  •  ESC BACK", Vector2(95, 438), 13, NAVY)
+	label("D-PAD: SELECT / CHANGE  •  A / X CONFIRM  •  B BACK" if game.using_pad else
+		"ARROWS: SELECT / CHANGE  •  ENTER / SPACE / Z CONFIRM  •  ESC BACK", Vector2(95, 438), 13, NAVY)
 	draw_ui("loadout_footer", Rect2(592, 461, 279, 32))
 	center(Reel.HERO.name.to_upper() + "   •   CS STUDENT", Vector2(732, 483), 17, CREAM)
 	center(control_summary(), Vector2(480, 522), 13, CREAM)
@@ -710,9 +710,7 @@ func stack_lane_tell(item: Dictionary) -> void:
 	draw_line(badge, lane, color, 3, true)
 	var warning: Texture2D = ui.get("lane_warning")
 	if warning:
-		draw_texture_rect(warning, Rect2(badge - Vector2(30, 30), Vector2(60, 60)), false)
-	else:
-		draw_fx("lane_warning", lane - Vector2(43, 0), 60.0)
+		draw_texture_rect(warning, Rect2(badge + Vector2(24, -18.5), Vector2(60, 37)), false)
 	plate(Rect2(badge - Vector2(19, 18), Vector2(38, 36)), color, 4)
 	center("#" + str(item.tier + 1), badge + Vector2(0, 7), 20, INK, true)
 
