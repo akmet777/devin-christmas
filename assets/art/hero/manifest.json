@@ -1614,6 +1614,446 @@
           "hold": 1
         }
       ]
+    },
+    "crouch_shoot": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 2,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hero_stances.kra",
+      "frames": [
+        {
+          "file": "cursor/crouch_shoot_0001.png",
+          "pose": "Crouch shoot",
+          "hold": 1,
+          "muzzle": [
+            212,
+            134
+          ]
+        },
+        {
+          "file": "cursor/crouch_shoot_0002.png",
+          "pose": "Crouch shoot recoil",
+          "hold": 2,
+          "muzzle": [
+            216,
+            135
+          ]
+        }
+      ]
+    },
+    "air_shoot": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 2,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hero_stances.kra",
+      "frames": [
+        {
+          "file": "cursor/air_shoot_0001.png",
+          "pose": "Air shoot",
+          "hold": 1,
+          "muzzle": [
+            207,
+            94
+          ]
+        },
+        {
+          "file": "cursor/air_shoot_0002.png",
+          "pose": "Air shoot recoil",
+          "hold": 2,
+          "muzzle": [
+            211,
+            97
+          ]
+        }
+      ]
+    },
+    "air_shoot_down": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 2,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hero_stances.kra",
+      "frames": [
+        {
+          "file": "cursor/air_shoot_down_0001.png",
+          "pose": "Air shoot down",
+          "hold": 1,
+          "muzzle": [
+            188,
+            189
+          ]
+        },
+        {
+          "file": "cursor/air_shoot_down_0002.png",
+          "pose": "Air shoot down recoil",
+          "hold": 2,
+          "muzzle": [
+            189,
+            190
+          ]
+        }
+      ]
+    },
+    "shoot_diagonal_down": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 2,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hero_stances.kra",
+      "frames": [
+        {
+          "file": "cursor/shoot_diagonal_down_0001.png",
+          "pose": "Shoot diagonal down",
+          "hold": 1,
+          "muzzle": [
+            201,
+            152
+          ]
+        },
+        {
+          "file": "cursor/shoot_diagonal_down_0002.png",
+          "pose": "Shoot diagonal down recoil",
+          "hold": 2,
+          "muzzle": [
+            204,
+            153
+          ]
+        }
+      ]
+    },
+    "crouch": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": true,
+      "source": "src/hero_stances.kra",
+      "frames": [
+        {
+          "file": "cursor/crouch_0001.png",
+          "pose": "Crouch 01",
+          "hold": 1
+        },
+        {
+          "file": "cursor/crouch_0002.png",
+          "pose": "Crouch 02",
+          "hold": 1
+        },
+        {
+          "file": "cursor/crouch_0003.png",
+          "pose": "Crouch 03",
+          "hold": 1
+        },
+        {
+          "file": "cursor/crouch_0004.png",
+          "pose": "Crouch 04",
+          "hold": 1
+        },
+        {
+          "file": "cursor/crouch_0005.png",
+          "pose": "Crouch 05",
+          "hold": 1
+        },
+        {
+          "file": "cursor/crouch_0006.png",
+          "pose": "Crouch 06",
+          "hold": 1
+        },
+        {
+          "file": "cursor/crouch_0007.png",
+          "pose": "Crouch 07",
+          "hold": 1
+        },
+        {
+          "file": "cursor/crouch_0008.png",
+          "pose": "Crouch 08",
+          "hold": 1
+        }
+      ]
+    },
+    "aim_lock": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": true,
+      "source": "src/hero_stances.kra",
+      "frames": [
+        {
+          "file": "cursor/aim_lock_0001.png",
+          "pose": "Aim lock 01",
+          "hold": 1,
+          "muzzle": [
+            204,
+            102
+          ]
+        },
+        {
+          "file": "cursor/aim_lock_0002.png",
+          "pose": "Aim lock 02",
+          "hold": 1,
+          "muzzle": [
+            204,
+            100
+          ]
+        },
+        {
+          "file": "cursor/aim_lock_0003.png",
+          "pose": "Aim lock 03",
+          "hold": 1,
+          "muzzle": [
+            204,
+            100
+          ]
+        },
+        {
+          "file": "cursor/aim_lock_0004.png",
+          "pose": "Aim lock 04",
+          "hold": 1,
+          "muzzle": [
+            203,
+            100
+          ]
+        },
+        {
+          "file": "cursor/aim_lock_0005.png",
+          "pose": "Aim lock 05",
+          "hold": 1,
+          "muzzle": [
+            203,
+            102
+          ]
+        },
+        {
+          "file": "cursor/aim_lock_0006.png",
+          "pose": "Aim lock 06",
+          "hold": 1,
+          "muzzle": [
+            203,
+            103
+          ]
+        },
+        {
+          "file": "cursor/aim_lock_0007.png",
+          "pose": "Aim lock 07",
+          "hold": 1,
+          "muzzle": [
+            203,
+            103
+          ]
+        },
+        {
+          "file": "cursor/aim_lock_0008.png",
+          "pose": "Aim lock 08",
+          "hold": 1,
+          "muzzle": [
+            204,
+            103
+          ]
+        }
+      ]
+    },
+    "ex_windup": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 4,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hero_stances.kra",
+      "frames": [
+        {
+          "file": "cursor/ex_windup_0001.png",
+          "pose": "EX ready",
+          "hold": 1
+        },
+        {
+          "file": "cursor/ex_windup_0002.png",
+          "pose": "EX lean",
+          "hold": 1
+        },
+        {
+          "file": "cursor/ex_windup_0003.png",
+          "pose": "EX windup",
+          "hold": 1
+        },
+        {
+          "file": "cursor/ex_windup_0004.png",
+          "pose": "EX charge",
+          "hold": 1
+        }
+      ]
+    },
+    "ex_release": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 4,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hero_stances.kra",
+      "frames": [
+        {
+          "file": "cursor/ex_release_0001.png",
+          "pose": "EX fire",
+          "hold": 1,
+          "muzzle": [
+            204,
+            76
+          ]
+        },
+        {
+          "file": "cursor/ex_release_0002.png",
+          "pose": "EX extension",
+          "hold": 1,
+          "muzzle": [
+            204,
+            76
+          ]
+        },
+        {
+          "file": "cursor/ex_release_0003.png",
+          "pose": "EX follow-through",
+          "hold": 1,
+          "muzzle": [
+            204,
+            77
+          ]
+        },
+        {
+          "file": "cursor/ex_release_0004.png",
+          "pose": "EX recoil",
+          "hold": 1,
+          "muzzle": [
+            206,
+            77
+          ]
+        }
+      ]
+    },
+    "ex": {
+      "frame_size": [
+        256,
+        224
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        128,
+        204
+      ],
+      "loop": false,
+      "source": "src/hero_stances.kra",
+      "frames": [
+        {
+          "file": "cursor/ex_windup_0001.png",
+          "pose": "EX ready",
+          "hold": 1
+        },
+        {
+          "file": "cursor/ex_windup_0002.png",
+          "pose": "EX lean",
+          "hold": 1
+        },
+        {
+          "file": "cursor/ex_windup_0003.png",
+          "pose": "EX windup",
+          "hold": 1
+        },
+        {
+          "file": "cursor/ex_windup_0004.png",
+          "pose": "EX charge",
+          "hold": 1
+        },
+        {
+          "file": "cursor/ex_release_0001.png",
+          "pose": "EX fire",
+          "hold": 1,
+          "muzzle": [
+            204,
+            76
+          ]
+        },
+        {
+          "file": "cursor/ex_release_0002.png",
+          "pose": "EX extension",
+          "hold": 1,
+          "muzzle": [
+            204,
+            76
+          ]
+        },
+        {
+          "file": "cursor/ex_release_0003.png",
+          "pose": "EX follow-through",
+          "hold": 1,
+          "muzzle": [
+            204,
+            77
+          ]
+        },
+        {
+          "file": "cursor/ex_release_0004.png",
+          "pose": "EX recoil",
+          "hold": 1,
+          "muzzle": [
+            206,
+            77
+          ]
+        }
+      ]
     }
   }
 }
