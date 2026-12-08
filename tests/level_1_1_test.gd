@@ -22,6 +22,20 @@ func _run() -> void:
 			"%s manifest supplies idle and boss defeat poses" % key)
 	_expect(game.studio.fx.enemy_parry_box.parryable and not game.studio.fx.enemy_red_block.parryable,
 		"FX manifest keeps parryable art separate from damage-only art")
+	var projectile_clips := {
+		"pen_shot_loop": [4, Vector2(130, 48), true],
+		"pen_muzzle_anim": [6, Vector2(130, 130), false],
+		"pen_impact_anim": [8, Vector2(160, 158), false],
+		"highlighter_ex_loop": [4, Vector2(220, 144), true],
+	}
+	for key in projectile_clips:
+		var clip: Dictionary = game.studio.fx_reel.clips.get(key, {})
+		var spec: Array = projectile_clips[key]
+		var frames: Array = clip.get("frames", [])
+		_expect(frames.size() == spec[0] and clip.get("loop") == spec[2]
+			and is_equal_approx(game.studio.projectile_clip_duration(key), float(spec[0]) / 24.0)
+			and frames.all(func(pose: Dictionary) -> bool: return pose.texture.get_size() == spec[1]),
+			"%s supplies its native-size frames at 24 fps" % key)
 	_expect(game.studio.ui.size() >= 49 and game.studio.ui.has("buttons/continue_pressed"),
 		"drawn UI loads from the manifest with button states")
 	var winter_break: Texture2D = game.studio.ui.get("title_winter_break")
@@ -56,6 +70,7 @@ func _run() -> void:
 	_check_pad_mapping()
 	_check_running_shots(game)
 	_check_player_mechanics(game)
+	_check_tuck_and_apex(game)
 	_check_retest(game)
 	_check_audio(game)
 
@@ -317,7 +332,7 @@ func _check_player_mechanics(game: Node) -> void:
 	game._fire(0, true)
 	for i in 60:
 		game._update_shots(1.0 / 60.0)
-	_expect(is_equal_approx(game.boss_hp, game.PHASE_HP[0] - 3.8 - 45.0), "prone Pen Shot and EX both hit the boss's feet")
+	_expect(is_equal_approx(game.boss_hp, game.PHASE_HP[0] - 3.8 - game.EX_DAMAGE[0]), "prone Pen Shot and EX both hit the boss's feet")
 	_expect(not game.impacts.is_empty() and game.impacts.all(func(impact: Dictionary) -> bool:
 		return is_equal_approx(impact.p.x, 739.0) and impact.p.y >= game.GROUND - 27.0),
 		"low Pen hit marks appear on Stack's painted foot, not at the left edge of the damage box")
@@ -355,7 +370,7 @@ func _check_player_mechanics(game: Node) -> void:
 			_expect(game.ball_age > 0.1 and game.ball_angle > 0.3 and game.ball_angle < 0.8, "stationary jump tumbles slowly")
 		apex = maxf(apex, game.GROUND - game.position_in_arena.y)
 		landed = landed or game.ball_land > 0.0
-	_expect(apex > 210.0 and apex < 240.0 and landed, "held jump reaches the intended apex and enters the landing squash")
+	_expect(apex > 145.0 and apex < 160.0 and landed, "held jump reaches the intended apex and enters the landing squash")
 	Input.action_release("jump")
 	game.start_fight()
 	game.intro = 0.0
@@ -393,6 +408,39 @@ func _check_player_mechanics(game: Node) -> void:
 	_expect(game.cards == 4.0 and game.super_charge == 0.0 and game.shots[0].special,
 		"EX still spends one card on its own shot even with a full meter")
 	game.start_fight()
+
+
+func _check_tuck_and_apex(game: Node) -> void:
+	game.start_fight()
+	game.intro = 0.0
+	game.grounded = false
+	game.ball_age = 0.3
+	game.position_in_arena = Vector2(420, 360)
+	var tuck: Rect2 = game.studio.tucked_hurtbox()
+	_expect(tuck.size == Vector2(70, 70), "airborne tucked Sipu uses the manifest's ball hurtbox")
+	game.spawn_enemy(Vector2(420, 351), Vector2.ZERO, "node", false, 8.0)
+	game._update_enemies(0.0)
+	_expect(game.hp == 3, "a Queue walker below the drawn ball does not hit empty space")
+	game.spawn_enemy(tuck.get_center(), Vector2.ZERO, "node", false, 8.0)
+	game._update_enemies(0.0)
+	_expect(game.hp == 2 and not game.studio.tucked_hurtbox().has_area(), "center contact hits and the hurt pose untucks")
+	game.start_fight()
+	game.intro = 0.0
+	game.position_in_arena.x = 300.0
+	Input.action_press("jump")
+	game.pending_jump = true
+	game._update_player(1.0 / 60.0)
+	for i in range(45):
+		if game.motion.y >= 0.0:
+			break
+		game._update_player(1.0 / 60.0)
+	Input.action_release("jump")
+	_expect(game.GROUND - game.position_in_arena.y >= 100.0, "the full jump still clears the low pink lane")
+	game._fire(0, false)
+	var shot: Dictionary = game.shots[0]
+	for i in range(60):
+		game._update_shots(1.0 / 60.0)
+	_expect(is_zero_approx(shot.v.y) and game.boss_hp < game.PHASE_HP[0], "an unassisted horizontal Pen shot hits Stack from the jump apex")
 
 
 func _check_retest(game: Node) -> void:

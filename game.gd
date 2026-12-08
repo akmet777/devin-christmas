@@ -10,7 +10,7 @@ const GROUND := 450.0
 const BOSS := Vector2(773, 316)
 const ARENA_END := 620.0
 const DASH_TIME := 0.18
-const JUMP_SPEED := 1017.0
+const JUMP_SPEED := 850.0
 const JUMP_CUT := 342.0
 const HERO_HEIGHT := 86.0
 const HERO_HALF_WIDTH := 19.0
@@ -18,7 +18,7 @@ const BALL_LAND_TIME := 0.125
 const DUCK_TRANSITION := 0.125
 const SUPER_CHARGE_TIME := 0.40
 const SUPER_BEAM_TIME := 0.66
-const SUPER_DAMAGE := 55.0
+const SUPER_DAMAGE := 35.0
 const SUPER_BEAM_OFFSET := 28.0
 const SUPER_BEAM_LENGTH := 1040.0
 const PARRY_WINDOW_TIME := 0.22
@@ -30,8 +30,8 @@ const EXAM_DEADLINE := 900.0
 const TIMEOUT_RIBBON_TIME := 1.25
 const MUZZLE_EX_TIME := 0.167
 const PHASES := ["STACK", "QUEUE", "BINARY TREE"]
-const PHASE_HP := [550.0, 650.0, 750.0]
-const EX_DAMAGE := [45.0, 8.0, 16.0, 50.0]
+const PHASE_HP := [350.0, 425.0, 500.0]
+const EX_DAMAGE := [29.0, 5.0, 10.0, 32.0]
 const STACK_FOOT_INK_X := 739.0
 const SUPER_BAR_HOLD := 0.20
 const SUPER_BAR_DRAIN := 0.40
@@ -150,6 +150,7 @@ var muzzle := 0.0
 var muzzle_point := Vector2.ZERO
 var muzzle_aim := Vector2.RIGHT
 var muzzle_weapon := 0
+var muzzle_fx_left := 0.0
 var muzzle_special := false
 var shake := 0.0
 var shake_axis := Vector2.RIGHT
@@ -281,6 +282,7 @@ func start_fight() -> void:
 	local_flash_gate = 0.0
 	contact_gate = 0.0
 	muzzle = 0.0
+	muzzle_fx_left = 0.0
 	shake = 0.0
 	super_charge = 0.0
 	super_beam = 0.0
@@ -531,6 +533,7 @@ func _physics_process(dt: float) -> void:
 	local_flash_gate = maxf(0.0, local_flash_gate - dt)
 	contact_gate = maxf(0.0, contact_gate - dt)
 	muzzle = maxf(0.0, muzzle - dt)
+	muzzle_fx_left = maxf(0.0, muzzle_fx_left - dt)
 	swap_pulse = maxf(0.0, swap_pulse - dt)
 	card_pulse = maxf(0.0, card_pulse - dt)
 	_update_player(dt)
@@ -824,6 +827,7 @@ func _fire(weapon: int, special: bool) -> void:
 			"rolling": false, "roll_age": 0.0, "volley": volley,
 			"target": BOSS + Vector2(0, (i - 1) * 45 if count == 3 else 0)})
 	muzzle = MUZZLE_EX_TIME if special else 0.085
+	muzzle_fx_left = studio.projectile_clip_duration("pen_muzzle_anim") if weapon == 0 else 0.0
 	muzzle_point = origin
 	muzzle_aim = aim
 	muzzle_weapon = weapon
@@ -943,6 +947,8 @@ func damage_boss(amount: float, point: Vector2, color: Color, special: bool = fa
 	if mark:
 		if special or local_flash_gate <= 0.0 or weapon in [1, 3]:
 			var duration := 0.12 if special else (0.08 if weapon in [1, 3] else 0.043)
+			if weapon == 0:
+				duration = maxf(duration, studio.projectile_clip_duration("pen_impact_anim"))
 			impacts.append({"p": point, "v": velocity.normalized(), "color": color,
 				"life": duration, "duration": duration, "special": special, "weapon": weapon})
 			local_flash_gate = 0.08
@@ -967,6 +973,7 @@ func damage_boss(amount: float, point: Vector2, color: Color, special: bool = fa
 	enemies.clear()
 	shots.clear()
 	muzzle = 0.0
+	muzzle_fx_left = 0.0
 	burst(BOSS, GOLD, 35)
 	kick(9.0, Vector2(-1, -0.3))
 	hit_stop = maxf(hit_stop, 0.066)
@@ -1132,10 +1139,17 @@ func _update_enemies(dt: float) -> void:
 		if enemy.pink and parry_window > 0.0 and (enemy.kind != "practice" or not grounded) and delta.length() < radius + parry_reach:
 			enemies.remove_at(i)
 			_confirm_parry(enemy.p)
-		elif enemy.kind != "practice" and absf(delta.x) < radius + (29.0 if crouched else HERO_HALF_WIDTH) and absf(delta.y) < radius + (12.0 if crouched else HERO_HEIGHT * 0.5) and invulnerable <= 0.0:
-			_hurt(enemy.p)
-			if state == "dead":
-				return
+		elif enemy.kind != "practice" and invulnerable <= 0.0:
+			var tuck: Rect2 = studio.tucked_hurtbox()
+			var touches: bool
+			if tuck.has_area():
+				touches = tuck.grow(radius).has_point(enemy.p)
+			else:
+				touches = absf(delta.x) < radius + (29.0 if crouched else HERO_HALF_WIDTH) and absf(delta.y) < radius + (12.0 if crouched else HERO_HEIGHT * 0.5)
+			if touches:
+				_hurt(enemy.p)
+				if state == "dead":
+					return
 
 
 func _confirm_parry(point: Vector2) -> void:
@@ -1167,7 +1181,9 @@ func _check_boss_contact() -> void:
 	var contact := Rect2(left, 222, 865 - left, GROUND - 222)
 	var hero_height := 26.0 if crouched else HERO_HEIGHT
 	var half_width := 29.0 if crouched else HERO_HALF_WIDTH
-	var hurtbox := Rect2(position_in_arena - Vector2(half_width, hero_height), Vector2(half_width * 2.0, hero_height - 9))
+	var hurtbox: Rect2 = studio.tucked_hurtbox()
+	if not hurtbox.has_area():
+		hurtbox = Rect2(position_in_arena - Vector2(half_width, hero_height), Vector2(half_width * 2.0, hero_height - 9))
 	if contact.intersects(hurtbox):
 		_hurt(BOSS)
 

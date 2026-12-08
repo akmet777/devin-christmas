@@ -5,6 +5,7 @@ const ART_SCALE := 0.5
 
 var clips: Dictionary = {}
 var body := Rect2(-12.5, -66.5, 25, 66.5)
+var ball_body := Rect2()
 var sprite_scale := ART_SCALE
 
 
@@ -20,6 +21,10 @@ func _init(manifest: String = HERO.manifest, phase: String = "") -> void:
 	var default_pivot := _vec(data.get("pivot", [128, 204]))
 	for key in data.get("animations", {}):
 		var clip: Dictionary = data.animations[key]
+		if key == "jump_ball" and clip.has("suggested_hitbox"):
+			var hitbox: Dictionary = clip.suggested_hitbox
+			ball_body = Rect2(Vector2(hitbox.x, hitbox.y) * ART_SCALE,
+				Vector2(hitbox.width, hitbox.height) * ART_SCALE)
 		var pivot := _vec(clip.get("pivot", [default_pivot.x, default_pivot.y]))
 		var frames: Array[Dictionary] = []
 		var duration := 0.0
@@ -58,8 +63,11 @@ func frame(name: String, age: float, index: int = -1) -> Dictionary:
 
 
 func shot_name(aim: Vector2, running: bool) -> String:
-	if aim.y > 0.5 and clips.has("shoot_diagonal_down"):
-		return "shoot_diagonal_down"
+	if aim.y > 0.5:
+		if absf(aim.x) < 0.1 and clips.has("shoot_down"):
+			return "shoot_down"
+		if clips.has("shoot_diagonal_down"):
+			return "shoot_diagonal_down"
 	if aim.y < -0.5 and absf(aim.x) < 0.1:
 		return "shoot_up"
 	if aim.y < -0.5:

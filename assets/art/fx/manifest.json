@@ -241,170 +241,182 @@
     "pen_shot": {
       "file": "sprites/pen_shot.png",
       "frame_size": [
-        102,
-        37
+        130,
+        48
       ],
       "pivot": [
-        51,
-        18
+        65,
+        24
       ],
       "kind": "player_projectile",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "pen_muzzle": {
       "file": "sprites/pen_muzzle.png",
       "frame_size": [
-        129,
-        107
+        130,
+        130
       ],
       "pivot": [
-        64,
-        53
+        65,
+        65
       ],
       "kind": "effect",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "pen_impact": {
       "file": "sprites/pen_impact.png",
       "frame_size": [
-        136,
-        115
+        160,
+        158
       ],
       "pivot": [
-        68,
-        57
+        80,
+        79
       ],
       "kind": "effect",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "pen_ex": {
       "file": "sprites/pen_ex.png",
       "frame_size": [
-        165,
-        80
+        220,
+        104
       ],
       "pivot": [
-        82,
-        40
+        110,
+        52
       ],
       "kind": "effect",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "paper_spread": {
       "file": "sprites/paper_spread.png",
       "frame_size": [
-        68,
-        66
+        130,
+        116
       ],
       "pivot": [
-        34,
-        33
+        65,
+        58
       ],
       "kind": "player_projectile",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "paper_unfold": {
       "file": "sprites/paper_unfold.png",
       "frame_size": [
-        80,
-        59
+        138,
+        122
       ],
       "pivot": [
-        40,
-        29
+        69,
+        61
       ],
       "kind": "player_projectile",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "paper_impact": {
       "file": "sprites/paper_impact.png",
       "frame_size": [
-        140,
-        137
+        160,
+        160
       ],
       "pivot": [
-        70,
-        68
+        80,
+        80
       ],
       "kind": "effect",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "paper_ex": {
       "file": "sprites/paper_ex.png",
       "frame_size": [
-        160,
-        151
+        220,
+        206
       ],
       "pivot": [
-        80,
-        75
+        110,
+        103
       ],
       "kind": "effect",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "highlighter_homing": {
       "file": "sprites/highlighter_homing.png",
       "frame_size": [
-        103,
-        60
+        136,
+        90
       ],
       "pivot": [
-        51,
-        30
+        68,
+        45
       ],
       "kind": "player_projectile",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "highlighter_impact": {
       "file": "sprites/highlighter_impact.png",
       "frame_size": [
-        132,
-        135
+        160,
+        156
       ],
       "pivot": [
-        66,
-        67
+        80,
+        78
       ],
       "kind": "effect",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "eraser_lob": {
       "file": "sprites/eraser_lob.png",
       "frame_size": [
-        69,
-        55
+        130,
+        112
       ],
       "pivot": [
-        34,
-        27
+        65,
+        56
       ],
       "kind": "player_projectile",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "eraser_impact": {
       "file": "sprites/eraser_impact.png",
       "frame_size": [
-        133,
-        109
+        160,
+        152
       ],
       "pivot": [
-        66,
-        54
+        80,
+        76
       ],
       "kind": "effect",
       "parryable": false,
-      "source": "src/projectiles.kra"
+      "source": "src/projectiles.kra",
+      "display_scale": 1
     },
     "enemy_red_block": {
       "file": "sprites/enemy_red_block.png",
@@ -503,6 +515,21 @@
       "kind": "effect",
       "parryable": false,
       "source": "src/hero_effects.kra"
+    },
+    "highlighter_ex": {
+      "file": "sprites/highlighter_ex.png",
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/highlighter_ex.kra",
+      "frame_size": [
+        220,
+        144
+      ],
+      "pivot": [
+        156,
+        56
+      ],
+      "display_scale": 1
     }
   },
   "parry_color": "#ff5fa8",
@@ -919,6 +946,188 @@
         {
           "file": "sprites/devin_beam_impact_0006.png",
           "pose": "devin_beam_impact 06",
+          "hold": 1
+        }
+      ]
+    },
+    "pen_shot_loop": {
+      "frame_size": [
+        130,
+        48
+      ],
+      "frame_count": 4,
+      "fps": 24,
+      "pivot": [
+        65,
+        24
+      ],
+      "kind": "player_projectile",
+      "loop": true,
+      "source": "src/pen_shot_loop.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/pen_shot_loop_0001.png",
+          "pose": "pen_shot_loop 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_shot_loop_0002.png",
+          "pose": "pen_shot_loop 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_shot_loop_0003.png",
+          "pose": "pen_shot_loop 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_shot_loop_0004.png",
+          "pose": "pen_shot_loop 04",
+          "hold": 1
+        }
+      ]
+    },
+    "pen_muzzle_anim": {
+      "frame_size": [
+        130,
+        130
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        65,
+        65
+      ],
+      "kind": "effect",
+      "loop": false,
+      "source": "src/pen_muzzle_anim.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/pen_muzzle_anim_0001.png",
+          "pose": "pen_muzzle_anim 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_muzzle_anim_0002.png",
+          "pose": "pen_muzzle_anim 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_muzzle_anim_0003.png",
+          "pose": "pen_muzzle_anim 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_muzzle_anim_0004.png",
+          "pose": "pen_muzzle_anim 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_muzzle_anim_0005.png",
+          "pose": "pen_muzzle_anim 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_muzzle_anim_0006.png",
+          "pose": "pen_muzzle_anim 06",
+          "hold": 1
+        }
+      ]
+    },
+    "pen_impact_anim": {
+      "frame_size": [
+        160,
+        158
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        80,
+        79
+      ],
+      "kind": "effect",
+      "loop": false,
+      "source": "src/pen_impact_anim.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/pen_impact_anim_0001.png",
+          "pose": "pen_impact_anim 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_impact_anim_0002.png",
+          "pose": "pen_impact_anim 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_impact_anim_0003.png",
+          "pose": "pen_impact_anim 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_impact_anim_0004.png",
+          "pose": "pen_impact_anim 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_impact_anim_0005.png",
+          "pose": "pen_impact_anim 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_impact_anim_0006.png",
+          "pose": "pen_impact_anim 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_impact_anim_0007.png",
+          "pose": "pen_impact_anim 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/pen_impact_anim_0008.png",
+          "pose": "pen_impact_anim 08",
+          "hold": 1
+        }
+      ]
+    },
+    "highlighter_ex_loop": {
+      "frame_size": [
+        220,
+        144
+      ],
+      "frame_count": 4,
+      "fps": 24,
+      "pivot": [
+        156,
+        56
+      ],
+      "kind": "effect",
+      "loop": true,
+      "source": "src/highlighter_ex.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/highlighter_ex_loop_0001.png",
+          "pose": "highlighter_ex",
+          "hold": 1
+        },
+        {
+          "file": "sprites/highlighter_ex_loop_0002.png",
+          "pose": "highlighter_ex_loop 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/highlighter_ex_loop_0003.png",
+          "pose": "highlighter_ex_loop 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/highlighter_ex_loop_0004.png",
+          "pose": "highlighter_ex_loop 04",
           "hold": 1
         }
       ]

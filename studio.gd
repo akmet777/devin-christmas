@@ -640,13 +640,17 @@ func fight() -> void:
 		var c: Color = e.color
 		c.a = minf(1.0, e.life * 6)
 		draw_circle(e.p, e.r * minf(1.0, e.life * 10), c)
-	if game.muzzle > 0:
+	if game.muzzle > 0.0 or game.muzzle_fx_left > 0.0:
 		var point: Vector2 = game.muzzle_point
 		var tint: Color = game.COLORS[game.muzzle_weapon]
 		var strength: float = game.muzzle / 0.115
-		if game.muzzle_weapon != 0 or not draw_fx("pen_muzzle", point, 30.0 + 16.0 * strength, game.muzzle_aim.angle(), strength):
+		var angle: float = game.muzzle_aim.angle()
+		if game.muzzle_fx_left > 0.0:
+			var age: float = projectile_clip_duration("pen_muzzle_anim") - game.muzzle_fx_left
+			draw_projectile("pen_muzzle", point, angle, "pen_muzzle_anim", age)
+		elif game.muzzle_weapon != 0 or not draw_projectile("pen_muzzle", point, angle, "", 0.0, minf(1.0, strength)):
 			star(point, (23 if game.muzzle_special else 15) * strength + 3, tint)
-		draw_circle(point, 3.0 if game.muzzle_special else 2.0, CREAM)
+			draw_circle(point, 3.0 if game.muzzle_special else 2.0, CREAM)
 
 
 func draw_feedback() -> void:
@@ -668,7 +672,9 @@ func draw_feedback() -> void:
 		var t: float = 1.0 - impact.life / impact.duration
 		var p: Vector2 = impact.p
 		var radius := 30.0 if impact.special else (16.0 if impact.weapon in [1, 3] else 10.0)
-		if impact.weapon < 0 or not draw_fx(IMPACT_KEYS[impact.weapon], p, radius * 2.5, impact.v.angle(), 1.0 - t):
+		var clip := "pen_impact_anim" if impact.weapon == 0 else ""
+		var opacity := 1.0 if projectile_clip_duration(clip) > 0.0 else 1.0 - t
+		if impact.weapon < 0 or not draw_projectile(IMPACT_KEYS[impact.weapon], p, impact.v.angle(), clip, impact.duration - impact.life, opacity):
 			star(p, radius * (1.0 - t * 0.65), Color(impact.color, 1.0 - t * 0.65))
 		if impact.special:
 			draw_arc(p, 17 + t * 39, 0, TAU, 32, Color(CREAM, 1.0 - t), 4, true)
@@ -732,15 +738,10 @@ func draw_shot(s: Dictionary) -> void:
 	var p: Vector2 = s.p
 	var direction: Vector2 = s.v.normalized()
 	var key: String = SHOT_KEYS[s.weapon]
-	if s.weapon == 0 and not s.special and fx_reel.clips.has("pen_shot_loop"):
-		draw_set_transform(p, direction.angle())
-		ultimate_fx("pen_shot_loop", Vector2.ZERO, s.age, Vector2.ONE * Reel.ART_SCALE)
-		draw_set_transform(Vector2.ZERO)
-		return
 	if s.special and s.weapon == 2:
-		if draw_fx("highlighter_ex", p, shot_width("highlighter_ex", s.radius * 6.0), direction.angle()):
+		if draw_projectile("highlighter_ex", p, direction.angle(), "highlighter_ex_loop", s.age):
 			return
-		if draw_fx(key, p, s.radius * 6.0, direction.angle()):
+		if draw_projectile(key, p, direction.angle()):
 			return
 		draw_line(p - direction * 38, p, c, 7, true)
 		draw_line(p - direction * 35, p, CREAM, 3, true)
@@ -754,9 +755,8 @@ func draw_shot(s: Dictionary) -> void:
 	elif s.weapon == 1 and s.life - s.age < 0.08:
 		key = "paper_unfold"
 	var angle: float = (s.age * 12.0 if s.rolling else s.age * -5.0) if s.weapon == 3 else direction.angle()
-	if s.special and s.weapon in [0, 2]:
-		draw_line(p - direction * 38, p, c, 6, true)
-	if draw_fx(key, p, shot_width(key, s.radius * (6.0 if s.special else 6.8)), angle):
+	var clip := "pen_shot_loop" if key == "pen_shot" else ""
+	if draw_projectile(key, p, angle, clip, s.age):
 		return
 	if s.special and s.weapon == 0:
 		draw_line(p - direction * 46, p, c.darkened(0.52), 10, true)
@@ -786,10 +786,23 @@ func draw_shot(s: Dictionary) -> void:
 		token(p, s.radius, c)
 
 
-func shot_width(key: String, fallback: float) -> float:
-	if fx.has(key) and (key == "highlighter_ex" or (key == "pen_shot" and fx[key].texture.get_width() >= 120)):
-		return fx[key].texture.get_width() * Reel.ART_SCALE
-	return fallback
+func projectile_clip_duration(clip: String) -> float:
+	return fx_reel.clips.get(clip, {}).get("duration", 0.0)
+
+
+func draw_projectile(key: String, point: Vector2, angle: float, clip: String = "",
+		age: float = 0.0, opacity: float = 1.0) -> bool:
+	var sprite: Dictionary = fx_reel.frame(clip, age) if not clip.is_empty() else {}
+	if sprite.is_empty():
+		sprite = fx.get(key, {})
+	if sprite.is_empty():
+		return false
+	var texture: Texture2D = sprite.texture
+	var size := texture.get_size() * Reel.ART_SCALE
+	draw_set_transform(point, angle)
+	draw_texture_rect(texture, Rect2(-sprite.pivot * Reel.ART_SCALE, size), false, Color(1, 1, 1, opacity))
+	draw_set_transform(Vector2.ZERO)
+	return true
 
 
 func draw_fx(key: String, point: Vector2, width: float, angle: float = 0.0,
@@ -921,7 +934,7 @@ func hero_frame() -> Dictionary:
 			if not frame.is_empty():
 				return frame
 	if game.muzzle > 0.0:
-		if game.muzzle_special:
+		if game.muzzle_special and not is_straight_down(game.muzzle_aim):
 			var ex: Dictionary = reel.frame("ex_release", game.MUZZLE_EX_TIME - game.muzzle)
 			if not ex.is_empty():
 				return ex
@@ -951,7 +964,23 @@ func air_shot_frame(direction: Vector2, age: float = 0.0) -> Dictionary:
 		return reel.frame("jump_ball_shoot", age)
 	if direction.y < -0.5:
 		return reel.frame(reel.shot_name(direction, false), age)
+	if is_straight_down(direction) and reel.clips.has("air_shoot_straight_down"):
+		return reel.frame("air_shoot_straight_down", age)
 	return reel.frame("air_shoot_down" if direction.y > 0.5 else "air_shoot", age)
+
+
+func is_straight_down(direction: Vector2) -> bool:
+	return direction.y > 0.5 and absf(direction.x) < 0.1
+
+
+func tucked_hurtbox() -> Rect2:
+	if game.grounded or hero_pose_overrides_ball() or not reel.clips.has("jump_ball"):
+		return Rect2()
+	if game.muzzle > 0.0 and not air_uses_ball(game.muzzle_aim) and not air_shot_frame(game.muzzle_aim).is_empty():
+		return Rect2()
+	var box: Rect2 = reel.ball_body
+	box.position += game.position_in_arena + BALL_CENTER
+	return box
 
 
 func air_uses_ball(direction: Vector2) -> bool:
@@ -1000,7 +1029,7 @@ func weapon_muzzle(direction: Vector2, crouch: bool, special: bool = false) -> V
 			pose = air
 			if use_ball:
 				center_offset = BALL_CENTER
-	elif special and not crouch and reel.clips.has("ex_release"):
+	elif special and not crouch and not is_straight_down(direction) and reel.clips.has("ex_release"):
 		pose = reel.frame("ex_release", 0.0)
 	var face: float = signf(direction.x) if absf(direction.x) > 0.001 else game.facing
 	var offset := Vector2(0, -48) + direction * 29.0
