@@ -532,7 +532,7 @@ func _update_player(dt: float) -> void:
 		pending_jump = false
 		if not grounded and dash <= 0.0 and not pending_dash:
 			parry_window = 0.19
-		jump_buffer = 0.12
+		jump_buffer = maxf(0.12, dash + dt) if grounded else 0.12
 		jump_released_since_buffer = false
 	else:
 		jump_buffer -= dt

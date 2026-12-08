@@ -196,6 +196,16 @@ func _check_player_mechanics(game: Node) -> void:
 	Input.action_release("right")
 	game.start_fight()
 	game.intro = 0.0
+	game.pending_dash = true
+	game._update_player(1.0 / 60.0)
+	Input.action_press("jump")
+	game.pending_jump = true
+	for i in 12:
+		game._update_player(1.0 / 60.0)
+	_expect(not game.grounded and game.motion.y < 0.0, "jump pressed a frame into a ground dash launches when the dash ends")
+	Input.action_release("jump")
+	game.start_fight()
+	game.intro = 0.0
 	game.cards = 4.0
 	game._confirm_parry(game.position_in_arena)
 	_expect(game.cards == 5.0, "parry fills one complete Super card")
