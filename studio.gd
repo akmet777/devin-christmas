@@ -272,6 +272,8 @@ func _draw() -> void:
 			fight_hints()
 		if game.state == "victory":
 			ribbon("KNOCKOUT!")
+		if game.state == "timeout":
+			ribbon("TIME'S UP!")
 		if game.state in ["pause", "dead", "grade", "quit_confirm", "demo_end"]:
 			dialog()
 
@@ -801,7 +803,7 @@ func draw_jump_ball(p: Vector2, direction: float, size: float) -> void:
 
 
 func hero_frame() -> Dictionary:
-	if game.state == "dead":
+	if game.state in ["dead", "timeout"]:
 		var defeat: Dictionary = reel.frame("defeat", game.defeat_time)
 		return reel.frame("knockout", 0.0) if defeat.is_empty() else defeat
 	if game.state in ["victory", "grade", "demo_end"]:
@@ -852,7 +854,7 @@ func hero_frame() -> Dictionary:
 
 
 func hero_pose_overrides_ball() -> bool:
-	return game.state in ["dead", "victory", "grade", "demo_end"] or game.hurt_stun > 0.0 or game.dash > 0.0 or game.dash_recover > 0.0 \
+	return game.state in ["dead", "timeout", "victory", "grade", "demo_end"] or game.hurt_stun > 0.0 or game.dash > 0.0 or game.dash_recover > 0.0 \
 		or game.parry_window > 0.0 or game.parry_confirm > 0.0 or game.super_charge > 0.0 or game.super_beam > 0.0
 
 

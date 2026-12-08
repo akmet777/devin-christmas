@@ -22,7 +22,8 @@ const SUPER_DAMAGE := 180.0
 const CARDS_PER_DAMAGE := 0.0015
 const PARRY_LESSON_TIME := 2.25
 const PARRY_LESSON_TRIES := 2
-const EXAM_DEADLINE := 240.0
+const EXAM_DEADLINE := 900.0
+const TIMEOUT_RIBBON_TIME := 1.25
 const MUZZLE_EX_TIME := 0.167
 const PHASES := ["STACK", "QUEUE", "BINARY TREE"]
 const PHASE_HP := [1000.0, 1175.0, 1325.0]
@@ -191,7 +192,7 @@ func _bind(action: String, keys: Array, buttons: Array, axes: Array = []) -> voi
 
 func start_fight() -> void:
 	state = "fight"
-	if exam_remaining < 0.0:
+	if exam_remaining <= 0.0:
 		exam_remaining = EXAM_DEADLINE
 	elapsed = 0.0
 	position_in_arena = Vector2(150, GROUND)
@@ -333,6 +334,8 @@ func _physics_process(dt: float) -> void:
 	clock += dt
 	if exam_remaining >= 0.0 and state not in ["victory", "grade", "demo_end"]:
 		exam_remaining = maxf(0.0, exam_remaining - dt)
+		if exam_remaining == 0.0 and state == "fight":
+			_defeat("timeout")
 	studio.update_view()
 	if Input.is_action_just_pressed("mute"):
 		audio.toggle_mute()
@@ -388,6 +391,11 @@ func _physics_process(dt: float) -> void:
 		return
 	if state == "dead":
 		defeat_time += dt
+	if state == "timeout":
+		defeat_time += dt
+		if defeat_time >= TIMEOUT_RIBBON_TIME:
+			state = "dead"
+		return
 	if state == "demo_end":
 		if Input.is_action_just_pressed("accept") or Input.is_action_just_pressed("back") or Input.is_action_just_pressed("pause"):
 			menu_choose(0)
@@ -1044,10 +1052,16 @@ func _hurt(source: Vector2) -> void:
 	burst(position_in_arena - Vector2(0, 39), RED, 18, motion)
 	audio.play_cue("hurt")
 	if hp == 0:
-		state = "dead"
-		defeat_time = 0.0
-		menu_focus = 0
-		audio.play_cue("dead")
+		_defeat("dead")
+
+
+func _defeat(next_state: String) -> void:
+	state = next_state
+	defeat_time = 0.0
+	menu_focus = 0
+	super_charge = 0.0
+	super_beam = 0.0
+	audio.play_cue("dead")
 
 
 func _charge(amount: float) -> void:

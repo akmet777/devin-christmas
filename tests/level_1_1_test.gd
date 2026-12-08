@@ -55,6 +55,7 @@ func _run() -> void:
 	game.start_fight()
 	_expect(is_equal_approx(game.GROUND + game.studio.arena_floor_shift, 505.0), "painted arena foot line aligns to y=1010")
 	game.position_in_arena.x = game.ARENA_END
+	game.studio.camera_x = 0.0
 	game.studio.update_view()
 	var layers: Array[Dictionary] = game.studio.arena_layers
 	_expect(layers[2].node.position.x < layers[1].node.position.x and layers[1].node.position.x < layers[0].node.position.x,
@@ -325,6 +326,14 @@ func _check_retest(game: Node) -> void:
 	var deadline: float = game.exam_remaining
 	game.start_fight()
 	_expect(game.exam_remaining == deadline and game.elapsed == 0.0, "retry keeps the deadline but resets the grade timer")
+	game.exam_remaining = 0.01
+	game._physics_process(0.02)
+	_expect(game.state == "timeout" and game.hp == 3, "an expired exam ends live combat even with full health")
+	game._physics_process(game.TIMEOUT_RIBBON_TIME)
+	_expect(game.state == "dead", "the time-up ribbon leads to the defeat panel")
+	game.menu_choose(0)
+	_expect(game.state == "fight" and game.exam_remaining == game.EXAM_DEADLINE,
+		"retrying an expired exam opens a fresh deadline")
 
 
 func _advance_attack(game: Node, seconds: float) -> void:
