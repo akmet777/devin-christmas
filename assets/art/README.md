@@ -16,7 +16,7 @@
 
 - `boss/manifest.json` groups the same animation records under `phases.stack`, `phases.queue`, and `phases.binary_tree`. Each phase faces left and uses an 832 × 680 canvas with foot pivot **(416, 630)**. Boss artwork stands roughly 500 px tall at idle; wind-ups, transformations, and defeats change silhouette. The collapse tag is `boss_knockout`; `transition` is separate.
 - `fx/manifest.json` identifies player projectiles, harmful enemy projectiles, parryable projectiles, and standalone effects. The parry box and parry node use **#ff5fa8**. The pink burst is feedback for a parry, not a projectile.
-- Devin's ultimate effects are in `fx/manifest.json` under `animations`, with the same 24 fps/tick timing as the hero. Tile `devin_beam_loop` horizontally three times for 1920 px of art; its suggested hitbox is 64 px high around the beam origin.
+- Devin's ultimate effects are in `fx/manifest.json` under `animations`, with the same 24 fps/tick timing as the hero. The logo is 160 px wide at 1×; use the FX pivot, not the edge of its glow, to place it. The last frames of `devin_icon_summon` carry the charging ring. Draw the beam behind the icon using ordinary alpha blending. Tile `devin_beam_loop` horizontally three times for 1920 px of art. The beam's 214 px visual canvas includes the glow and edge crackle; the suggested hitbox is still 64 px high around the beam origin.
 - `boss/src/` and `fx/src/` hold the 2× Krita sources with named layers for individual drawings. Some authored hit flashes and sweep strokes overlap the boss silhouette and remain part of those poses.
 
 ## ELTE arena
