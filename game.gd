@@ -659,7 +659,7 @@ func _fire(weapon: int, special: bool) -> void:
 			damage = float([28, 5, 12, 34][weapon])
 		shots.append({"p": origin, "v": velocity, "age": 0.0,
 			"life": SPREAD_LIFETIME if weapon == 1 and not special else 2.9,
-			"damage": damage, "weapon": weapon,
+			"damage": damage, "weapon": weapon, "low": crouched,
 			"radius": 13.0 if special else 6.0,
 			"bounces": 0, "special": special, "hit_boss": false,
 			"rolling": false, "roll_age": 0.0, "volley": volley,
@@ -721,7 +721,7 @@ func _update_shots(dt: float) -> void:
 		var body := Rect2(BOSS - Vector2(88, 86), Vector2(176, 184)).grow(shot.radius)
 		var feet := Rect2(BOSS.x - 87, GROUND - 27, 174, 27).grow(shot.radius)
 		var hit_body := body.has_point(shot.p)
-		var hit_feet: bool = shot.weapon == 3 and feet.has_point(shot.p)
+		var hit_feet: bool = (shot.weapon == 3 or shot.low) and feet.has_point(shot.p)
 		if not shot.hit_boss and (hit_body or hit_feet):
 			shot.hit_boss = true
 			if not shot.special or shot.weapon not in [0, 2, 3]:

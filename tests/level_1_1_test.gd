@@ -176,6 +176,11 @@ func _check_player_mechanics(game: Node) -> void:
 	game._update_player(1.0 / 60.0)
 	_expect(game.crouched and game.duck_blend > 0.0 and game.shots[0].v.y == 0.0 and game.shots[0].p.y > game.GROUND - 25.0,
 		"holding Down fires straight from a low prone muzzle")
+	game.cards = 1.0
+	game._fire(0, true)
+	for i in 60:
+		game._update_shots(1.0 / 60.0)
+	_expect(is_equal_approx(game.boss_hp, game.PHASE_HP[0] - 3.8 - 28.0), "prone Pen Shot and EX both hit the boss's feet")
 	game.spawn_enemy(game.position_in_arena - Vector2(0, 46), Vector2.ZERO, "block", false, 8.0)
 	game._update_enemies(1.0 / 60.0)
 	_expect(game.hp == 3, "a prone Sipu ducks a mid-height projectile")
