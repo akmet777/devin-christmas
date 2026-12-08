@@ -43,12 +43,12 @@
     "hp_3": {
       "file": "hp_3.png",
       "frame_size": [
-        172,
-        103
+        144,
+        236
       ],
       "pivot": [
-        86,
-        51
+        72,
+        118
       ],
       "source": "src/hud.kra"
     },
