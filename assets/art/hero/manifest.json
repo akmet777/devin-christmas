@@ -22,44 +22,94 @@
         256,
         224
       ],
-      "frame_count": 6,
+      "frame_count": 16,
       "fps": 24,
       "pivot": [
         128,
         204
       ],
       "loop": true,
-      "source": "src/idle.kra",
+      "source": "src/idle_loop.kra",
       "frames": [
         {
           "file": "cursor/idle_0001.png",
-          "pose": "Idle 1",
-          "hold": 2
+          "pose": "Idle 01",
+          "hold": 1
         },
         {
           "file": "cursor/idle_0002.png",
-          "pose": "Idle 2",
-          "hold": 2
+          "pose": "Idle 02",
+          "hold": 1
         },
         {
           "file": "cursor/idle_0003.png",
-          "pose": "Idle 3",
-          "hold": 2
+          "pose": "Idle 03",
+          "hold": 1
         },
         {
           "file": "cursor/idle_0004.png",
-          "pose": "Idle 4",
-          "hold": 2
+          "pose": "Idle 04",
+          "hold": 1
         },
         {
           "file": "cursor/idle_0005.png",
-          "pose": "Idle 5",
-          "hold": 2
+          "pose": "Idle 05",
+          "hold": 1
         },
         {
           "file": "cursor/idle_0006.png",
-          "pose": "Idle 6",
-          "hold": 2
+          "pose": "Idle 06",
+          "hold": 1
+        },
+        {
+          "file": "cursor/idle_0007.png",
+          "pose": "Idle 07",
+          "hold": 1
+        },
+        {
+          "file": "cursor/idle_0008.png",
+          "pose": "Idle 08",
+          "hold": 1
+        },
+        {
+          "file": "cursor/idle_0009.png",
+          "pose": "Idle 09",
+          "hold": 1
+        },
+        {
+          "file": "cursor/idle_0010.png",
+          "pose": "Idle 10",
+          "hold": 1
+        },
+        {
+          "file": "cursor/idle_0011.png",
+          "pose": "Idle 11",
+          "hold": 1
+        },
+        {
+          "file": "cursor/idle_0012.png",
+          "pose": "Idle 12",
+          "hold": 1
+        },
+        {
+          "file": "cursor/idle_0013.png",
+          "pose": "Idle 13",
+          "hold": 1
+        },
+        {
+          "file": "cursor/idle_0014.png",
+          "pose": "Idle 14",
+          "hold": 1
+        },
+        {
+          "file": "cursor/idle_0015.png",
+          "pose": "Idle 15",
+          "hold": 1
+        },
+        {
+          "file": "cursor/idle_0016.png",
+          "pose": "Idle 16",
+          "hold": 1
         }
       ]
     },
