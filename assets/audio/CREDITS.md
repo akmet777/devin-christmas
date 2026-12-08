@@ -18,4 +18,6 @@ Pierpont, published in 1857) and “God Rest Ye Merry, Gentlemen” (traditional
 English). Rendered with [FluidSynth](https://www.fluidsynth.org/) and
 [FluidR3 GM](https://packages.debian.org/fluid-soundfont-gm) by Frank Wen
 and contributors (MIT). The SoundFont is not distributed with the game.
-Boss tracks use 80-second A–B–A′ arrangements.
+Boss tracks use A–B–A′ arrangements: 80 seconds for Stack and Queue, and
+93 seconds for Binary Tree. Queue uses a clarinet lead and vibraphone bridge;
+Binary Tree uses clarinet and a bassoon bridge with a different melody.

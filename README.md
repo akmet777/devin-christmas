@@ -20,11 +20,12 @@ landscape, then tap **Tap to play** to focus the game and request fullscreen.
 If the browser does not allow fullscreen, the game stays playable inline.
 
 After PLAY, pick where to start Level 1–1: Stack (all three bosses), Queue
-(Queue and Binary Tree), or Binary Tree (final boss only).
+(Queue and Binary Tree), or Binary Tree (final boss only). Their HP is
+300, 425 and 500, respectively.
 
 The deadline only counts during active combat. Retry uses the existing clock
-unless it expired; starting again through boss select gives you 15:00. In a
-browser, choose **Resume** to leave Intermission so **Esc** can exit fullscreen
+unless it expired. **Restart Exam** keeps the phase and weapons but resets the
+deadline to 15:00. In a browser, press **P** or choose **Resume** to leave Intermission so **Esc** can exit fullscreen
 without resuming the fight. Use Up/Down to navigate Intermission, then
 Left/Right to adjust the selected volume slider, or drag either with the mouse.
 **M** toggles all audio. The one-card Ultimate roots Sipu for a half-second

@@ -28,6 +28,7 @@ const PARRY_LESSON_TIME := 2.25
 const PARRY_LESSON_TRIES := 2
 const EXAM_DEADLINE := 900.0
 const TIMEOUT_RIBBON_TIME := 1.25
+const DEFEAT_INPUT_DELAY := 0.50
 const MUZZLE_EX_TIME := 0.167
 const PHASES := ["STACK", "QUEUE", "BINARY TREE"]
 const PHASE_HP := [300.0, 425.0, 500.0]
@@ -36,14 +37,15 @@ const STACK_FOOT_INK_X := 739.0
 const SUPER_BAR_HOLD := 0.20
 const SUPER_BAR_DRAIN := 0.40
 const STACK_POP := [1.22, 1.83, 2.44]
-const STACK_OPEN := [1.36, 2.27, 3.18]
+const STACK_OPEN := [1.36, 3.80, 4.71]
 const STACK_BLOCK_SPEED := 320.0
 const STACK_JUMP_SPEED := 250.0
 const STACK_JUMP_LAUNCH := 0.90
 const STACK_JUMP_END := 3.55
 const STACK_PINK_TIER := 1
 const QUEUE_SPAWN := [0.54, 1.99, 3.44, 4.89]
-const QUEUE_OPEN := [2.0, 6.72, 8.17, 9.62]
+const QUEUE_OPEN := 2.0
+const QUEUE_WALK_INTERVAL := 1.45
 const QUEUE_WINDUP := 0.60
 const QUEUE_ENTRY := Vector2(684, 432)
 const QUEUE_WALK_SPEED := 172.0
@@ -53,8 +55,11 @@ const QUEUE_WALK_HP := 26.0
 const QUEUE_WALK_TICKET := Rect2(-18, -60, 36, 75)
 const QUEUE_WALK_CORE := Rect2(-11, -9, 22, 19)
 const QUEUE_WALK_FLASH := 0.085
+const CAMP_LANE_X := 136.0
+const QUEUE_FLOOR_ORB_TIME := 2.45
 const TREE_SHOOT := [0.90, 2.85]
 const TREE_SEED_SPEED := 206.0
+const TREE_SWEEP_SPEED := 160.0
 const QUEUE_GATE := 44.0
 const QUEUE_ORB_CHARGE_AGE := 0.42
 const QUEUE_ORB_FIRE_AGE := 1.02
@@ -148,6 +153,9 @@ var attack_time := 0.0
 var attack_index := 0
 var attack_cycle := 0
 var attack_charging := false
+var queue_followup := -1.0
+var queue_floor_orb := false
+var queue_floor_tell := false
 var tower: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var shots: Array[Dictionary] = []
@@ -211,6 +219,7 @@ func _ready() -> void:
 	_bind("ultimate", [KEY_B], [JOY_BUTTON_RIGHT_SHOULDER])
 	_bind("accept", [KEY_ENTER, KEY_Z, KEY_SPACE], [JOY_BUTTON_X, JOY_BUTTON_A])
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
+	_bind("resume", [KEY_P], [JOY_BUTTON_START])
 	_bind("back", [KEY_BACKSPACE], [JOY_BUTTON_B])
 	_bind("replay", [KEY_R], [JOY_BUTTON_Y])
 	_bind("mute", [KEY_M], [])
@@ -294,6 +303,9 @@ func start_fight() -> void:
 	phase = starting_phase
 	boss_hp = PHASE_HP[phase]
 	attack_time = 0.0
+	queue_followup = -1.0
+	queue_floor_orb = false
+	queue_floor_tell = false
 	attack_index = 0
 	attack_cycle = 0
 	attack_charging = false
@@ -336,6 +348,8 @@ func cycle_weapon(slot: int, direction: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if state == "fight" and event.is_action_pressed("special"):
+		pending_special = true
 	if event is InputEventJoypadButton:
 		if event.pressed:
 			last_pad_button = "%d (%s)" % [event.button_index, "mapped" if Input.is_joy_known(event.device) else "raw"]
@@ -533,18 +547,19 @@ func _physics_process(dt: float) -> void:
 			menu_choose(0)
 		return
 	if Input.is_action_just_pressed("pause"):
-		if state == "fight":
-			state = "pause"
-			menu_focus = 0
-			audio.play_cue("menu_back")
-		elif state == "pause" and not OS.has_feature("web"):
-			state = "fight"
-			audio.play_cue("menu_back")
-		elif state == "quit_confirm":
-			state = "pause"
-			menu_focus = 1
+		_toggle_pause(Input.is_action_just_pressed("resume"))
 		return
 	if state in ["pause", "dead", "grade", "quit_confirm"]:
+		if state == "dead":
+			if defeat_time < DEFEAT_INPUT_DELAY:
+				return
+			if Input.is_action_just_pressed("left") or Input.is_action_just_pressed("right"):
+				var order := [0, 2, 1]
+				menu_focus = order[posmod(order.find(menu_focus) + (1 if Input.is_action_just_pressed("right") else -1), order.size())]
+				audio.play_cue("menu_move")
+			if Input.is_action_just_pressed("accept"):
+				menu_choose(menu_focus)
+			return
 		if Input.is_action_just_pressed("back") and state in ["pause", "quit_confirm"]:
 			audio.play_cue("menu_back")
 			if state == "pause":
@@ -574,7 +589,6 @@ func _physics_process(dt: float) -> void:
 			_defeat("timeout")
 			return
 	pending_swap = pending_swap or Input.is_action_just_pressed("swap")
-	pending_special = pending_special or Input.is_action_just_pressed("special")
 	pending_ultimate = pending_ultimate or Input.is_action_just_pressed("ultimate")
 	pending_jump = pending_jump or Input.is_action_just_pressed("jump")
 	pending_jump_release = pending_jump_release or Input.is_action_just_released("jump")
@@ -613,13 +627,31 @@ func _physics_process(dt: float) -> void:
 	_update_effects(dt)
 
 
+func _toggle_pause(explicit_resume: bool) -> void:
+	if state == "fight":
+		state = "pause"
+		menu_focus = 0
+		audio.play_cue("menu_back")
+	elif state == "pause" and (explicit_resume or not OS.has_feature("web")):
+		state = "fight"
+		audio.play_cue("menu_back")
+	elif state == "quit_confirm":
+		state = "pause"
+		menu_focus = 1
+
+
 func menu_choose(choice: int) -> void:
+	if state == "dead" and defeat_time < DEFEAT_INPUT_DELAY:
+		return
 	audio.play_cue("page_land")
 	if state == "demo_end":
 		exam_remaining = -1.0
 		_show_title()
 	elif state == "grade" and choice == 1:
 		state = "demo_end"
+	elif state == "dead" and choice == 2:
+		exam_remaining = EXAM_DEADLINE
+		start_fight()
 	elif state == "quit_confirm":
 		if choice == 0:
 			state = "pause"
@@ -1014,7 +1046,9 @@ func _update_shots(dt: float) -> void:
 				if hit_feet:
 					impact_point.x = maxf(impact_point.x, STACK_FOOT_INK_X)
 				elif not shot.special and not shot.low and hit_body:
-					impact_point = studio.stack_impact_point(impact_point)
+					impact_point = studio.boss_impact_point("stack", impact_point)
+			elif phase == 2 and shot.weapon == 0:
+				impact_point = studio.boss_impact_point("binary_tree", impact_point)
 			if shot.weapon == 1 and not shot.special:
 				spread_hint = 0.0
 				spread_hint_shown = true
@@ -1071,6 +1105,8 @@ func _hit_queue_walker(shot: Dictionary, from: Vector2) -> bool:
 		burst(impact, COLORS[shot.weapon], 4, -shot.v)
 		audio.play_cue("contact")
 	else:
+		if walker.orb_caster and not walker.fired:
+			_queue_cast_cancelled(walker)
 		enemies.remove_at(victim)
 		var point: Vector2 = walker.p + QUEUE_WALK_TICKET.get_center()
 		impacts.append({"p": point, "v": Vector2.ZERO, "color": GOLD,
@@ -1079,6 +1115,13 @@ func _hit_queue_walker(shot: Dictionary, from: Vector2) -> bool:
 		burst(walker.p, RED, 10)
 		audio.play_cue("split")
 	return true
+
+
+func _queue_cast_cancelled(walker: Dictionary) -> void:
+	walker.flash = QUEUE_WALK_FLASH
+	var point: Vector2 = walker.p - Vector2(0, 53)
+	impacts.append({"p": point, "life": 0.38, "duration": 0.38, "caption": "CANCELLED"})
+	audio.play_cue("contact")
 
 
 func _cancel_small_projectiles(from: Vector2, to: Vector2, radius: float) -> void:
@@ -1163,15 +1206,14 @@ func attack_windup() -> float:
 					return 0.0
 				launch = stack_pop_times()[attack_index - 3]
 		1:
-			var queue_times := QUEUE_OPEN if attack_cycle == 0 else QUEUE_SPAWN
-			if attack_index < queue_times.size():
-				launch = queue_times[attack_index]
+			if attack_index < QUEUE_SPAWN.size():
+				launch = queue_launch_time(attack_index)
 		2:
 			if attack_index < TREE_SHOOT.size():
 				launch = TREE_SHOOT[attack_index]
 	var until := launch - attack_time
 	var duration := QUEUE_WINDUP if phase == 1 else WINDUP
-	return 1.0 - until / duration if until >= 0.0 and until < duration else 0.0
+	return 1.0 - until / duration if launch >= 0.0 and until >= 0.0 and until < duration else 0.0
 
 
 func stack_pop_times() -> Array:
@@ -1180,6 +1222,14 @@ func stack_pop_times() -> Array:
 
 func queue_opening_warning() -> bool:
 	return phase == 1 and attack_cycle == 0 and attack_index == 0 and attack_windup() > 0.0
+
+
+func queue_launch_time(index: int) -> float:
+	if attack_cycle != 0:
+		return QUEUE_SPAWN[index]
+	if index == 0:
+		return QUEUE_OPEN
+	return queue_followup + (index - 1) * QUEUE_WALK_INTERVAL if queue_followup >= 0.0 else -1.0
 
 
 func stack_lane(tier: int) -> Vector2:
@@ -1201,14 +1251,25 @@ func _next_attack_cycle() -> void:
 	attack_time = 0.0
 	attack_index = 0
 	attack_cycle += 1
+	queue_floor_orb = false
+	queue_floor_tell = false
 
 
 func tree_socket(index: int) -> Vector2:
+	if tree_is_sweep(index):
+		return Vector2(743, QUEUE_ENTRY.y)
 	return Vector2(681, 305 + index * 38 + (13 if attack_cycle % 2 == 1 else 0))
+
+
+func tree_is_sweep(index: int) -> bool:
+	return attack_cycle % 2 == 1 and index == 1
 
 
 func _update_attack(dt: float) -> void:
 	attack_time += dt
+	if phase == 1 and attack_cycle == 0 and attack_index == 1 and queue_followup < 0.0:
+		if not enemies.any(func(e: Dictionary) -> bool: return e.kind == "node" and e.stage == 0):
+			queue_followup = attack_time + QUEUE_WINDUP
 	var charging := attack_windup() > 0.0
 	if charging and not attack_charging:
 		audio.play_cue(["stack_tell", "queue_tell", "tree_tell"][phase])
@@ -1226,23 +1287,35 @@ func _update_attack(dt: float) -> void:
 					_spawn_stack_block(block.tier, "block", block.pink)
 				attack_index += 1
 				audio.play_cue("spawn")
-			elif attack_time >= (4.30 if attack_cycle == 0 else 3.65):
+			elif attack_time >= stack_pop_times().back() + (1.12 if attack_cycle == 0 else 1.21):
 				_next_attack_cycle()
 		1:
-			var queue_times := QUEUE_OPEN if attack_cycle == 0 else QUEUE_SPAWN
-			if attack_index < queue_times.size() and attack_time >= queue_times[attack_index]:
+			if attack_cycle > 0 and not queue_floor_orb and not queue_floor_tell and attack_time >= QUEUE_FLOOR_ORB_TIME - QUEUE_WINDUP and position_in_arena.x < CAMP_LANE_X:
+				queue_floor_tell = true
+				audio.play_cue("queue_tell")
+			if queue_floor_tell and attack_time >= QUEUE_FLOOR_ORB_TIME:
+				queue_floor_orb = true
+				queue_floor_tell = false
+				spawn_enemy(QUEUE_ENTRY, Vector2(-295.0, 0.0), "orb", false, 10)
+			var launch := queue_launch_time(mini(attack_index, QUEUE_SPAWN.size() - 1))
+			if launch >= 0.0 and attack_index < QUEUE_SPAWN.size() and attack_time >= launch:
 				var orb_caster := attack_index == (2 if attack_cycle > 0 and attack_cycle % 2 == 0 else 1)
 				var speed := QUEUE_OPEN_WALK_SPEED if attack_cycle == 0 and attack_index == 0 else QUEUE_WALK_SPEED
 				spawn_enemy(QUEUE_ENTRY, Vector2(-speed, 0), "node", false, 15, attack_index, orb_caster)
 				attack_index += 1
 				audio.play_cue("spawn")
-			elif attack_time >= queue_times.back() + 1.45:
+			elif attack_index == QUEUE_SPAWN.size() and attack_time >= launch + QUEUE_WALK_INTERVAL:
 				_next_attack_cycle()
 		2:
 			if attack_index < TREE_SHOOT.size() and attack_time >= TREE_SHOOT[attack_index]:
 				var origin := tree_socket(attack_index)
-				var target := Vector2(position_in_arena.x, 392 if attack_cycle % 2 == 0 else (358 if attack_index == 0 else 428))
-				spawn_enemy(origin, origin.direction_to(target) * TREE_SEED_SPEED, "seed", attack_index == 1, 16, 0)
+				var sweep := tree_is_sweep(attack_index)
+				var target := Vector2(minf(position_in_arena.x, origin.x - TREE_SEED_SPEED * SPLIT_TIME),
+					385 if attack_cycle % 2 == 0 else 358)
+				var velocity := Vector2.LEFT * TREE_SWEEP_SPEED if sweep else origin.direction_to(target) * TREE_SEED_SPEED
+				spawn_enemy(origin, velocity, "seed", attack_index == 1 and not sweep, 16, 0)
+				if sweep:
+					enemies.back().split_after = 4.55
 				attack_index += 1
 				audio.play_cue("spawn")
 			elif attack_time >= 4.95:
@@ -1257,6 +1330,8 @@ func spawn_enemy(point: Vector2, velocity: Vector2, kind: String, pink: bool, ra
 		enemy.max_health = QUEUE_OPEN_WALK_HP if attack_cycle == 0 and stage == 0 else QUEUE_WALK_HP
 		enemy.health = enemy.max_health
 		enemy.flash = 0.0
+	elif kind == "seed":
+		enemy.split_after = SPLIT_TIME
 	enemies.append(enemy)
 
 
@@ -1305,14 +1380,15 @@ func _update_enemies(dt: float) -> void:
 		enemy.age += dt
 		if enemy.kind != "node" or not enemy.charged or before >= QUEUE_ORB_FIRE_AGE + QUEUE_ORB_RECOVERY:
 			enemy.p += enemy.v * dt
-		if enemy.kind == "seed" and enemy.stage < 2 and before < SPLIT_TIME - WINDUP and enemy.age >= SPLIT_TIME - WINDUP:
+		var split_after: float = enemy.get("split_after", INF)
+		if enemy.stage < 2 and before < split_after - WINDUP and enemy.age >= split_after - WINDUP:
 			audio.play_cue("tree_tell")
-		if enemy.kind == "seed" and enemy.stage < 2 and enemy.age >= SPLIT_TIME:
+		if enemy.stage < 2 and enemy.age >= split_after:
 			enemies.remove_at(i)
 			for branch in [-1, 1]:
 				var velocity := tree_branch_velocity(enemy.v, enemy.stage, branch)
-				var side: Vector2 = enemy.v.normalized().orthogonal() * (enemy.radius * 0.83 + 2.0) * branch
-				spawn_enemy(enemy.p + side, velocity, "seed", enemy.pink and branch == 1, enemy.radius * 0.77, enemy.stage + 1)
+				spawn_enemy(tree_branch_origin(enemy, enemy.p, branch), velocity,
+					"seed", enemy.pink and branch == 1, enemy.radius * 0.77, enemy.stage + 1)
 			burst(enemy.p, GOLD, 6)
 			audio.play_cue("split")
 			continue
@@ -1327,6 +1403,8 @@ func _update_enemies(dt: float) -> void:
 				if enemy.orb_caster:
 					enemy.charged = true
 					audio.play_cue("queue_tell")
+				else:
+					_queue_cast_cancelled(enemy)
 			if enemy.charged and enemy.age >= QUEUE_ORB_FIRE_AGE and not enemy.fired:
 				enemy.fired = true
 				spawn_enemy(enemy.p - QUEUE_ORB_OFFSET, Vector2(-312, 0), "orb", enemy.stage % 2 == 1, 10)
@@ -1347,7 +1425,9 @@ func _update_enemies(dt: float) -> void:
 				var height := 26.0 if crouched else HERO_HEIGHT
 				var body := Rect2(position_in_arena - Vector2(half_width, height), Vector2(half_width * 2.0, height - 8.0))
 				var core := Rect2(enemy.p + QUEUE_WALK_CORE.position, QUEUE_WALK_CORE.size)
-				touches = core.intersects(tuck if tuck.has_area() else body)
+				var landing_clearance := (land_pose > 0.035 and grounded
+					or not grounded and motion.y > 0.0 and position_in_arena.y <= core.get_center().y)
+				touches = not landing_clearance and core.intersects(tuck if tuck.has_area() else body)
 			elif tuck.has_area():
 				touches = tuck.grow(radius).has_point(enemy.p)
 			else:
@@ -1399,7 +1479,17 @@ func player_protected() -> bool:
 
 
 func tree_branch_velocity(velocity: Vector2, stage: int, branch: int) -> Vector2:
-	return velocity.rotated(branch * (0.38 if stage == 0 else 0.23)) * 1.13
+	var gap := 0.38 if stage == 0 else 0.41
+	var heading := atan2(-velocity.y, -velocity.x)
+	var angle := clampf(heading, gap, PI * 0.5 - gap - 0.10) + branch * gap
+	return Vector2.LEFT.rotated(angle) * velocity.length() * (1.04 if stage == 0 else 0.82)
+
+
+func tree_branch_origin(enemy: Dictionary, split: Vector2, branch: int) -> Vector2:
+	var side: Vector2 = enemy.v.normalized().orthogonal() * (enemy.radius * 0.83 + 2.0) * branch
+	var origin := split + side
+	origin.y = minf(origin.y, GROUND - 26.0 - enemy.radius * 0.77 - 2.0)
+	return origin
 
 
 func _hurt(source: Vector2) -> void:

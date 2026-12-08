@@ -118,6 +118,7 @@ func _run() -> void:
 	_check_player_mechanics(game)
 	_check_tuck_and_apex(game)
 	_check_queue_walkers(game)
+	_check_left_camping(game)
 	_check_retest(game)
 	_check_audio(game)
 	_check_fairness(game)
@@ -157,7 +158,7 @@ func _run() -> void:
 	_expect(game.hp == 3 and game.grounded and game.position_in_arena.x == game.ARENA_END,
 		"a full tucked jump and landing on the right boundary marker do not hit Stack")
 	game.position_in_arena.x = 150.0
-	_advance_attack(game, 1.94)
+	_advance_attack(game, game.STACK_OPEN.back() - 1.28 + 0.04)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [2, 1, 0], "Stack pops in LIFO order")
 	_expect(game.enemies.size() == 3 and game.enemies[1].pink, "Stack's middle pop is parryable")
 	_expect(game.enemies.all(func(e: Dictionary) -> bool: return e.radius == 14.0),
@@ -169,6 +170,18 @@ func _run() -> void:
 	game.tower.back()["parried"] = true
 	_expect(game.attack_windup() == 0.0, "the Stack pose and lane warning clear when the block is parried")
 	game.tower.clear()
+	game.start_fight()
+	game.intro = 0.0
+	game.invulnerable = 10.0
+	var pink_alone := false
+	for frame in ceili(game.STACK_OPEN[1] * 60.0) + 2:
+		game._update_attack(1.0 / 60.0)
+		game._update_enemies(1.0 / 60.0)
+		if game.attack_index == 5:
+			pink_alone = game.enemies.size() == 1 and game.enemies[0].pink
+			break
+	_expect(pink_alone, "the first harmful pink pop waits until the previous red block is offscreen")
+	game.invulnerable = 0.0
 
 	game.damage_boss(game.boss_hp + 25.0, game.BOSS, game.GOLD, true)
 	_expect(game.phase == 1 and game.enemies.is_empty(), "first clear advances to an empty Queue arena")
@@ -183,13 +196,16 @@ func _run() -> void:
 	_expect(game.enemies.size() == 1 and game.enemies[0].p == game.QUEUE_ENTRY
 		and game.enemies[0].v == Vector2(-game.QUEUE_OPEN_WALK_SPEED, 0) and not game.queue_opening_warning(),
 		"the first walker enters slowly from the right and clears the arrow")
-	_advance_attack(game, game.QUEUE_OPEN.back() - 2.0 + 0.06)
-	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [0, 1, 2, 3], "Queue enters in FIFO order")
+	_advance_attack(game, 8.0)
+	_expect(game.enemies.size() == 1 and game.queue_launch_time(1) < 0.0, "the second walker waits while the opener is still on screen")
+	game.enemies[0].p.x = game.QUEUE_GATE + 1.0
+	game._update_enemies(1.0 / 60.0)
+	_advance_attack(game, game.QUEUE_WINDUP + 0.04)
+	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [1], "Queue sends walker #2 after #1 exits")
+	_advance_attack(game, 2.0 * game.QUEUE_WALK_INTERVAL + 0.02)
+	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [1, 2, 3], "Queue enters in FIFO order")
 	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.orb_caster).map(func(e: Dictionary) -> int: return e.stage) == [1],
 		"Queue opens with a plain walker and a single later orb caster")
-	_expect(is_equal_approx(game.QUEUE_WINDUP, 0.60) and game.QUEUE_OPEN[1] - game.QUEUE_OPEN[0]
-		> (game.QUEUE_ENTRY.x - game.QUEUE_GATE) / game.QUEUE_OPEN_WALK_SPEED,
-		"the 600 ms wind-up precedes the opening caster, whose predecessor has crossed OUT")
 	game.enemies.clear()
 	game.position_in_arena.x = 400.0
 	game.spawn_enemy(Vector2(550, 432), Vector2.ZERO, "node", false, 15, 0, true)
@@ -224,12 +240,25 @@ func _run() -> void:
 	_expect(game.phase == 2, "second clear advances to Binary Tree")
 	game.intro = 0.0
 	game.spawn_enemy(Vector2(540, 200), Vector2.LEFT * 100, "seed", false, 16)
+	var seed: Dictionary = game.enemies[0]
+	var split: Vector2 = seed.p + seed.v * (game.SPLIT_TIME + 0.01)
 	game._update_enemies(game.SPLIT_TIME + 0.01)
 	_expect(game.enemies.size() == 2, "seed branches into two")
+	_expect(game.enemies[0].p == game.tree_branch_origin(seed, split, -1)
+		and game.enemies[1].p == game.tree_branch_origin(seed, split, 1), "Tree fork origins match the child spawn positions")
 	game._update_enemies(game.SPLIT_TIME + 0.01)
 	_expect(game.enemies.size() == 4, "child seeds branch into four")
+	var leaf_a: Vector2 = game.enemies[0].v
+	var leaf_b: Vector2 = game.enemies[1].v
+	_expect(leaf_a.length() < 100.0 and leaf_a.angle_to(leaf_b) > 0.80, "second split is slower with a wider fan")
 	game._update_enemies(game.SPLIT_TIME + 0.01)
 	_expect(game.enemies.size() == 4, "four leaves do not branch again")
+	for branch in [-1, 1]:
+		var low_seed := {"v": Vector2(-170, 95), "radius": 16.0}
+		var origin: Vector2 = game.tree_branch_origin(low_seed, Vector2(620, 434), branch)
+		var velocity: Vector2 = game.tree_branch_velocity(low_seed.v, 0, branch)
+		_expect(origin.y + low_seed.radius * 0.77 < game.GROUND - 26.0 and velocity.y <= 0.0,
+			"even a low parent branches clear of the duck hurtbox")
 
 	game.spawn_enemy(game.position_in_arena - Vector2(0, 39), Vector2.ZERO, "orb", true, 10)
 	game.parry_window = 0.15
@@ -638,6 +667,12 @@ func _check_queue_walkers(game: Node) -> void:
 	game._fire(0, true)
 	game._update_shots(0.35)
 	_expect(game.enemies.is_empty(), "Pen EX deals its own damage and can destroy a later caster before it fires")
+	game.attack_index = 1
+	game.attack_time = 3.5
+	_advance_attack(game, 0.1)
+	_expect(game.enemies.is_empty() and game.attack_windup() > 0.0, "after the opener is shot, walker #2 winds up without waiting for the old timer")
+	_advance_attack(game, game.QUEUE_WINDUP)
+	_expect(game.enemies.size() == 1 and game.enemies[0].stage == 1, "walker #2 enters after the destroyed opener")
 	game.start_fight()
 	game.phase = 1
 	game.intro = 0.0
@@ -656,6 +691,37 @@ func _check_queue_walkers(game: Node) -> void:
 	game.spawn_enemy(Vector2(game.position_in_arena.x, game.QUEUE_ENTRY.y), Vector2.ZERO, "node", false, 15)
 	game._update_enemies(0.0)
 	_expect(game.hp == 3, "a jump can graze the walker's tall ticket without taking contact damage")
+	game.position_in_arena.y = 421.0
+	game.motion.y = 140.0
+	game._update_enemies(0.0)
+	_expect(game.hp == 3 and game.studio.tucked_hurtbox().has_area(), "descending ball clears a walker when its visible feet are above the core")
+	game.position_in_arena.y = game.GROUND
+	game.grounded = true
+	game.land_pose = 0.10
+	game._update_enemies(0.0)
+	_expect(game.hp == 3, "a short landing window clears a walker underneath")
+	game.land_pose = 0.0
+	game._update_enemies(0.0)
+	_expect(game.hp == 2, "remaining in the walker's core after landing still hurts")
+	game.start_fight()
+
+
+func _check_left_camping(game: Node) -> void:
+	for phase in [1, 2]:
+		game.starting_phase = phase
+		game.start_fight()
+		game.position_in_arena.x = 32.0
+		game.intro = 0.0
+		Input.action_press("down")
+		Input.action_press("shoot")
+		for frame in 60 * 20:
+			game._physics_process(1.0 / 60.0)
+			if game.hp < 3 or game.phase != phase or game.state != "fight":
+				break
+		_expect(game.hp < 3, "holding only duck and Pen at the far left takes damage in %s" % game.PHASES[phase])
+		Input.action_release("down")
+		Input.action_release("shoot")
+	game.starting_phase = 0
 	game.start_fight()
 
 
@@ -736,6 +802,7 @@ func _check_retest(game: Node) -> void:
 	_expect(game.state == "timeout" and game.hp == 3, "an expired exam ends live combat even with full health")
 	game._physics_process(game.TIMEOUT_RIBBON_TIME)
 	_expect(game.state == "dead", "the time-up ribbon leads to the defeat panel")
+	game._physics_process(game.DEFEAT_INPUT_DELAY)
 	game.menu_choose(0)
 	_expect(game.state == "fight" and game.exam_remaining == game.EXAM_DEADLINE,
 		"retrying an expired exam opens a fresh deadline")
@@ -743,6 +810,25 @@ func _check_retest(game: Node) -> void:
 	game.state = "dead"
 	game._physics_process(1.0)
 	_expect(game.exam_remaining == 717.0, "the defeat panel freezes the deadline to carry into Retry")
+	game.starting_phase = 1
+	game.loadout = [1, 3]
+	game._defeat("dead")
+	Input.action_press("accept")
+	game._physics_process(0.25)
+	_expect(game.state == "dead", "a dodge confirm pressed as the player dies cannot retry")
+	game._physics_process(0.27)
+	_expect(game.state == "dead" and game.exam_remaining == 717.0, "a held dodge does not retry after the defeat delay")
+	Input.action_release("accept")
+	game.menu_choose(0)
+	_expect(game.phase == 1 and game.loadout == [1, 3] and game.exam_remaining == 717.0,
+		"Retry preserves the starting phase, weapons and deadline")
+	game._defeat("dead")
+	game._physics_process(game.DEFEAT_INPUT_DELAY)
+	game.menu_choose(2)
+	_expect(game.phase == 1 and game.loadout == [1, 3] and game.exam_remaining == game.EXAM_DEADLINE,
+		"Restart Exam preserves the phase and weapons but resets the deadline")
+	game.starting_phase = 0
+	game.loadout = [0, 1]
 	game.menu_choose(1)
 	game.title_armed = true
 	game.open_boss_select()
@@ -831,7 +917,14 @@ func _check_fairness(game: Node) -> void:
 		and absf(game.shots[0].v.angle()) > 0.5, "Paper Spread is a staggered, visibly wider five-pellet fan")
 	game.shots.clear()
 	game.cards = 1.0
-	game._fire(1, true)
+	game.loadout[game.selected] = 1
+	var special_event := InputEventAction.new()
+	special_event.action = &"special"
+	special_event.pressed = true
+	game._input(special_event)
+	game._physics_process(1.0 / 60.0)
+	_expect(game.shots.size() == 7 and game.shots[0].special and game.cards == 0.0,
+		"EX spawns its volley on the same actionable physics step as the press")
 	for frame in 100:
 		game._update_shots(1.0 / 60.0)
 	_expect(is_equal_approx(game.PHASE_HP[0] - game.boss_hp, 45.5) and game.cards == 0.0,
@@ -881,6 +974,12 @@ func _check_fairness(game: Node) -> void:
 	_expect(game.state == "fight", "disconnecting an unrelated pad does not interrupt the fight")
 	game._on_joy_connection_changed(1, false)
 	_expect(game.state == "pause" and game.menu_focus == 0, "disconnecting the active pad pauses at Resume")
+	game._toggle_pause(true)
+	_expect(game.state == "fight", "P or Start resumes when the explicit resume action fires")
+	game._toggle_pause(false)
+	_expect(game.state == "pause", "Esc pauses a running fight")
+	game._toggle_pause(false)
+	_expect(game.state == "fight", "Esc toggles back on native builds")
 
 
 func _advance_attack(game: Node, seconds: float) -> void:
