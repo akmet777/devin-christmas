@@ -154,7 +154,8 @@
       ],
       "kind": "enemy_projectile",
       "parryable": false,
-      "source": "src/phase_effects.kra"
+      "source": "src/phase_effects.kra",
+      "display_scale": 1
     },
     "tree_parry_node": {
       "file": "sprites/tree_parry_node.png",
@@ -168,7 +169,8 @@
       ],
       "kind": "enemy_projectile",
       "parryable": true,
-      "source": "src/phase_effects.kra"
+      "source": "src/phase_effects.kra",
+      "display_scale": 1
     },
     "binary_tree_base_hurt_accents": {
       "file": "sprites/binary_tree_base_hurt_accents.png",
