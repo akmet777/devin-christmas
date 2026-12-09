@@ -19,9 +19,13 @@ const DUCK_TRANSITION := 0.125
 const SUPER_CHARGE_TIME := 0.50
 const SUPER_BEAM_TIME := 0.66
 const SUPER_DAMAGE := 30.0
-const SUPER_BEAM_OFFSET := 28.0
+const SUPER_BEAM_OFFSET := 0.0
+## Keeps the summoned logo (134x138 on screen) fully inside the 960x540 view.
+const SUPER_ICON_BOUNDS := Rect2(72, 74, 816, 392)
 const SUPER_BEAM_LENGTH := 1040.0
 const PARRY_WINDOW_TIME := 0.22
+const PARRY_GRACE := 10.0
+const PARRY_INVULNERABLE := 0.45
 const NEED_CARD_HINT_TIME := 1.6
 const CARDS_PER_DAMAGE := 0.0015
 const PARRY_LESSON_TIME := 2.25
@@ -73,7 +77,17 @@ const WINDUP := 0.35
 const SPLIT_TIME := 0.68
 const WEAPONS := ["Pen Shot", "Paper Spread", "Highlighter Homing", "Eraser Lob"]
 const WEAPON_CUES := ["pen", "paper", "marker", "eraser"]
-const SPREAD_LIFETIME := 0.44
+const SPREAD_LIFETIME := 0.52
+## Muzzle speed per weapon: Pen, Paper Spread, Highlighter Homing, Eraser Lob.
+const SHOT_SPEED := [710.0, 780.0, 560.0, 500.0]
+const SPREAD_STEP := 0.105
+const HOMING_DELAY := 0.06
+const HOMING_TURN := 7.5
+const HOMING_TOP_SPEED := 700.0
+const LOB_RISE := 340.0
+const LOB_GRAVITY := 1250.0
+const LOB_BOUNCE := 0.62
+const LOB_BOUNCES := 2
 const STORY_REVEAL := 0.32
 const STORY_TURN := 0.44
 const STORY_SKIP := 0.66
@@ -130,6 +144,8 @@ var invulnerable := 0.0
 var parry_window := 0.0
 var parry_confirm := 0.0
 var parry_point := Vector2.ZERO
+## Damage immunity right after a parry; unlike `invulnerable` it doesn't blink the hero.
+var parry_guard := 0.0
 var land_pose := 0.0
 var hurt_stun := 0.0
 var crouched := false
@@ -206,6 +222,9 @@ var loadout_focus := 2
 var menu_focus := 0
 var active_pad := -1
 var browser_focus_callback: JavaScriptObject
+var first_step := true
+const MAX_STEP := 1.0 / 60.0
+const MAX_FRAME_TIME := 0.1
 
 
 func _ready() -> void:
@@ -232,12 +251,19 @@ func _ready() -> void:
 	studio.game = self
 	add_child(studio)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	for device in Input.get_connected_joypads():
+		_map_browser_pad(device)
+	# Game logic runs once per rendered frame (in fixed-size substeps) so motion
+	# stays smooth on 90/120/144 Hz screens and when a browser frame runs long.
+	set_physics_process(false)
 	if OS.has_feature("web"):
 		var browser := JavaScriptBridge.get_interface("window")
 		if browser:
 			browser_focus_callback = JavaScriptBridge.create_callback(_on_browser_focus_lost)
 			browser.addEventListener("blur", browser_focus_callback)
 			JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", browser_focus_callback)
+			# The web shell fires this when the frame turns upright and covers the game.
+			browser.addEventListener("arcadeportrait", browser_focus_callback)
 
 
 func _bind(action: String, keys: Array, buttons: Array, axes: Array = []) -> void:
@@ -284,6 +310,7 @@ func start_fight() -> void:
 	invulnerable = 0.0
 	parry_window = 0.0
 	parry_confirm = 0.0
+	parry_guard = 0.0
 	land_pose = 0.0
 	hurt_stun = 0.0
 	crouched = false
@@ -436,7 +463,11 @@ func _notification(what: int) -> void:
 
 
 func _on_browser_focus_lost(args: Array) -> void:
-	if args[0].type == "blur" or JavaScriptBridge.get_interface("document").hidden:
+	var hidden: bool = JavaScriptBridge.get_interface("document").hidden
+	if args[0].type == "visibilitychange":
+		# Silence everything while the tab is hidden or the phone is locked.
+		AudioServer.set_bus_mute(0, hidden)
+	if args[0].type in ["blur", "arcadeportrait"] or hidden:
 		_pause_for_interruption()
 
 
@@ -444,9 +475,12 @@ func _exit_tree() -> void:
 	if browser_focus_callback:
 		JavaScriptBridge.get_interface("window").removeEventListener("blur", browser_focus_callback)
 		JavaScriptBridge.get_interface("document").removeEventListener("visibilitychange", browser_focus_callback)
+		JavaScriptBridge.get_interface("window").removeEventListener("arcadeportrait", browser_focus_callback)
 
 
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	if connected:
+		_map_browser_pad(device)
 	if device == active_pad and not connected:
 		active_pad = -1
 		_pause_for_interruption()
@@ -465,6 +499,39 @@ func _pause_for_interruption() -> void:
 		studio.request_view_update()
 
 
+## Browsers that don't report a pad as "standard" (Firefox, some Safari and
+## Bluetooth pads) hand Godot raw button numbers, so LB arrives as Back and RB
+## as Guide. Those pads still use the W3C standard order, so map them to it.
+func _map_browser_pad(device: int) -> void:
+	if not OS.has_feature("web") or Input.is_joy_known(device):
+		return
+	var guid := Input.get_joy_guid(device)
+	if guid.is_empty() or guid == "standard":
+		return
+	Input.add_joy_mapping(guid + ",Browser pad,a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,"
+		+ "lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,"
+		+ "dpup:b12,dpdown:b13,dpleft:b14,dpright:b15,leftx:a0,lefty:a1,rightx:a2,righty:a3", true)
+
+
+func _just_pressed(action: String) -> bool:
+	return first_step and Input.is_action_just_pressed(action)
+
+
+func _just_released(action: String) -> bool:
+	return first_step and Input.is_action_just_released(action)
+
+
+func _process(delta: float) -> void:
+	var remaining := minf(delta, MAX_FRAME_TIME)
+	first_step = true
+	while remaining > 0.0:
+		var step := minf(remaining, MAX_STEP)
+		_physics_process(step)
+		first_step = false
+		remaining -= step
+	first_step = true
+
+
 func _physics_process(dt: float) -> void:
 	clock += dt
 	audio.music_for_state(state, phase)
@@ -475,9 +542,9 @@ func _physics_process(dt: float) -> void:
 			pad_debug_visible = not pad_debug_visible
 	need_card_hint = maxf(0.0, need_card_hint - dt)
 	studio.request_view_update()
-	if Input.is_action_just_pressed("mute"):
+	if _just_pressed("mute"):
 		audio.toggle_mute()
-	if Input.is_action_just_pressed("film"):
+	if _just_pressed("film"):
 		film_enabled = not film_enabled
 	if state == "story":
 		if story_turn > 0.0:
@@ -496,37 +563,37 @@ func _physics_process(dt: float) -> void:
 		if not title_armed:
 			title_armed = _menu_gate_ready(dt)
 			return
-		if Input.is_action_just_pressed("accept"):
+		if _just_pressed("accept"):
 			open_boss_select()
 		return
 	if state == "boss_select":
-		if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("back"):
+		if _just_pressed("pause") or _just_pressed("back"):
 			_show_title()
 		elif not boss_select_armed:
 			boss_select_armed = _menu_gate_ready(dt)
-		elif Input.is_action_just_pressed("left") or Input.is_action_just_pressed("right"):
-			boss_focus = posmod(boss_focus + (-1 if Input.is_action_just_pressed("left") else 1), PHASES.size())
+		elif _just_pressed("left") or _just_pressed("right"):
+			boss_focus = posmod(boss_focus + (-1 if _just_pressed("left") else 1), PHASES.size())
 			audio.play_cue("menu_move")
-		elif Input.is_action_just_pressed("accept"):
+		elif _just_pressed("accept"):
 			choose_boss(boss_focus)
 		return
 	if state == "loadout":
-		if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("back"):
+		if _just_pressed("pause") or _just_pressed("back"):
 			open_boss_select()
 		elif not loadout_armed:
 			loadout_armed = _menu_gate_ready(dt)
-		elif Input.is_action_just_pressed("replay"):
+		elif _just_pressed("replay"):
 			start_story()
-		elif Input.is_action_just_pressed("up"):
+		elif _just_pressed("up"):
 			loadout_focus = posmod(loadout_focus - 1, 4)
-		elif Input.is_action_just_pressed("down"):
+		elif _just_pressed("down"):
 			loadout_focus = posmod(loadout_focus + 1, 4)
-		elif Input.is_action_just_pressed("left") or Input.is_action_just_pressed("right"):
+		elif _just_pressed("left") or _just_pressed("right"):
 			if loadout_focus < 2:
-				cycle_weapon(loadout_focus, -1 if Input.is_action_just_pressed("left") else 1)
+				cycle_weapon(loadout_focus, -1 if _just_pressed("left") else 1)
 			else:
 				loadout_focus = 5 - loadout_focus
-		elif Input.is_action_just_pressed("accept"):
+		elif _just_pressed("accept"):
 			choose_loadout_action()
 		return
 	if state == "victory":
@@ -546,24 +613,23 @@ func _physics_process(dt: float) -> void:
 			state = "dead"
 		return
 	if state == "demo_end":
-		if Input.is_action_just_pressed("accept") or Input.is_action_just_pressed("back") or Input.is_action_just_pressed("pause"):
+		if _just_pressed("accept") or _just_pressed("back") or _just_pressed("pause"):
 			menu_choose(0)
 		return
-	if Input.is_action_just_pressed("pause"):
-		_toggle_pause(Input.is_action_just_pressed("resume"))
+	if _just_pressed("pause"):
+		_toggle_pause(_just_pressed("resume"))
 		return
 	if state in ["pause", "dead", "grade", "quit_confirm"]:
 		if state == "dead":
 			if defeat_time < DEFEAT_INPUT_DELAY:
 				return
-			if Input.is_action_just_pressed("left") or Input.is_action_just_pressed("right"):
-				var order := [0, 2, 1]
-				menu_focus = order[posmod(order.find(menu_focus) + (1 if Input.is_action_just_pressed("right") else -1), order.size())]
+			if _just_pressed("left") or _just_pressed("right"):
+				menu_focus = 1 - menu_focus
 				audio.play_cue("menu_move")
-			if Input.is_action_just_pressed("accept"):
+			if _just_pressed("accept"):
 				menu_choose(menu_focus)
 			return
-		if Input.is_action_just_pressed("back") and state in ["pause", "quit_confirm"]:
+		if _just_pressed("back") and state in ["pause", "quit_confirm"]:
 			audio.play_cue("menu_back")
 			if state == "pause":
 				if not OS.has_feature("web"):
@@ -572,18 +638,18 @@ func _physics_process(dt: float) -> void:
 				state = "pause"
 				menu_focus = 1
 			return
-		if state == "pause" and (Input.is_action_just_pressed("up") or Input.is_action_just_pressed("down")):
-			menu_focus = posmod(menu_focus + (1 if Input.is_action_just_pressed("down") else -1), 4)
+		if state == "pause" and (_just_pressed("up") or _just_pressed("down")):
+			menu_focus = posmod(menu_focus + (1 if _just_pressed("down") else -1), 4)
 			audio.play_cue("menu_move")
-		elif Input.is_action_just_pressed("left") or Input.is_action_just_pressed("right"):
+		elif _just_pressed("left") or _just_pressed("right"):
 			if state == "pause" and menu_focus >= 2:
 				var channel := menu_focus - 2
-				var delta := 0.1 if Input.is_action_just_pressed("right") else -0.1
+				var delta := 0.1 if _just_pressed("right") else -0.1
 				audio.set_volume(channel, audio.gain[channel] + delta)
 			else:
 				menu_focus = 1 - menu_focus
 			audio.play_cue("menu_move")
-		if Input.is_action_just_pressed("accept") and menu_focus < 2:
+		if _just_pressed("accept") and menu_focus < 2:
 			menu_choose(menu_focus)
 		return
 	if intro <= 0.0:
@@ -591,11 +657,11 @@ func _physics_process(dt: float) -> void:
 		if exam_remaining == 0.0:
 			_defeat("timeout")
 			return
-	pending_swap = pending_swap or Input.is_action_just_pressed("swap")
-	pending_ultimate = pending_ultimate or Input.is_action_just_pressed("ultimate")
-	pending_jump = pending_jump or Input.is_action_just_pressed("jump")
-	pending_jump_release = pending_jump_release or Input.is_action_just_released("jump")
-	pending_dash = pending_dash or Input.is_action_just_pressed("dash")
+	pending_swap = pending_swap or _just_pressed("swap")
+	pending_ultimate = pending_ultimate or _just_pressed("ultimate")
+	pending_jump = pending_jump or _just_pressed("jump")
+	pending_jump_release = pending_jump_release or _just_released("jump")
+	pending_dash = pending_dash or _just_pressed("dash")
 	if hit_stop > 0.0:
 		hit_stop -= dt
 		return
@@ -652,9 +718,6 @@ func menu_choose(choice: int) -> void:
 		_show_title()
 	elif state == "grade" and choice == 1:
 		state = "demo_end"
-	elif state == "dead" and choice == 2:
-		exam_remaining = EXAM_DEADLINE
-		start_fight()
 	elif state == "quit_confirm":
 		if choice == 0:
 			state = "pause"
@@ -779,6 +842,7 @@ func _update_player(dt: float, actions_enabled: bool = true) -> void:
 	aim_locked = locked
 	crouched = grounded and y > 0 and not locked and dash <= 0.0 and hurt_stun <= 0.0
 	invulnerable = maxf(0.0, invulnerable - dt)
+	parry_guard = maxf(0.0, parry_guard - dt)
 	hurt_stun = maxf(0.0, hurt_stun - dt)
 	parry_window = maxf(0.0, parry_window - dt)
 	land_pose = maxf(0.0, land_pose - dt)
@@ -911,14 +975,15 @@ func _fire(weapon: int, special: bool) -> void:
 	if special:
 		count = [1, 7, 3, 1][weapon]
 	var volley := {"marked": false, "out_of_range": not special and weapon == 1
-		and aim.x > 0.0 and origin.x + 550.0 * SPREAD_LIFETIME < BOSS.x - 94.0}
+		and aim.x > 0.0 and origin.x + SHOT_SPEED[1] * SPREAD_LIFETIME < BOSS.x - 94.0}
 	for i in count:
-		var angle := (i - (count - 1) * 0.5) * 0.26
+		var angle := (i - (count - 1) * 0.5) * (SPREAD_STEP if weapon == 1 else 0.26)
 		if special and weapon == 1:
 			angle = (i - 3) * TAU / 30.0
-		var velocity := aim.rotated(angle) * float([710, 550, 400, 460][weapon])
+		var velocity: Vector2 = aim.rotated(angle) * (SHOT_SPEED[weapon] if not special else float([710, 550, 400, 460][weapon]))
 		if weapon == 3:
-			velocity.y -= 170
+			# A real lob: thrown up and forward so it arcs onto the boss, then hops.
+			velocity.y -= 170.0 if special else LOB_RISE
 		var damage := float([3.8, 1.5, 2.6, 8.0][weapon])
 		if special:
 			damage = EX_DAMAGE[weapon]
@@ -953,7 +1018,7 @@ func _try_ultimate() -> bool:
 	cards -= 1.0
 	need_card_hint = 0.0
 	supers_used += 1
-	super_origin = position_in_arena - Vector2(0, 111)
+	super_origin = (position_in_arena - Vector2(0, 111)).clamp(SUPER_ICON_BOUNDS.position, SUPER_ICON_BOUNDS.end)
 	super_aim = Vector2.RIGHT if absf(super_origin.y - BOSS.y) <= 82.0 else super_origin.direction_to(BOSS)
 	super_charge = SUPER_CHARGE_TIME
 	motion.x = 0.0
@@ -997,7 +1062,9 @@ func _update_shots(dt: float) -> void:
 			if step <= 0.0:
 				continue
 		shot.age += step
-		if shot.weapon == 2 or (shot.weapon == 1 and shot.special):
+		if shot.weapon == 2 and not shot.special:
+			_steer_homing(shot, step)
+		elif shot.weapon == 2 or (shot.weapon == 1 and shot.special):
 			var target: Vector2 = _highlighter_target(shot) if phase == 1 and shot.weapon == 2 else shot.target
 			var direction: Vector2 = shot.p.direction_to(target)
 			shot.v = shot.v.lerp(direction * (440 if shot.weapon == 2 else 550), minf(1.0, step * (12 if shot.weapon == 2 else 8)))
@@ -1005,7 +1072,7 @@ func _update_shots(dt: float) -> void:
 			if shot.rolling:
 				shot.roll_age += dt
 			else:
-				shot.v.y += 980 * dt
+				shot.v.y += (980.0 if shot.special else LOB_GRAVITY) * step
 		var previous: Vector2 = shot.p
 		shot.p += shot.v * step
 		if shot.special:
@@ -1017,9 +1084,10 @@ func _update_shots(dt: float) -> void:
 			if shot.special:
 				shot.rolling = true
 				shot.v = Vector2(460 * (signf(shot.v.x) if absf(shot.v.x) > 1 else facing), 0)
-			elif shot.bounces == 0:
+			elif shot.bounces < LOB_BOUNCES:
 				shot.bounces += 1
-				shot.v.y = -absf(shot.v.y) * 0.69
+				shot.v.y = -absf(shot.v.y) * LOB_BOUNCE
+				shot.v.x *= 0.92
 			else:
 				shots.remove_at(i)
 				continue
@@ -1058,6 +1126,18 @@ func _update_shots(dt: float) -> void:
 			damage_boss(shot.damage, impact_point, COLORS[shot.weapon], shot.special, shot.weapon, shot.v, mark)
 			if state == "victory" or intro > 0.0:
 				return
+
+
+## Highlighter shots leave the pen along the aim, then curve onto the target at a
+## limited turn rate instead of snapping round, so they read as homing arcs.
+func _steer_homing(shot: Dictionary, step: float) -> void:
+	var speed := move_toward(shot.v.length(), HOMING_TOP_SPEED, 900.0 * step)
+	var heading: float = shot.v.angle()
+	if shot.age > HOMING_DELAY:
+		var target: Vector2 = _highlighter_target(shot) if phase == 1 else shot.target
+		var turn := angle_difference(heading, shot.p.direction_to(target).angle())
+		heading += clampf(turn, -HOMING_TURN * step, HOMING_TURN * step)
+	shot.v = Vector2.from_angle(heading) * speed
 
 
 func _highlighter_target(shot: Dictionary) -> Vector2:
@@ -1155,6 +1235,8 @@ func damage_boss(amount: float, point: Vector2, color: Color, special: bool = fa
 			local_flash_gate = 0.08
 			var count := 15 if special else (9 if weapon in [1, 3] else 5)
 			burst(point, color, count, -velocity)
+			hit_streaks(point, -velocity, 5 if special else 3, color)
+			hit_zaps(point, velocity, 4 if special else 2)
 		if special:
 			flash = 0.083
 			kick(4.0, velocity)
@@ -1438,30 +1520,45 @@ func _update_enemies(dt: float) -> void:
 		if not Rect2(-80, -80, 1120, 640).has_point(enemy.p):
 			enemies.remove_at(i)
 			continue
-		var delta: Vector2 = enemy.p - center
-		var radius: float = enemy.radius
-		if enemy.pink and parry_window > 0.0 and delta.length() < radius + 38.0:
-			enemies.remove_at(i)
-			_confirm_parry(enemy.p)
-		elif enemy.kind != "practice" and not player_protected():
-			var tuck: Rect2 = studio.tucked_hurtbox()
-			var touches: bool
-			if enemy.kind == "node":
-				var half_width := 29.0 if crouched else HERO_HALF_WIDTH
-				var height := 26.0 if crouched else HERO_HEIGHT
-				var body := Rect2(position_in_arena - Vector2(half_width, height), Vector2(half_width * 2.0, height - 8.0))
-				var core := Rect2(enemy.p + QUEUE_WALK_CORE.position, QUEUE_WALK_CORE.size)
-				var landing_clearance := (land_pose > 0.035 and grounded
-					or not grounded and motion.y > 0.0 and position_in_arena.y <= core.get_center().y)
-				touches = not landing_clearance and core.intersects(tuck if tuck.has_area() else body)
-			elif tuck.has_area():
-				touches = tuck.grow(radius).has_point(enemy.p)
-			else:
-				touches = absf(delta.x) < radius + (29.0 if crouched else HERO_HALF_WIDTH) and absf(delta.y) < radius + (12.0 if crouched else HERO_HEIGHT * 0.5)
-			if touches:
-				_hurt(enemy.p)
-				if state == "dead":
-					return
+	# Parries resolve before any damage this frame, so a pink shot that reaches the
+	# body during the parry window is parried instead of hurting, and red shots
+	# arriving in the same frame are covered by the parry's invulnerability.
+	if parry_window > 0.0:
+		for i in range(enemies.size() - 1, -1, -1):
+			var enemy := enemies[i]
+			if enemy.pink and _parry_reaches(enemy, center):
+				enemies.remove_at(i)
+				_confirm_parry(enemy.p)
+				break
+	for i in range(enemies.size() - 1, -1, -1):
+		var enemy := enemies[i]
+		if enemy.kind != "practice" and not player_protected() and _enemy_touches(enemy, center):
+			_hurt(enemy.p)
+			if state == "dead":
+				return
+
+
+func _enemy_touches(enemy: Dictionary, center: Vector2, reach: float = 0.0) -> bool:
+	var delta: Vector2 = enemy.p - center
+	var radius: float = enemy.radius + reach
+	var tuck: Rect2 = studio.tucked_hurtbox()
+	if enemy.kind == "node":
+		var half_width := 29.0 if crouched else HERO_HALF_WIDTH
+		var height := 26.0 if crouched else HERO_HEIGHT
+		var body := Rect2(position_in_arena - Vector2(half_width, height), Vector2(half_width * 2.0, height - 8.0))
+		var core := Rect2(enemy.p + QUEUE_WALK_CORE.position, QUEUE_WALK_CORE.size).grow(reach)
+		var landing_clearance := (land_pose > 0.035 and grounded
+			or not grounded and motion.y > 0.0 and position_in_arena.y <= core.get_center().y)
+		return not landing_clearance and core.intersects(tuck if tuck.has_area() else body)
+	if tuck.has_area():
+		return tuck.grow(radius).has_point(enemy.p)
+	return absf(delta.x) < radius + (29.0 if crouched else HERO_HALF_WIDTH) and absf(delta.y) < radius + (12.0 if crouched else HERO_HEIGHT * 0.5)
+
+
+## A parry connects inside the old reach around the body's centre, or anywhere
+## the pink shot would otherwise touch the hurtbox (plus a small grace margin).
+func _parry_reaches(enemy: Dictionary, center: Vector2) -> bool:
+	return center.distance_to(enemy.p) < enemy.radius + 38.0 or _enemy_touches(enemy, center, PARRY_GRACE)
 
 
 func _confirm_parry(point: Vector2) -> void:
@@ -1477,6 +1574,7 @@ func _confirm_parry(point: Vector2) -> void:
 	jump_buffer = 0.0
 	jump_released_since_buffer = false
 	invulnerable = maxf(0.18, invulnerable)
+	parry_guard = PARRY_INVULNERABLE
 	hit_stop = 0.05
 	parry_confirm = 0.125
 	parry_point = point
@@ -1501,7 +1599,7 @@ func _check_boss_contact() -> void:
 
 
 func player_protected() -> bool:
-	return invulnerable > 0.0 or super_charge > 0.0
+	return invulnerable > 0.0 or super_charge > 0.0 or parry_guard > 0.0
 
 
 func tree_branch_velocity(velocity: Vector2, stage: int, branch: int) -> Vector2:
@@ -1553,12 +1651,42 @@ func _charge(amount: float) -> void:
 		audio.play_cue("card")
 
 
+## Ink particles: chips (outlined paper/ink flecks), droplets and speed streaks.
+## Studio draws them with an ink outline and a 12 fps line boil so they match
+## the hand-inked art.
+enum Ink { CHIP, DROP, STREAK, ZAP }
+
+
 func burst(point: Vector2, color: Color, count: int, direction: Vector2 = Vector2.ZERO) -> void:
 	for i in count:
 		var angle := randf_range(0, TAU) if direction.is_zero_approx() else direction.angle() + randf_range(-1.4, 1.4)
-		var velocity := Vector2.from_angle(angle) * randf_range(27, 168)
-		effects.append({"p": point, "v": velocity, "life": randf_range(0.13, 0.38),
-			"color": color, "r": randf_range(1.5, 5.5)})
+		var roll := randf()
+		var kind := Ink.CHIP if roll < 0.6 else (Ink.DROP if roll < 0.85 else Ink.STREAK)
+		var speed := randf_range(27, 168) * (1.6 if kind == Ink.STREAK else 1.0)
+		var life := randf_range(0.13, 0.38)
+		effects.append({"p": point, "v": Vector2.from_angle(angle) * speed, "life": life, "max_life": life,
+			"color": color, "r": randf_range(1.5, 5.5), "kind": kind, "seed": randf() * 97.0,
+			"rot": randf() * TAU, "spin": randf_range(-14.0, 14.0)})
+
+
+## Ink lightning crackles that jump off the boss where a shot lands.
+func hit_zaps(point: Vector2, velocity: Vector2, count: int) -> void:
+	var base := (-velocity).angle() if not velocity.is_zero_approx() else PI
+	for i in count:
+		var life := randf_range(0.09, 0.15)
+		effects.append({"p": point, "v": Vector2.ZERO, "life": life, "max_life": life, "color": GOLD,
+			"r": randf_range(26.0, 44.0), "kind": Ink.ZAP, "seed": randf() * 97.0,
+			"rot": base + randf_range(-1.3, 1.3), "spin": 0.0})
+
+
+## A few ink speed lines thrown back along a hit, for the "smack" read.
+func hit_streaks(point: Vector2, direction: Vector2, count: int, color: Color) -> void:
+	var base := direction.angle() if not direction.is_zero_approx() else PI
+	for i in count:
+		var life := randf_range(0.08, 0.14)
+		effects.append({"p": point, "v": Vector2.from_angle(base + randf_range(-0.7, 0.7)) * randf_range(260, 420),
+			"life": life, "max_life": life, "color": color, "r": randf_range(3.0, 4.5), "kind": Ink.STREAK,
+			"seed": randf() * 97.0, "rot": 0.0, "spin": 0.0})
 
 
 func _update_effects(dt: float) -> void:
@@ -1569,7 +1697,9 @@ func _update_effects(dt: float) -> void:
 	for i in range(effects.size() - 1, -1, -1):
 		var particle := effects[i]
 		particle.p += particle.v * dt
-		particle.v.y += 105 * dt
+		if particle.get("kind", 0) != Ink.ZAP:
+			particle.v.y += (40.0 if particle.get("kind", 0) == Ink.STREAK else 105.0) * dt
+		particle.rot = particle.get("rot", 0.0) + particle.get("spin", 0.0) * dt
 		particle.life -= dt
 		if particle.life <= 0.0:
 			effects.remove_at(i)
