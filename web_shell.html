@@ -6,18 +6,32 @@
 	<title>$GODOT_PROJECT_NAME</title>
 	$GODOT_HEAD_INCLUDE
 	<style>
-		html, body { margin: 0; width: 100%; height: 100%; background: #000;
-			overflow: hidden; overscroll-behavior: none; }
+		html, body { margin: 0; width: 100%; height: 100%; background: #1a1423;
+			overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+			-webkit-touch-callout: none; touch-action: none; }
 		main { box-sizing: border-box; width: 100%; height: 100%; height: 100dvh;
 			display: grid; place-items: center; container-type: size; padding:
 			env(safe-area-inset-top) env(safe-area-inset-right)
 			env(safe-area-inset-bottom) env(safe-area-inset-left); }
 		canvas { display: block; width: min(100cqw, calc(100cqh * 16 / 9)); height: auto;
 			contain: size layout paint; outline: none; touch-action: none; }
-		#status { position: absolute; text-align: center; color: #f4ead5; font: 1rem system-ui, sans-serif; }
+		#status { position: absolute; inset: 0; display: grid; place-content: center; gap: 1.2rem;
+			justify-items: center; text-align: center; color: #f4ead5; font: 600 1rem system-ui, sans-serif;
+			background: radial-gradient(ellipse at center, #3a2a4a 0%, #1a1423 70%); }
+		#status img { width: min(70vw, 460px, 80vh); height: auto; }
+		#status progress { width: min(60vw, 320px); height: 14px; accent-color: #ffd97a; }
 		#activate { position: absolute; color: #1a1423; background: #f4ead5;
 			border: 2px solid #1a1423; border-radius: .5rem; padding: .7rem 1rem;
 			font: 600 1rem system-ui, sans-serif; pointer-events: none; }
+		#turn { position: absolute; inset: 0; display: none; place-content: center; gap: 1.2rem;
+			justify-items: center; text-align: center; padding: 24px; box-sizing: border-box;
+			background: radial-gradient(ellipse at center, #3a2a4a 0%, #1a1423 75%);
+			color: #f4ead5; font: 600 clamp(18px, 5vw, 28px) system-ui, sans-serif; z-index: 5; }
+		#turn img { width: min(80vw, 420px); height: auto; }
+		#turn svg { width: 72px; height: 72px; animation: tilt 1.6s ease-in-out infinite; }
+		#turn small { font-weight: 500; font-size: clamp(14px, 3.8vw, 18px); color: #e8d9b8; }
+		@keyframes tilt { 0%, 30% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+		@media (orientation: portrait) { #turn { display: grid; } }
 	</style>
 </head>
 <body>
@@ -25,17 +39,40 @@
 		<canvas id="canvas" width="960" height="540" tabindex="0">
 			This browser does not support canvas.
 		</canvas>
-		<div id="status" role="status"><p>Loading the winter exam…</p><progress></progress></div>
+		<div id="status" role="status">
+			<img src="logo.png" alt="Crunch Before Christmas">
+			<p id="status-text">Loading the winter exam…</p>
+			<progress></progress>
+		</div>
 		<div id="activate" hidden>Tap to play</div>
+		<div id="turn" role="alert">
+			<img src="logo.png" alt="">
+			<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="5"
+				fill="none" stroke="#ffd97a" stroke-width="4"/><circle cx="32" cy="50" r="2.5" fill="#ffd97a"/></svg>
+			<span>Turn your device sideways to play</span>
+			<small>Best on desktop or with a controller</small>
+		</div>
 	</main>
+	<script>
+		// In the Arcade's sandboxed frame (opaque origin) merely reading
+		// navigator.serviceWorker throws; hide it so the engine skips its PWA hook.
+		try {
+			if (window.origin === 'null') delete Navigator.prototype.serviceWorker;
+		} catch (error) {}
+	</script>
 	<script src="$GODOT_URL"></script>
 	<script>
 		const canvas = document.getElementById('canvas');
 		const status = document.getElementById('status');
+		const statusText = document.getElementById('status-text');
 		const progress = status.querySelector('progress');
 		const activate = document.getElementById('activate');
 		const view = document.querySelector('main');
+		// Draw at the frame's real pixel size so the art is sharp on 1x-3x screens,
+		// but never above 1080p so a 3x phone or 4K monitor doesn't overload the GPU.
+		const MAX_BACKING = 1920;
 		let resizeFrame = 0;
+		let portrait = false;
 		function fitCanvas() {
 			const style = getComputedStyle(view);
 			const safeWidth = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
@@ -46,6 +83,16 @@
 			const fit = Math.max(0, Math.min(width, height * 16 / 9));
 			canvas.style.width = fit + 'px';
 			canvas.style.height = (fit * 9 / 16) + 'px';
+			const backing = Math.max(320, Math.min(MAX_BACKING, Math.round(fit * (window.devicePixelRatio || 1))));
+			if (canvas.width !== backing) {
+				canvas.width = backing;
+				canvas.height = Math.round(backing * 9 / 16);
+			}
+			const upright = window.innerHeight > window.innerWidth;
+			if (upright && !portrait) {
+				window.dispatchEvent(new Event('arcadeportrait'));
+			}
+			portrait = upright;
 		}
 		function scheduleFit() {
 			cancelAnimationFrame(resizeFrame);
@@ -58,12 +105,17 @@
 		window.visualViewport?.addEventListener('resize', scheduleFit);
 		fitCanvas();
 		canvas.addEventListener('pointerdown', () => canvas.focus({ preventScroll: true }));
+		canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 		canvas.addEventListener('pointerup', () => {
 			if (activate.hidden) return;
 			activate.hidden = true;
 			canvas.removeAttribute('aria-describedby');
-			if (view.requestFullscreen && document.fullscreenEnabled && !document.fullscreenElement) {
-				view.requestFullscreen().catch(() => {});
+			try {
+				if (view.requestFullscreen && document.fullscreenEnabled && !document.fullscreenElement) {
+					view.requestFullscreen().catch(() => {});
+				}
+			} catch (error) {
+				// Fullscreen refused: the game stays playable inline.
 			}
 		});
 		new Engine($GODOT_CONFIG).startGame({
@@ -77,14 +129,17 @@
 		}).then(() => {
 			scheduleFit();
 			status.hidden = true;
-			if (matchMedia('(pointer: coarse)').matches) {
+			status.style.display = 'none';
+			let coarse = false;
+			try { coarse = matchMedia('(pointer: coarse)').matches; } catch (error) {}
+			if (coarse) {
 				activate.hidden = false;
 				canvas.setAttribute('aria-describedby', 'activate');
 			} else {
 				canvas.focus({ preventScroll: true });
 			}
 		}).catch(error => {
-			status.textContent = 'Could not open the exam: ' + error.message;
+			statusText.textContent = 'Could not open the exam: ' + error.message;
 		});
 	</script>
 </body>
