@@ -61,12 +61,12 @@
     "snowy_papers": {
       "file": "props/snowy_papers.png",
       "frame_size": [
-        229,
-        145
+        309,
+        196
       ],
       "position": [
-        -58,
-        935
+        -78,
+        884
       ]
     },
     "corner_books": {
@@ -84,12 +84,12 @@
     "tree": {
       "file": "props/tree.png",
       "frame_size": [
-        283,
-        557
+        382,
+        752
       ],
       "position": [
-        1637,
-        523
+        1538,
+        328
       ]
     }
   }
