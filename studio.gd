@@ -20,6 +20,7 @@ const Reel := preload("res://hero_reel.gd")
 const DISPLAY := preload("res://assets/fonts/Limelight-Regular.ttf")
 const BODY := preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
 const FILM := preload("res://film.gdshader")
+
 const CAMPUS := preload("res://assets/art/bg/bg_far.png")
 const BLANK_PANEL := preload("res://assets/art/ui/blank_panel.png")
 const BALL_CENTER := Vector2(0, -62)
@@ -29,10 +30,14 @@ const BOSS_CARD_KEYS := ["boss_select/boss_card_stack", "boss_select/boss_card_q
 const BOSS_BACK := Rect2(44, 478, 142, 42)
 const START_EXAM := Rect2(93, 364, 271, 49)
 const STORY := Rect2(375, 364, 139, 49)
-const LOADOUT := [Rect2(93, 285, 421, 29), Rect2(93, 322, 421, 29)]
+## Weapon cards: each shows the bullet's real art flying its real pattern.
+const LOADOUT := [Rect2(93, 220, 205, 136), Rect2(309, 220, 205, 136)]
+const LOADOUT_ARROW := 30.0
+const WEAPON_TAGLINES := ["Fast • straight", "Fan • mid range", "Curves onto target", "Arcs • bounces"]
+const PREVIEW_LOOP := 1.4
 const PRIMARY := Rect2(284, 374, 188, 46)
 const SECONDARY := Rect2(488, 374, 188, 46)
-const DEFEAT_ACTIONS := [Rect2(266, 373, 128, 41), Rect2(566, 373, 128, 41), Rect2(406, 373, 148, 41)]
+const DEFEAT_ACTIONS := [Rect2(300, 373, 128, 41), Rect2(532, 373, 128, 41)]
 const VOLUME_CONTROLS := [Rect2(305, 307, 163, 38), Rect2(492, 307, 163, 38)]
 const COMIC_PAGE := Rect2(60, 9, 840, 472.5)
 const COMIC_PANELS := [
@@ -307,9 +312,9 @@ func click(p: Vector2) -> void:
 			for i in LOADOUT.size():
 				if LOADOUT[i].has_point(p):
 					game.loadout_focus = i
-					if p.x - LOADOUT[i].position.x < 27:
+					if p.x - LOADOUT[i].position.x < LOADOUT_ARROW:
 						game.cycle_weapon(i, -1)
-					elif LOADOUT[i].end.x - p.x < 27:
+					elif LOADOUT[i].end.x - p.x < LOADOUT_ARROW:
 						game.cycle_weapon(i, 1)
 		"dead":
 			for i in DEFEAT_ACTIONS.size():
@@ -461,22 +466,15 @@ func boss_select_screen() -> void:
 func loadout_screen() -> void:
 	draw_rect(Rect2(0, 0, 960, 540), Color(0.055, 0.044, 0.09, 0.24))
 	draw_ui("loadout_panel", Rect2(52, 56, 498, 413))
-	if not draw_ui("title_logo", Rect2(147, 89, 307, 156)):
+	if not draw_ui("title_logo", Rect2(190, 78, 227, 115)):
 		if art.has("title"):
-			draw_texture_rect(art.title, Rect2(82, 91, 435, 153), false)
+			draw_texture_rect(art.title, Rect2(140, 80, 327, 115), false)
 		else:
-			label("E L T E   •   W I N T E R   T E R M   P I C T U R E S", Vector2(93, 105), 13, RED)
-			label("Crunch Before", Vector2(88, 165), 50, INK, true)
-			label("Christmas", Vector2(90, 224), 65, INK, true)
-	label("1–1  /  STARTING AT " + game.PHASES[game.starting_phase], Vector2(94, 256), 17, RED)
+			label("Crunch Before Christmas", Vector2(110, 150), 40, INK, true)
+	label("1–1  /  STARTING AT " + game.PHASES[game.starting_phase], Vector2(94, 210), 17, RED)
+	var mouse := get_local_mouse_position()
 	for i in LOADOUT.size():
-		var r: Rect2 = LOADOUT[i]
-		draw_ui("loadout_weapon_slot_hover" if game.loadout_focus == i or r.has_point(get_local_mouse_position()) else "loadout_weapon_slot", r)
-		var weapon: int = game.loadout[i]
-		label("‹", r.position + Vector2(9, 21), 24, INK)
-		label("›", r.end - Vector2(19, 8), 24, INK)
-		label("%s:  %s" % ["Starting" if i == 0 else "Backup", game.WEAPONS[weapon]], r.position + Vector2(30, 20), 17, INK)
-		label(["Fast • straight", "Fan • close range", "Seeks • low power", "Heavy • bounces"][weapon], r.position + Vector2(272, 20), 14, NAVY)
+		weapon_card(i, LOADOUT[i], game.loadout_focus == i or LOADOUT[i].has_point(mouse))
 	button(START_EXAM, "start", game.loadout_focus == 2)
 	button(STORY, "prologue", game.loadout_focus == 3)
 	center("[%s]" % ("Y" if game.using_pad else "R"), Vector2(STORY.get_center().x, STORY.end.y + 5), 13, NAVY, true)
@@ -485,6 +483,113 @@ func loadout_screen() -> void:
 	draw_ui("loadout_footer", Rect2(592, 461, 279, 32))
 	center(Reel.HERO.name.to_upper() + "   •   CS STUDENT", Vector2(732, 483), 17, CREAM)
 	center(control_summary(), Vector2(480, 522), 13, CREAM)
+
+
+func weapon_card(slot: int, r: Rect2, focused: bool) -> void:
+	var weapon: int = game.loadout[slot]
+	var tint: Color = game.COLORS[weapon]
+	if focused:
+		plate(r.grow(3), GOLD, 3)
+	plate(r, CREAM, 2.5)
+	label("STARTING" if slot == 0 else "BACKUP", r.position + Vector2(12, 18), 13, RED, true)
+	label(game.WEAPONS[weapon], r.position + Vector2(12, 39), 18, INK)
+	var lane := Rect2(r.position + Vector2(LOADOUT_ARROW, 48), Vector2(r.size.x - LOADOUT_ARROW * 2.0, 58))
+	draw_rect(lane, Color("#efe0c2"))
+	draw_rect(lane, Color(INK, 0.55), false, 1.5)
+	draw_weapon_preview(weapon, lane)
+	for k in [-1, 1]:
+		var tip := Vector2(r.position.x + LOADOUT_ARROW * 0.5 if k < 0 else r.end.x - LOADOUT_ARROW * 0.5, lane.get_center().y)
+		var arrow := PackedVector2Array([tip + Vector2(k * 7, 0), tip + Vector2(-k * 5, -10), tip + Vector2(-k * 5, 10)])
+		draw_colored_polygon(arrow, INK if focused else Color(INK, 0.6))
+	center(WEAPON_TAGLINES[weapon], Vector2(r.get_center().x, r.end.y - 14), 14, NAVY)
+	draw_line(Vector2(r.position.x + 16, r.end.y - 30), Vector2(r.end.x - 16, r.end.y - 30), Color(tint.darkened(0.35), 0.7), 2)
+
+
+## Loops a few shots of `weapon` across `lane` using the same art and the same
+## pattern (fan, homing curve, lob and bounce) the weapon has in a fight.
+func draw_weapon_preview(weapon: int, lane: Rect2) -> void:
+	var muzzle := Vector2(lane.position.x + 10, lane.get_center().y + (12.0 if weapon == 3 else 0.0))
+	var target := Vector2(lane.end.x - 16, lane.get_center().y)
+	draw_line(target + Vector2(0, -15), target + Vector2(0, 15), Color(INK, 0.35), 2)
+	draw_arc(target, 9, 0, TAU, 20, Color(RED, 0.7), 2.5, true)
+	draw_circle(target, 3, Color(RED, 0.7))
+	# Dotted guide of the pattern, so a still frame still shows fan / curve / lob.
+	if weapon != 0:
+		for k in (5 if weapon == 1 else 1):
+			var guide_age := 0.0
+			while guide_age < PREVIEW_LOOP:
+				var guide := preview_shot(weapon, guide_age, muzzle, target, k)
+				if guide.is_empty():
+					break
+				if lane.grow(-3).has_point(guide.p):
+					draw_circle(guide.p, 1.3, Color(INK, 0.32))
+				guide_age += 0.035
+	var shots: int = [4, 2, 3, 2][weapon]
+	var shot_scale: float = [0.42, 0.34, 0.4, 0.36][weapon]
+	for n in shots:
+		var age := fposmod(game.clock - n * PREVIEW_LOOP / shots, PREVIEW_LOOP)
+		var pellets := 5 if weapon == 1 else 1
+		for k in pellets:
+			var pose := preview_shot(weapon, age, muzzle, target, k)
+			if pose.is_empty():
+				continue
+			var point: Vector2 = pose.p
+			if not lane.grow(-2).has_point(point):
+				continue
+			var art_key: String = SHOT_KEYS[weapon]
+			if not draw_projectile(art_key, point, pose.angle, "pen_shot_loop" if weapon == 0 else "", age, pose.alpha, shot_scale):
+				token(point, 3, game.COLORS[weapon])
+			if pose.get("hit", false):
+				ink_star(target, 10.0, game.COLORS[weapon], float(n))
+	ink_star(muzzle, 5.0 + 2.0 * absf(sin(game.clock * 9.0)), game.COLORS[weapon], 3.0)
+
+
+func preview_shot(weapon: int, age: float, muzzle: Vector2, target: Vector2, pellet: int) -> Dictionary:
+	var span := target.x - muzzle.x
+	match weapon:
+		0:
+			var p := muzzle + Vector2(age * 300.0, 0)
+			if p.x > target.x:
+				return {}
+			return {"p": p, "angle": 0.0, "alpha": 1.0, "hit": p.x > target.x - 8}
+		1:
+			var reach := span * 0.72
+			var travel := age * 330.0
+			if travel > reach:
+				return {}
+			var angle: float = (pellet - 2) * game.SPREAD_STEP * 2.2
+			return {"p": muzzle + Vector2.from_angle(angle) * travel, "angle": angle,
+				"alpha": clampf((reach - travel) / 30.0, 0.0, 1.0)}
+		2:
+			var t := age / 0.8
+			if t > 1.0:
+				return {}
+			var control := Vector2(muzzle.x + span * 0.45, muzzle.y + 34.0)
+			var p := muzzle.lerp(control, t).lerp(control.lerp(target, t), t)
+			var tangent := (control - muzzle).lerp(target - control, t)
+			return {"p": p, "angle": tangent.angle(), "alpha": 1.0, "hit": t > 0.93}
+		_:
+			# Lob: rise, land, hop twice, matching the fight's bounce damping.
+			var floor_y := muzzle.y + 8.0
+			var p := muzzle
+			var v := Vector2(span / 0.95, -150.0)
+			var g := 620.0
+			var step := 1.0 / 120.0
+			var t := 0.0
+			var hops := 0
+			while t < age:
+				v.y += g * step
+				p += v * step
+				if p.y > floor_y:
+					p.y = floor_y
+					hops += 1
+					if hops > 2:
+						return {}
+					v.y = -absf(v.y) * 0.62
+				t += step
+			if p.x > target.x:
+				return {}
+			return {"p": p, "angle": -age * 9.0, "alpha": 1.0, "hit": p.x > target.x - 10}
 
 
 func book() -> void:
@@ -713,12 +818,61 @@ func draw_fighter_effects() -> void:
 		reel_pose(reel.frame("death", 0.0), game.position_in_arena - Vector2(0, 45 + game.defeat_time * 65),
 			game.facing, Vector2.ONE, 1.0, maxf(0.0, 0.85 - game.defeat_time * 0.55))
 	for i in range(0, game.effects.size(), 4 if low_detail else 1):
-		var e: Dictionary = game.effects[i]
-		var c: Color = e.color
-		c.a = minf(1.0, e.life * 6) * (0.55 if game.phase == 0 and e.p.y >= 406.0 else 1.0)
-		draw_circle(e.p, e.r * minf(1.0, e.life * 10), c)
+		draw_ink_particle(game.effects[i])
 	if game.super_charge > 0.0 or game.super_beam > 0.0:
 		draw_ultimate()
+
+
+## Pseudo-random 0..1 that changes 12 times a second: the "line boil" of
+## hand-inked animation, so particles look redrawn each drawing, not vector-smooth.
+func boil(seed: float, i: int) -> float:
+	var drawing := floorf(game.clock * 12.0)
+	return fposmod(sin(seed * 12.9898 + i * 78.233 + drawing * 37.719) * 43758.5453, 1.0)
+
+
+func draw_ink_particle(e: Dictionary) -> void:
+	var fade := minf(1.0, e.life * 6) * (0.55 if game.phase == 0 and e.p.y >= 406.0 else 1.0)
+	var grow := minf(1.0, e.life * 10)
+	var fill: Color = e.color
+	fill.a = fade
+	var ink := Color(INK, fade)
+	var kind: int = e.get("kind", 0)
+	var seed: float = e.get("seed", 0.0)
+	if kind == game.Ink.STREAK:
+		var length: float = e.r * 6.0 * clampf(e.life / maxf(0.01, e.get("max_life", 0.2)), 0.2, 1.0)
+		var tail: Vector2 = e.p - e.v.normalized() * length
+		draw_line(tail, e.p, ink, e.r * 0.9 + 1.6)
+		draw_line(tail.lerp(e.p, 0.25), e.p, fill, maxf(1.0, e.r * 0.45))
+		return
+	if kind == game.Ink.ZAP:
+		# Hand-inked lightning: a zigzag that re-draws itself every 1/24 s.
+		var points := PackedVector2Array([e.p])
+		var heading: float = e.rot
+		var length: float = e.r * (0.6 + 0.4 * clampf(e.life / maxf(0.01, e.get("max_life", 0.1)), 0.0, 1.0))
+		var crackle := floorf(game.clock * 24.0)
+		for k in 4:
+			var swing := fposmod(sin(seed * 3.1 + k * 17.3 + crackle * 5.7) * 9137.1, 1.0) - 0.5
+			points.append(points[k] + Vector2.from_angle(heading + swing * 1.4) * length / 4.0)
+		draw_polyline(points, ink, 5.0)
+		draw_polyline(points, Color(CREAM, fade), 2.2)
+		draw_circle(points[points.size() - 1], 2.2, fill)
+		return
+	var radius: float = e.r * 1.5 * grow
+	if kind == game.Ink.DROP:
+		var wobble := 1.0 + (boil(seed, 0) - 0.5) * 0.25
+		draw_circle(e.p, radius * wobble + 1.4, ink)
+		draw_circle(e.p, radius * wobble, fill)
+		draw_circle(e.p - Vector2(radius, radius) * 0.35, maxf(0.6, radius * 0.28), Color(CREAM, fade * 0.8))
+		return
+	if radius < 1.0:
+		return
+	var points := PackedVector2Array()
+	for k in 5:
+		var angle: float = e.get("rot", 0.0) + TAU * k / 5.0 + (boil(seed, k) - 0.5) * 0.5
+		points.append(e.p + Vector2.from_angle(angle) * radius * (0.7 + boil(seed, k + 5) * 0.45))
+	draw_colored_polygon(points, fill)
+	points.append(points[0])
+	draw_polyline(points, ink, 1.4)
 
 
 func draw_enemy(e: Dictionary) -> void:
@@ -794,7 +948,7 @@ func draw_muzzle() -> void:
 		elif game.muzzle_weapon == 1 and game.muzzle_special and draw_projectile("paper_ex", point, angle, "", 0.0, minf(1.0, strength) * shot_ink_alpha(point)):
 			pass
 		elif game.muzzle_weapon != 0 or not draw_projectile("pen_muzzle", point, angle, "", 0.0, minf(1.0, strength)):
-			star(point, (23 if game.muzzle_special else 15) * strength + 3, tint)
+			ink_star(point, (23 if game.muzzle_special else 15) * strength + 3, tint, 7.0)
 			draw_circle(point, 3.0 if game.muzzle_special else 2.0, CREAM)
 
 
@@ -908,7 +1062,7 @@ func draw_feedback() -> void:
 		var clip := "pen_impact_anim" if impact.weapon == 0 else ""
 		var opacity := 1.0 if projectile_clip_duration(clip) > 0.0 else 1.0 - t
 		if impact.weapon < 0 or not draw_projectile(IMPACT_KEYS[impact.weapon], p, impact.v.angle(), clip, impact.duration - impact.life, opacity):
-			star(p, radius * (1.0 - t * 0.65), Color(impact.color, 1.0 - t * 0.65))
+			ink_star(p, radius * (1.0 - t * 0.65), Color(impact.color, 1.0 - t * 0.65), radius)
 		if impact.special:
 			draw_arc(p, 17 + t * 39, 0, TAU, 32, Color(CREAM, 1.0 - t), 4, true)
 
@@ -934,7 +1088,10 @@ func draw_ultimate() -> void:
 	var start_time: float = fx_reel.clips.get("devin_beam_start", {}).get("duration", 0.0)
 	var end_time: float = fx_reel.clips.get("devin_beam_end", {}).get("duration", 0.0)
 	var aim: Vector2 = game.super_aim
-	var start: Vector2 = source + aim * game.SUPER_BEAM_OFFSET
+	# The beam grows out from behind the logo's centre and shares its bob, so the
+	# two stay joined at every angle and during screen shake.
+	var icon := source + Vector2(0, sin(age * 13.0) * 2.6)
+	var start: Vector2 = icon + aim * game.SUPER_BEAM_OFFSET
 	var beam_scale := Vector2(game.SUPER_BEAM_LENGTH / 640.0, Reel.ART_SCALE)
 	draw_set_transform(start, aim.angle())
 	if age < start_time:
@@ -949,7 +1106,6 @@ func draw_ultimate() -> void:
 	if game.super_bar_phase == game.phase and game.super_bar_left > 0.0 and impact_age >= 0.0 and impact_age < impact_time:
 		ultimate_fx("devin_beam_impact", game.super_hit_point, impact_age, Vector2.ONE * Reel.ART_SCALE)
 	var fade_time: float = fx_reel.clips.get("devin_icon_fade", {}).get("duration", 0.0)
-	var icon := source + Vector2(0, sin(age * 13.0) * 2.6)
 	if game.super_beam <= fade_time:
 		ultimate_fx("devin_icon_fade", icon, fade_time - game.super_beam, Vector2.ONE * Reel.ART_SCALE)
 	else:
@@ -962,13 +1118,7 @@ func ultimate_fx(tag: String, point: Vector2, age: float, factor: Vector2) -> vo
 		return
 	var texture: Texture2D = pose.texture
 	var rect := Rect2(point - pose.pivot * factor, texture.get_size() * factor)
-	if tag.begins_with("devin_icon_"):
-		rect.position = clamp_icon(rect)
 	draw_texture_rect(texture, rect, false)
-
-
-func clamp_icon(rect: Rect2) -> Vector2:
-	return rect.position.clamp(Vector2(5, 5) - position, Vector2(955, 535) - position - rect.size)
 
 
 func draw_shot(s: Dictionary) -> void:
@@ -1573,11 +1723,6 @@ func dialog() -> void:
 			center("Retry starts at %s" % game.PHASES[game.starting_phase], Vector2(480, 352), 16, NAVY)
 			button(DEFEAT_ACTIONS[0], "retry", game.menu_focus == 0)
 			button(DEFEAT_ACTIONS[1], "return_to_title", game.menu_focus == 1)
-			var restart: Rect2 = DEFEAT_ACTIONS[2]
-			var focused: bool = restart.has_point(get_local_mouse_position()) if game.using_pointer else game.menu_focus == 2
-			plate(restart, GOLD if focused else CREAM, 3)
-			center("RESTART EXAM", restart.get_center() + Vector2(0, 3), 17, INK, true)
-			center("Fresh 15:00", restart.get_center() + Vector2(0, 16), 11, NAVY)
 		"grade":
 			center("Exam Results", Vector2(480, 212), 48, INK, true)
 			center("TIME %s    •    HITS TAKEN %d    •    PARRIES %d" % [game.formatted_time(), 3 - game.hp, game.parries], Vector2(480, 249), 18, NAVY)
@@ -1743,6 +1888,19 @@ func curve(points: PackedVector2Array, width: float, color: Color) -> void:
 	draw_polyline(points, color, width, true)
 	for p in points:
 		draw_circle(p, width * 0.5, color, true, -1, true)
+
+
+## A boiling, ink-outlined burst star for muzzle flashes and hits.
+func ink_star(p: Vector2, radius: float, color: Color, seed: float) -> void:
+	if radius < 1.5:
+		return
+	var points := PackedVector2Array()
+	for i in 10:
+		var reach := (1.0 if i % 2 == 0 else 0.46) * (0.85 + boil(seed, i) * 0.3)
+		points.append(p + Vector2.from_angle(-PI / 2 + TAU * i / 10 + (boil(seed, i + 10) - 0.5) * 0.2) * radius * reach)
+	draw_colored_polygon(points, color)
+	points.append(points[0])
+	draw_polyline(points, INK, 2.0)
 
 
 func star(p: Vector2, radius: float, color: Color) -> void:

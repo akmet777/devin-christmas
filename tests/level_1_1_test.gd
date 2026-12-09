@@ -290,6 +290,24 @@ func _run() -> void:
 	game.parry_window = 0.19
 	game._update_enemies(0.016)
 	_expect(game.tower[1].get("parried", false) and game.parries == 1, "parked pink Stack block can be parried")
+	game.tower.clear()
+	game.enemies.clear()
+	game.invulnerable = 0.0
+	game.parry_guard = 0.0
+	game.hp = 3
+	game.position_in_arena = Vector2(300, game.GROUND - 60)
+	game.grounded = false
+	var body_center: Vector2 = game.position_in_arena - Vector2(0, game.HERO_HEIGHT * 0.5)
+	game.spawn_enemy(body_center + Vector2(14, 30), Vector2.ZERO, "seed", false, 12)
+	game.spawn_enemy(body_center + Vector2(12, 34), Vector2.ZERO, "seed", true, 12)
+	game.parry_window = game.PARRY_WINDOW_TIME
+	game._update_enemies(1.0 / 60.0)
+	_expect(game.parries == 2 and game.hp == 3, "a parry beats a red shot that lands in the same frame")
+	game.invulnerable = 0.0
+	game._update_enemies(1.0 / 60.0)
+	_expect(game.hp == 3 and game.player_protected(), "the parry's guard covers the red shot right after it")
+	game.enemies.clear()
+	game.parry_guard = 0.0
 	if failures == 0:
 		print("Level 1-1: %d checks passed" % checks)
 	game.free()
@@ -823,11 +841,7 @@ func _check_retest(game: Node) -> void:
 	game.menu_choose(0)
 	_expect(game.phase == 1 and game.loadout == [1, 3] and game.exam_remaining == 717.0,
 		"Retry preserves the starting phase, weapons and deadline")
-	game._defeat("dead")
-	game._physics_process(game.DEFEAT_INPUT_DELAY)
-	game.menu_choose(2)
-	_expect(game.phase == 1 and game.loadout == [1, 3] and game.exam_remaining == game.EXAM_DEADLINE,
-		"Restart Exam preserves the phase and weapons but resets the deadline")
+	_expect(game.studio.DEFEAT_ACTIONS.size() == 2, "the defeat panel offers only Retry and Return to Title")
 	game.starting_phase = 0
 	game.loadout = [0, 1]
 	game.menu_choose(1)
@@ -973,8 +987,34 @@ func _check_fairness(game: Node) -> void:
 	game.aim = Vector2.RIGHT
 	game._fire(1, false)
 	_expect(game.shots.size() == 5 and game.shots[0].delay > game.shots[1].delay and game.shots[2].delay == 0.0
-		and absf(game.shots[0].v.angle()) > 0.5, "Paper Spread is a staggered, visibly wider five-pellet fan")
+		and absf(game.shots[0].v.angle()) > 0.15 and absf(game.shots[0].v.angle()) < 0.3,
+		"Paper Spread is a staggered, readable five-pellet fan")
+	_expect(game.SHOT_SPEED[1] * game.SPREAD_LIFETIME >= 400.0, "Paper Spread reaches mid-range instead of fizzling at the muzzle")
 	game.shots.clear()
+	game.aim = Vector2.LEFT
+	game._fire(2, false)
+	var homing: Dictionary = game.shots[0]
+	game._update_shots(1.0 / 60.0)
+	_expect(absf(angle_difference(homing.v.angle(), PI)) < 0.2, "Highlighter leaves along the aim instead of snapping round")
+	for frame in 90:
+		game._update_shots(1.0 / 60.0)
+	_expect(game.shots.is_empty() and game.boss_hp < game.PHASE_HP[0], "Highlighter curves back onto the boss")
+	game.boss_hp = game.PHASE_HP[0]
+	var lob_hp: float = game.boss_hp
+	game.position_in_arena = Vector2(150, game.GROUND)
+	game.aim = Vector2.RIGHT
+	game._fire(3, false)
+	_expect(game.shots[0].v.y < -300.0, "Eraser Lob is thrown upward in an arc")
+	for frame in 180:
+		game._update_shots(1.0 / 60.0)
+		if game.shots.is_empty():
+			break
+	_expect(game.boss_hp < lob_hp, "an Eraser Lob from the left wall bounces onto the boss")
+	game.boss_hp = game.PHASE_HP[0]
+	game.shots.clear()
+	game.aim = Vector2.RIGHT
+	game.hit_stop = 0.0
+	game.cards = 0.0
 	game.cards = 1.0
 	game.loadout[game.selected] = 1
 	var special_event := InputEventAction.new()
@@ -1005,8 +1045,19 @@ func _check_fairness(game: Node) -> void:
 	game._cancel_small_projectiles(Vector2(170, 200), Vector2(230, 200), 13.0)
 	_expect(game.enemies.map(func(enemy: Dictionary) -> String: return enemy.kind) == ["orb", "node"],
 		"EX clears small red projectiles without clearing walkers or consuming pink parries")
-	var icon := Rect2(-20, 50, 80, 80)
-	_expect(game.studio.world.clamp_icon(icon).x + game.studio.world.position.x >= 5.0, "Ultimate logo stays inside the left screen edge")
+	_expect(game.SUPER_ICON_BOUNDS.has_point(game.super_origin) and game.SUPER_BEAM_OFFSET == 0.0,
+		"Ultimate logo origin is clamped on screen in game space and the beam starts behind its centre")
+	var saved := {}
+	for key in ["position_in_arena", "cards", "super_beam", "super_charge", "super_origin", "super_aim",
+			"supers_used", "hit_stop", "shake", "shake_axis", "motion", "dash"]:
+		saved[key] = game.get(key)
+	game.super_beam = 0.0
+	game.cards = 1.0
+	game.position_in_arena = Vector2(40, 60)
+	game._try_ultimate()
+	_expect(game.super_origin == game.SUPER_ICON_BOUNDS.position, "a cast at the top-left corner keeps the whole logo on screen")
+	for key in saved:
+		game.set(key, saved[key])
 	game.hit_stop = 0.04
 	game.invulnerable = 0.4
 	game.dash = 0.12
