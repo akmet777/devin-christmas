@@ -37,14 +37,14 @@
     "endterm_results": {
       "file": "endterm_results.png",
       "frame_size": [
-        660,
-        568
+        696,
+        588
       ],
       "pivot": [
-        330,
-        284
+        348,
+        294
       ],
-      "source": "src/results.kra"
+      "source": "src/endterm_results.svg"
     },
     "hp_3": {
       "file": "hp_3.png",
@@ -217,62 +217,62 @@
     "grade_a": {
       "file": "grade_a.png",
       "frame_size": [
-        132,
-        130
+        224,
+        206
       ],
       "pivot": [
-        66,
-        65
+        112,
+        103
       ],
-      "source": "src/results.kra"
+      "source": "src/grade_a.svg"
     },
     "grade_b": {
       "file": "grade_b.png",
       "frame_size": [
-        109,
-        130
+        224,
+        206
       ],
       "pivot": [
-        54,
-        65
+        112,
+        103
       ],
-      "source": "src/results.kra"
+      "source": "src/grade_b.svg"
     },
     "grade_c": {
       "file": "grade_c.png",
       "frame_size": [
-        120,
-        130
+        224,
+        206
       ],
       "pivot": [
-        60,
-        65
+        112,
+        103
       ],
-      "source": "src/results.kra"
+      "source": "src/grade_c.svg"
     },
     "grade_d": {
       "file": "grade_d.png",
       "frame_size": [
-        123,
-        130
+        224,
+        206
       ],
       "pivot": [
-        61,
-        65
+        112,
+        103
       ],
-      "source": "src/results.kra"
+      "source": "src/grade_d.svg"
     },
     "grade_f": {
       "file": "grade_f.png",
       "frame_size": [
-        95,
-        130
+        224,
+        206
       ],
       "pivot": [
-        47,
-        65
+        112,
+        103
       ],
-      "source": "src/results.kra"
+      "source": "src/grade_f.svg"
     },
     "buttons/start_normal": {
       "file": "buttons/start_normal.png",
