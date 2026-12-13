@@ -4,6 +4,12 @@
     1080
   ],
   "sprites": {
+    "loadout_sipu": {
+      "file": "loadout_sipu.png",
+      "frame_size": [1080, 940],
+      "pivot": [540, 856],
+      "source": "src/loadout_sipu.kra"
+    },
     "focus_pointer": {
       "file": "focus_pointer.png",
       "frame_size": [64, 64],
@@ -37,14 +43,14 @@
     "endterm_results": {
       "file": "endterm_results.png",
       "frame_size": [
-        660,
-        568
+        696,
+        588
       ],
       "pivot": [
-        330,
-        284
+        348,
+        294
       ],
-      "source": "src/results.kra"
+      "source": "src/endterm_results.svg"
     },
     "hp_3": {
       "file": "hp_3.png",
@@ -217,62 +223,62 @@
     "grade_a": {
       "file": "grade_a.png",
       "frame_size": [
-        132,
-        130
+        224,
+        206
       ],
       "pivot": [
-        66,
-        65
+        112,
+        103
       ],
-      "source": "src/results.kra"
+      "source": "src/grade_a.svg"
     },
     "grade_b": {
       "file": "grade_b.png",
       "frame_size": [
-        109,
-        130
+        224,
+        206
       ],
       "pivot": [
-        54,
-        65
+        112,
+        103
       ],
-      "source": "src/results.kra"
+      "source": "src/grade_b.svg"
     },
     "grade_c": {
       "file": "grade_c.png",
       "frame_size": [
-        120,
-        130
+        224,
+        206
       ],
       "pivot": [
-        60,
-        65
+        112,
+        103
       ],
-      "source": "src/results.kra"
+      "source": "src/grade_c.svg"
     },
     "grade_d": {
       "file": "grade_d.png",
       "frame_size": [
-        123,
-        130
+        224,
+        206
       ],
       "pivot": [
-        61,
-        65
+        112,
+        103
       ],
-      "source": "src/results.kra"
+      "source": "src/grade_d.svg"
     },
     "grade_f": {
       "file": "grade_f.png",
       "frame_size": [
-        95,
-        130
+        224,
+        206
       ],
       "pivot": [
-        47,
-        65
+        112,
+        103
       ],
-      "source": "src/results.kra"
+      "source": "src/grade_f.svg"
     },
     "buttons/start_normal": {
       "file": "buttons/start_normal.png",
@@ -922,6 +928,18 @@
       ],
       "source": "src/comic_skip_footer.svg"
     },
+    "comic_skip_footer_textless": {
+      "file": "comic_skip_footer_textless.png",
+      "frame_size": [
+        900,
+        50
+      ],
+      "pivot": [
+        450,
+        25
+      ],
+      "source": "src/comic_skip_footer_textless.svg"
+    },
     "title_see_me_after_class": {
       "file": "title_see_me_after_class.png",
       "frame_size": [
@@ -1125,6 +1143,366 @@
         122
       ],
       "source": "src/comic_panel_cover_wide.kra"
+    },
+    "hud_health_channel_active": {
+      "file": "hud_health_channel_active.png",
+      "frame_size": [
+        192,
+        20
+      ],
+      "pivot": [
+        96,
+        10
+      ],
+      "source": "src/hud_health_channel_active.svg",
+      "nine_slice": {
+        "left": 16,
+        "top": 8,
+        "right": 16,
+        "bottom": 8
+      }
+    },
+    "hud_health_channel_upcoming": {
+      "file": "hud_health_channel_upcoming.png",
+      "frame_size": [
+        192,
+        20
+      ],
+      "pivot": [
+        96,
+        10
+      ],
+      "source": "src/hud_health_channel_upcoming.svg",
+      "nine_slice": {
+        "left": 16,
+        "top": 8,
+        "right": 16,
+        "bottom": 8
+      }
+    },
+    "hud_health_channel_cleared": {
+      "file": "hud_health_channel_cleared.png",
+      "frame_size": [
+        192,
+        20
+      ],
+      "pivot": [
+        96,
+        10
+      ],
+      "source": "src/hud_health_channel_cleared.svg",
+      "nine_slice": {
+        "left": 16,
+        "top": 8,
+        "right": 16,
+        "bottom": 8
+      }
+    },
+    "hud_health_channel_fill": {
+      "file": "hud_health_channel_fill.png",
+      "frame_size": [
+        192,
+        20
+      ],
+      "pivot": [
+        96,
+        10
+      ],
+      "source": "src/hud_health_channel_fill.svg",
+      "nine_slice": {
+        "left": 16,
+        "top": 8,
+        "right": 16,
+        "bottom": 8
+      }
+    },
+    "hud_health_channel_trail": {
+      "file": "hud_health_channel_trail.png",
+      "frame_size": [
+        192,
+        20
+      ],
+      "pivot": [
+        96,
+        10
+      ],
+      "source": "src/hud_health_channel_trail.svg",
+      "nine_slice": {
+        "left": 16,
+        "top": 8,
+        "right": 16,
+        "bottom": 8
+      }
+    },
+    "hud_super_card_ready": {
+      "file": "hud_super_card_ready.png",
+      "frame_size": [
+        40,
+        68
+      ],
+      "pivot": [
+        20,
+        34
+      ],
+      "source": "src/hud_super_card_ready.svg"
+    },
+    "loadout_weapon_card_normal": {
+      "file": "loadout_weapon_card_normal.png",
+      "frame_size": [
+        410,
+        272
+      ],
+      "pivot": [
+        205,
+        136
+      ],
+      "source": "src/loadout_weapon_card_normal.svg"
+    },
+    "loadout_weapon_card_focused": {
+      "file": "loadout_weapon_card_focused.png",
+      "frame_size": [
+        410,
+        272
+      ],
+      "pivot": [
+        205,
+        136
+      ],
+      "source": "src/loadout_weapon_card_focused.svg"
+    },
+    "blank_panel": {
+      "file": "blank_panel.png",
+      "frame_size": [
+        944,
+        676
+      ],
+      "pivot": [
+        472,
+        338
+      ],
+      "source": "src/blank_panel.svg",
+      "nine_slice": {
+        "left": 104,
+        "top": 104,
+        "right": 104,
+        "bottom": 104
+      }
+    },
+    "modal_slider_track_normal": {
+      "file": "modal_slider_track_normal.png",
+      "frame_size": [
+        302,
+        16
+      ],
+      "pivot": [
+        151,
+        8
+      ],
+      "source": "src/modal_slider_track_normal.svg"
+    },
+    "modal_slider_fill_normal": {
+      "file": "modal_slider_fill_normal.png",
+      "frame_size": [
+        302,
+        16
+      ],
+      "pivot": [
+        151,
+        8
+      ],
+      "source": "src/modal_slider_fill_normal.svg"
+    },
+    "modal_slider_thumb_normal": {
+      "file": "modal_slider_thumb_normal.png",
+      "frame_size": [
+        24,
+        24
+      ],
+      "pivot": [
+        12,
+        12
+      ],
+      "source": "src/modal_slider_thumb_normal.svg"
+    },
+    "modal_slider_track_focus": {
+      "file": "modal_slider_track_focus.png",
+      "frame_size": [
+        302,
+        16
+      ],
+      "pivot": [
+        151,
+        8
+      ],
+      "source": "src/modal_slider_track_focus.svg"
+    },
+    "modal_slider_fill_focus": {
+      "file": "modal_slider_fill_focus.png",
+      "frame_size": [
+        302,
+        16
+      ],
+      "pivot": [
+        151,
+        8
+      ],
+      "source": "src/modal_slider_fill_focus.svg"
+    },
+    "modal_slider_thumb_focus": {
+      "file": "modal_slider_thumb_focus.png",
+      "frame_size": [
+        24,
+        24
+      ],
+      "pivot": [
+        12,
+        12
+      ],
+      "source": "src/modal_slider_thumb_focus.svg"
+    },
+    "defeat_button_frame_normal": {
+      "file": "defeat_button_frame_normal.png",
+      "frame_size": [
+        264,
+        134
+      ],
+      "pivot": [
+        132,
+        67
+      ],
+      "source": "src/defeat_button_frame_normal.svg"
+    },
+    "defeat_button_frame_hover": {
+      "file": "defeat_button_frame_hover.png",
+      "frame_size": [
+        264,
+        134
+      ],
+      "pivot": [
+        132,
+        67
+      ],
+      "source": "src/defeat_button_frame_hover.svg"
+    },
+    "defeat_button_frame_pressed": {
+      "file": "defeat_button_frame_pressed.png",
+      "frame_size": [
+        264,
+        134
+      ],
+      "pivot": [
+        132,
+        67
+      ],
+      "source": "src/defeat_button_frame_pressed.svg"
+    },
+    "modal_button_frame_normal": {
+      "file": "modal_button_frame_normal.png",
+      "frame_size": [
+        384,
+        144
+      ],
+      "pivot": [
+        192,
+        72
+      ],
+      "source": "src/modal_button_frame_normal.svg"
+    },
+    "modal_button_frame_hover": {
+      "file": "modal_button_frame_hover.png",
+      "frame_size": [
+        384,
+        144
+      ],
+      "pivot": [
+        192,
+        72
+      ],
+      "source": "src/modal_button_frame_hover.svg"
+    },
+    "modal_button_frame_pressed": {
+      "file": "modal_button_frame_pressed.png",
+      "frame_size": [
+        384,
+        144
+      ],
+      "pivot": [
+        192,
+        72
+      ],
+      "source": "src/modal_button_frame_pressed.svg"
+    },
+    "next_question": {
+      "file": "next_question.png",
+      "frame_size": [
+        1040,
+        200
+      ],
+      "pivot": [
+        520,
+        100
+      ],
+      "source": "src/next_question.svg"
+    },
+    "times_up": {
+      "file": "times_up.png",
+      "frame_size": [
+        980,
+        200
+      ],
+      "pivot": [
+        490,
+        100
+      ],
+      "source": "src/times_up.svg"
+    },
+    "cue_badge_movement": {
+      "file": "cue_badge_movement.png",
+      "frame_size": [
+        128,
+        46
+      ],
+      "pivot": [
+        64,
+        23
+      ],
+      "source": "src/cue_badge_movement.svg"
+    },
+    "cue_badge_timing": {
+      "file": "cue_badge_timing.png",
+      "frame_size": [
+        128,
+        46
+      ],
+      "pivot": [
+        64,
+        23
+      ],
+      "source": "src/cue_badge_timing.svg"
+    },
+    "cue_badge_parry": {
+      "file": "cue_badge_parry.png",
+      "frame_size": [
+        128,
+        46
+      ],
+      "pivot": [
+        64,
+        23
+      ],
+      "source": "src/cue_badge_parry.svg"
+    },
+    "cue_cancelled": {
+      "file": "cue_cancelled.png",
+      "frame_size": [
+        168,
+        40
+      ],
+      "pivot": [
+        84,
+        20
+      ],
+      "source": "src/cue_cancelled.svg"
     }
   },
   "buttons": {
