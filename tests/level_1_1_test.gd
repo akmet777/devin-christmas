@@ -209,6 +209,13 @@ func _run() -> void:
 		"Stack knockout freezes the clocks during the reel")
 	game._physics_process(0.11)
 	_expect(game.phase == 1 and game.enemies.is_empty(), "first clear advances to an empty Queue arena")
+	var queue_reel: RefCounted = game.studio.boss_reels.queue
+	var transition: Dictionary = queue_reel.clips["transition"]
+	_expect(transition.frames.size() == 12 and game.studio.boss_frame("queue", false) == transition.frames.front(),
+		"Queue arrival starts with cel one after Stack's knockout")
+	var queue_knockout: Dictionary = queue_reel.clips["boss_knockout"]
+	_expect(queue_knockout.frames.size() == 36 and is_equal_approx(queue_knockout.duration, game.KNOCKOUT_DURATION[1]),
+		"the authored Queue knockout fills its own presentation beat")
 	_expect(game.boss_hp == game.PHASE_HP[1] and game.cards == 0.0, "overkill does not carry into Queue or earn Super cards on EX")
 	game._physics_process(0.5)
 	_expect(game.intro > 0.0 and game.attack_time == 0.0 and not game.queue_opening_warning(),

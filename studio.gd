@@ -1585,7 +1585,10 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 			age -= 1.25
 	elif game.intro > 0.0:
 		pose = "transition" if key == "queue" else "intro"
-		age = 1.35 - game.intro
+		var intro_duration: float = game.EXAM_INTRO_DURATION
+		if key == "queue" and game.phase != game.starting_phase:
+			intro_duration = game.NEXT_QUESTION_DURATION
+		age = intro_duration - game.intro
 	elif not game.floor_marks.is_empty() and game.floor_marks[0].kind != "seed_landing":
 		var mark: Dictionary = game.floor_marks[0]
 		pose = {"overflow": "attack_overflow", "root": "attack_root", "stomp": "attack_stomp"}[mark.kind]

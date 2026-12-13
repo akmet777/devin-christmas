@@ -35,6 +35,8 @@ const TIMEOUT_RIBBON_TIME := 1.25
 const DEFEAT_INPUT_DELAY := 0.50
 const DYING_DURATION := 50.0 / 24.0
 const KNOCKOUT_DURATION := [1.5, 1.75, 2.25]
+const EXAM_INTRO_DURATION := 1.35
+const NEXT_QUESTION_DURATION := 1.05
 const MUZZLE_EX_TIME := 0.167
 const PHASES := ["STACK", "QUEUE", "BINARY TREE"]
 const PHASE_HP := [300.0, 425.0, 500.0]
@@ -380,7 +382,7 @@ func start_fight() -> void:
 	super_beam = 0.0
 	super_target_phase = -1
 	super_bar_left = 0.0
-	intro = 1.35
+	intro = EXAM_INTRO_DURATION
 	victory_timer = 0.0
 	defeat_time = 0.0
 	defeat_released = false
@@ -1311,7 +1313,7 @@ func _advance_phase() -> void:
 	attack_index = 0
 	attack_cycle = 0
 	attack_charging = false
-	intro = 1.05
+	intro = NEXT_QUESTION_DURATION
 	state = "fight"
 	audio.play_cue("phase")
 
