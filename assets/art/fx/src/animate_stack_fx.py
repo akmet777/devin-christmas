@@ -42,8 +42,7 @@ class Cel:
 
 
 def binder(c, i):
-    vibration = [0, -1, -2, -1, 0, -1, 0, 1][i]
-    y = 20 + vibration
+    y = 20
 
     def row(points):
         return [(x, y+dy) for x, dy in points]
@@ -59,18 +58,13 @@ def binder(c, i):
         t = ((i + 3*j)%8)/7
         x = ox + 11*t
         color = [GOLD, "#f18e4e", CREAM][j]
-        c.poly([(x,oy),(x+3,oy-5*t-1),(x+6-2*t,oy-5*t-2),(x+2,oy+1)], color)
+        y = oy - 5*t
+        c.poly([(x,y),(x+3,y-1),(x+5,y-3),(x+2,y+1)], color)
 
 
 def card(c, i):
-    p = math.tau*i/6
-    roll = .15*math.sin(p)
-    squash = .83 + .17*math.cos(p)
-
     def plane(points):
-        return [(40+u*math.cos(roll)-v*squash*math.sin(roll),
-                 39+u*math.sin(roll)+v*squash*math.cos(roll)+2*math.sin(p))
-                for u,v in points]
+        return [(40+u,39+v) for u,v in points]
 
     c.poly(plane([(-30,-13),(-22,-20),(3,-20),(7,-26),(22,-26),(24,-20),(31,-19),
                   (34,-13),(31,16),(25,20),(-29,23),(-34,16),(-34,-8)]), "#963454", INK, 3)
@@ -79,10 +73,10 @@ def card(c, i):
     c.line(plane([(-25,13),(-6,11),(23,9)]), "#ffccde", 3)
     c.poly(plane([(-23,-10),(-13,-10),(-12,0),(-22,1)]), "#ffe0ea", "#b14166", 1)
     c.poly(plane([(21,-14),(28,-13),(27,-5)]), "#ffe0ea")
-    for j,(cx,cy) in enumerate([(69,60),(9,13)]):
-        r = 2.5 + 2*math.cos(p+j*2.5)
-        c.poly([(cx-r,cy),(cx-1,cy-1),(cx,cy-r),(cx+1,cy-1),
-                (cx+r,cy),(cx+1,cy+1),(cx,cy+r),(cx-1,cy+1)], "#ffc2db")
+    for cx,cy,a in [(69,60,[255,220,177,143,177,220][i]),
+                    (9,13,[143,177,220,255,220,177][i])]:
+        c.poly([(cx-4,cy),(cx-1,cy-1),(cx,cy-4),(cx+1,cy-1),
+                (cx+4,cy),(cx+1,cy+1),(cx,cy+4),(cx-1,cy+1)], (255,194,219,a))
 
 
 def launch(c, i):
@@ -91,15 +85,16 @@ def launch(c, i):
         x = 65 - t*(21+j*3)
         y += (j-1)*10*t
         a = round(240*(1-.89*t))
-        c.poly([(x-w-15*t,y+1),(x-3,y-4+2*t),(x+11*(1-t),y-1),
+        c.poly([(x-w,y+1),(x-3,y-4),(x+11,y-1),
                 (x-3,y+3)], (64,31,24,a))
-        c.poly([(x-w-11*t,y+1),(x-3,y-2+t),(x+7*(1-t),y-1),(x-3,y+1)],
+        c.poly([(x-w,y+1),(x-3,y-2),(x+7,y-1),(x-3,y+1)],
                (255,193,100,a))
     if i < 4:
         x,y = 74+8*t,32+4*t
-        r = 9-10*t
+        r = 8
+        a = round(255*(1-t))
         c.poly([(x-r,y),(x-2,y-2),(x,y-r),(x+2,y-2),(x+r,y),
-                (x+2,y+2),(x,y+r),(x-2,y+2)], CREAM, INK, 1.3)
+                (x+2,y+2),(x,y+r),(x-2,y+2)], (255,237,199,a), (61,40,34,a), 1.3)
 
 
 def bookend(c, i):
@@ -107,7 +102,7 @@ def bookend(c, i):
     ca, sa = math.cos(angle), math.sin(angle)
 
     def face(points):
-        return [(40 + x*ca-y*sa, 40 + x*sa+y*ca) for x,y in points]
+        return [(40 + .87*(x*ca-y*sa), 40 + .87*(x*sa+y*ca)) for x,y in points]
 
     c.poly(face([(-28,9),(18,9),(27,14),(27,24),(-27,24),(-32,17)]), "#92412e", INK, 2.8)
     c.poly(face([(-25,11),(-20,-23),(-7,-28),(7,10)]), VERMILION, INK, 2.8)
@@ -135,7 +130,7 @@ def burst(c, i):
     for j,(vx,vy,s) in enumerate([(-51,57,8),(-36,76,9),(-23,54,7),(12,83,10),
                                   (50,50,8),(27,61,10),(40,73,7)]):
         a = math.tau*j/7 + t*(3+(-1)**j)
-        x,y = 72+vx*(.22+.78*t), 90-vy*math.sin(t*2.33+.24) + t*12
+        x,y = 72+vx*(.22+.78*t), 90-vy*(.22+2.8*t-2.45*t*t)
         alpha = int(255*(1-t**2*.70))
         points = [(x+u*math.cos(a)-v*math.sin(a), y+u*math.sin(a)+v*math.cos(a))
                   for u,v in [(-s,-4),(s-3,-5),(s,-2),(s,4),(-s+1,5)]]
@@ -143,13 +138,13 @@ def burst(c, i):
         c.line(points[:2],(202,150,102,alpha),1)
     for j in range(6):
         x = 47 + j*10 + (j-2.5)*t*7.5
-        y = 91 - 8*math.sin(t*2.3) - (j%2)*6
+        y = 91 - 9*t - (j%2)*6
         r = 4+6*t
         c.ellipse((x-r,y-r,x+r,y+r),(235,173,106,round(166*(1-t)**1.4)))
     if i < 4:
         a = round(228*(1-t))
-        c.poly([(38-30*t,95),(67,87),(97+35*t,95),(72,98)], (255,191,102,a))
-        c.poly([(65,88),(62,74+13*t),(70,80),(81,68+18*t),(77,89)], (255,238,191,a))
+        c.poly([(38,95),(67,87),(97,95),(72,98)], (255,191,102,a))
+        c.poly([(65,88),(62,74),(70,80),(81,68),(77,89)], (255,238,191,a))
 
 
 CLIPS = {

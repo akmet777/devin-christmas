@@ -84,39 +84,12 @@ CORE = patch(RIG, [(289,632),(286,579),(307,529),(305,501),(315,481),(309,447),(
                    (508,405),(506,481),(519,546),(528,598),(529,636)])
 
 
-def body_warp(im, lean, compression, sway, width):
-    rows = np.arange(SIZE[1], dtype=float)
-    upper = np.clip((PIVOT[1] - rows) / 450, 0, 1.4)
-    map_y = rows + compression * upper**1.2
-    source_y = np.interp(rows, map_y, rows)
-    f = np.interp(source_y, rows, upper)
-    shift = lean * f**1.25 + sway * np.sin(f * math.pi)
-    scale = 1 + width * np.minimum(f * 2, 1)
-    warped = im.transform(SIZE, Image.Transform.MESH, [
-        ((0, y, SIZE[0], y2),
-         (PIVOT[0]+(-PIVOT[0]-shift[y])/scale[y], source_y[y],
-          PIVOT[0]+(-PIVOT[0]-shift[y2])/scale[y2], source_y[y2],
-          PIVOT[0]+(SIZE[0]-PIVOT[0]-shift[y2])/scale[y2], source_y[y2],
-          PIVOT[0]+(SIZE[0]-PIVOT[0]-shift[y])/scale[y], source_y[y]))
-        for y, y2 in zip(range(0, SIZE[1], 4), range(4, SIZE[1]+1, 4))
-        if y2 < SIZE[1]
-    ], BICUBIC)
-
-    def point(x, y):
-        f = max(0, (PIVOT[1] - y) / 450)
-        return (PIVOT[0] + (x-PIVOT[0]) * (1 + width * min(f*2, 1))
-                + lean * f**1.25 + sway * math.sin(f*math.pi),
-                y + compression * f**1.2)
-
-    return warped, point
-
-
-def arm(out, shoulder, wrist, elbow, side, roll, opened):
+def arm(out, shoulder, wrist, side, roll, opened):
     x, y = shoulder
     u, v = wrist
-    # Keep the hose in a bowed arc as the glove leads the action.
-    curve(out, (shoulder, (x+side*elbow, y-abs(elbow)*.16),
-                (u-side*elbow*.49, v-abs(elbow)*.18), wrist), 24)
+    length = math.hypot(u-x, v-y)
+    angle = math.degrees(math.atan2(v-y, u-x))
+    onto(out, ARM_INK[side], (360,340), shoulder, angle, max(length,1)/120)
     if side == -1:
         onto(out, OPEN_HAND if opened else LEFT_HAND,
              (302,316) if opened else (253,367), wrist, roll,
@@ -141,6 +114,36 @@ def face_dead():
 
 DAZED = face_dead()
 HEAD_CUT = [(0,0),(831,0),(831,383),(508,398),(310,394),(0,383)]
+UPPER = {False: patch(CORE, HEAD_CUT), True: patch(DAZED, HEAD_CUT)}
+STACK_CUT = [(0,383),(310,391),(508,395),(831,383),(831,679),(0,679)]
+STACK = patch(CORE, STACK_CUT)
+ARM_INK = {-1: canvas(), 1: canvas()}
+for side, part in ARM_INK.items():
+    curve(part, ((360,340),(397,340+side*21),(443,340+side*19),(480,340)), 25)
+
+
+def chest_pose(lean, compression):
+    pivot = (408, 393)
+    target = (408 + round(lean*.34), 393 + round(compression*.19))
+    tilt = -lean*.15
+    angle = math.radians(tilt)
+    c, s = math.cos(angle), math.sin(angle)
+
+    def point(x, y):
+        x, y = x-pivot[0], y-pivot[1]
+        return (target[0] + c*x-s*y, target[1] + s*x+c*y)
+
+    return pivot, target, tilt, point
+
+
+def body(lean, compression, face):
+    pivot, target, tilt, point = chest_pose(lean, compression)
+    out = canvas()
+    onto(out, STACK, PIVOT, PIVOT, 0, 1, (PIVOT[1]-target[1]+9)/(PIVOT[1]-pivot[1]+9))
+    onto(out, UPPER[face], pivot, target, tilt)
+    return out, point
+
+
 BOOKS = [
     ([(306,382),(397,389),(501,392),(507,446),(497,455),(316,448),(308,436)], (407,419)),
     ([(315,447),(498,451),(505,479),(503,507),(316,505),(308,487)], (407,479)),
@@ -189,16 +192,16 @@ def book(out, center, angle, mode):
     onto(out,temp,PIVOT,center,angle)
 
 
-def puppet(lean=0, compression=0, sway=0, width=0, left=(-16,0,0), right=(10,0,0),
+def puppet(lean, compression, left, right,
            prop=None, opened=False, face=False):
-    core, point = body_warp(DAZED if face else CORE, lean, compression, sway, width)
+    core, point = body(lean, compression, face)
     out = canvas()
     lx, ly, la = left
     rx, ry, ra = right
     start_l, start_r = point(341,334), point(494,343)
     end_l, end_r = (start_l[0]+lx, start_l[1]+ly), (start_r[0]+rx, start_r[1]+ry)
-    arm(out,start_r,end_r,55,1,ra,False)
-    arm(out,start_l,end_l,51,-1,la,opened)
+    arm(out,start_r,end_r,1,ra,False)
+    arm(out,start_l,end_l,-1,la,opened)
     out.alpha_composite(core)
     if prop is not None:
         mode, x, y, angle = prop
@@ -212,35 +215,33 @@ def puppet(lean=0, compression=0, sway=0, width=0, left=(-16,0,0), right=(10,0,0
 REST_L, REST_R = (-89,33,0), (57,52,0)
 
 
-def pose(lean=0, squish=0, sway=0, width=0, left=REST_L, right=REST_R, prop=None,
+def pose(lean=0, squish=0, left=REST_L, right=REST_R, prop=None,
          opened=False, face=False):
-    return puppet(lean,squish,sway,width,left,right,prop,opened,face)
+    return puppet(lean,squish,left,right,prop,opened,face)
 
 
 def idle(i):
-    t = i*math.tau/16
-    w, k = math.sin(t), math.sin(t-.8)
-    return pose(12*w, 5+8*math.cos(t), -5*k, .024*w,
-                (-89-5*k,33+6*k,-6*k),(57-5*w,52-7*w,7*w))
+    breath = [0,1,3,5,8,11,13,15,16,15,13,11,8,5,3,1][i]
+    return pose(0, breath)
 
 
 def push(i):
     if i == 5:
-        return pose(-3,7,-3,.015,(-101,14,-10),(71,43,12))
+        return pose(-3,7,(-101,14,-10),(71,43,12))
     bob, lift, flare = [
         (12, .05,0), (19,.23,2), (10,.62,3), (-11,1,4), (3,.92,2), (9,.75,1)
     ][i]
     y = 352 - lift*239
     x = 318 + lift*105
-    _, point = body_warp(CORE, 4*flare, bob, 0, 0)
+    _, _, _, point = chest_pose(4*flare, bob)
     l, r = point(341,334), point(494,343)
-    return pose(4*flare,bob,0,0,(x-54-l[0],y+13-l[1],-57*lift),
+    return pose(4*flare,bob,(x-54-l[0],y+13-l[1],-57*lift),
                 (x+56-r[0],y+12-r[1],55*lift), None if i >= 4 else ("binder",x,y,4-9*lift))
 
 
 def hold_throw(i, high):
     if high:
-        load = [.07,.23,.42,.63,.84,1,.97,1][i]
+        load = [.07,.23,.42,.63,.80,.91,.98,1][i]
         lean, squish = -4+32*load, 9-22*load
         x, y = 289+90*load, 365-255*load
         angles = (-56*load, 54*load)
@@ -250,10 +251,10 @@ def hold_throw(i, high):
         x, y = 293-35*load, 357+203*load
         angles = (8*load, 4*load)
     mode = "card" if high else "binder"
-    _, point = body_warp(CORE,lean,squish,0,.03*load)
+    _, _, _, point = chest_pose(lean,squish)
     l,r = point(341,334),point(494,343)
     offset = 43 if high else 51
-    return pose(lean,squish,0,.03*load,(x-offset-l[0],y+13-l[1],angles[0]),
+    return pose(lean,squish,(x-offset-l[0],y+13-l[1],angles[0]),
                 (x+offset-r[0],y+13-r[1],angles[1]),(mode,x,y,-8*load))
 
 
@@ -272,7 +273,7 @@ def throw(i, high):
                 (-125,87,14),(-109,67,11),(-99,47,6),REST_L][i]
         right = [(-66,123,15),(-55,116,18),(-19,105,28),(17,90,29),
                  (35,76,24),(47,64,14),(55,56,7),REST_R][i]
-    return pose(lean,squash,3 if i < 3 else 0,.033 if i < 3 else 0,left,right,
+    return pose(lean,squash,left,right,
                 opened=i < 4)
 
 
@@ -282,17 +283,17 @@ def overflow(i):
     if i < 9:
         x = [300,323,350,374,402,448,483,484,428][i]
         y = [394,373,344,325,298,238,186,152,114][i]
-        _, point = body_warp(CORE,lean,squish,0,0)
+        _, _, _, point = chest_pose(lean,squish)
         l,r = point(341,334),point(494,343)
-        return pose(lean,squish,0,0,(x-49-l[0],y+20-l[1],-6-6*i),
+        return pose(lean,squish,(x-49-l[0],y+20-l[1],-6-6*i),
                     (x+46-r[0],y+19-r[1],6+7*i),("bookend",x,y,i*3-17))
     left = [(-142,-131,-51),(-158,56,1),(-131,71,11),(-105,55,7),REST_L][i-9]
     right = [(77,-71,38),(102,24,26),(91,62,14),(72,69,10),REST_R][i-9]
-    return pose(lean,squish,0,0,left,right,opened=i < 12)
+    return pose(lean,squish,left,right,opened=i < 12)
 
 
 def hurt(i):
-    return pose(*[(35,33,11,.07),(46,14,-8,.04),(20,-8,-6,-.01),(0,5,0,0)][i],
+    return pose(*[(35,33),(46,14),(20,-8),(0,5)][i],
                 [(-102,8,-16),(-116,24,-23),(-99,40,-12),REST_L][i],
                 [(82,20,-15),(102,33,-22),(78,60,-11),REST_R][i])
 
@@ -320,12 +321,11 @@ def paper_scraps(out, i):
 
 def knockout(i):
     if i < 5:
-        lean, squish, sway, width = [(29,32,18,.06),(56,22,8,.03),(35,-2,-15,-.02),
-                                     (1,-10,-19,-.04),(-51,13,-12,.03)][i]
-        return pose(lean,squish,sway,width,(-98-i*7,21-i*10,-13+i*4),
+        lean, squish = [(29,32),(56,22),(35,-2),(1,-10),(-51,13)][i]
+        return pose(lean,squish,(-98-i*7,21-i*10,-13+i*4),
                     (86+i*6,27-i*12,18+i*4),face=i>1)
 
-    upper = patch(DAZED, HEAD_CUT)
+    upper = UPPER[True]
     pivot = (414, 338)
     # Chest leads the fall, then rebounds once while lower volumes lag.
     x, y, tilt, sx, sy = [
@@ -362,11 +362,11 @@ def knockout(i):
     angle = math.radians(tilt)
 
     def shoulder(px,py):
-        return (x + math.cos(angle)*(px-pivot[0]) - math.sin(angle)*(py-pivot[1]),
-                y + math.sin(angle)*(px-pivot[0]) + math.cos(angle)*(py-pivot[1]))
+        return (x + math.cos(angle)*(px-pivot[0])*sx - math.sin(angle)*(py-pivot[1])*sy,
+                y + math.sin(angle)*(px-pivot[0])*sx + math.cos(angle)*(py-pivot[1])*sy)
 
-    arm(out,shoulder(501,342),wrist_r,51,1,-tilt*.66,False)
-    arm(out,shoulder(342,339),wrist_l,43,-1,tilt*.43,False)
+    arm(out,shoulder(501,342),wrist_r,1,-tilt*.66,False)
+    arm(out,shoulder(342,339),wrist_l,-1,tilt*.43,False)
     onto(out,upper,pivot,(x,y),tilt,sx,sy)
     return out
 
