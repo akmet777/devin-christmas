@@ -22,7 +22,7 @@ const BODY := preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
 const FILM := preload("res://film.gdshader")
 
 const CAMPUS := preload("res://assets/art/bg/bg_far.png")
-const BLANK_PANEL := preload("res://assets/art/ui/blank_panel.png")
+const LOADOUT_PORTRAIT := "loadout_sipu"
 const BALL_CENTER := Vector2(0, -62)
 const MENU_PLAY := Rect2(377, 415, 206, 111)
 const BOSS_CARDS := [Rect2(70, 94, 260, 360), Rect2(350, 94, 260, 360), Rect2(630, 94, 260, 360)]
@@ -39,6 +39,8 @@ const PRIMARY := Rect2(284, 374, 188, 46)
 const SECONDARY := Rect2(488, 374, 188, 46)
 const DEFEAT_ACTIONS := [Rect2(300, 373, 128, 41), Rect2(532, 373, 128, 41)]
 const VOLUME_CONTROLS := [Rect2(305, 307, 163, 38), Rect2(492, 307, 163, 38)]
+const PAUSE_OPTIONS := [Rect2(287, 278, 122, 30), Rect2(419, 278, 122, 30), Rect2(551, 278, 122, 30)]
+const CONTROLS_BACK := Rect2(386, 374, 188, 46)
 const COMIC_PAGE := Rect2(60, 9, 840, 472.5)
 const COMIC_PANELS := [
 	[Rect2(23, 34, 914, 233), Rect2(23, 278, 453, 228), Rect2(482, 278, 455, 228)],
@@ -89,6 +91,10 @@ var world: Node2D
 var film: ColorRect
 var arena_cache: Sprite2D
 var display_font := DISPLAY
+var loadout_portrait: Texture2D
+var loadout_portrait_pivot := Vector2.ZERO
+var loadout_portrait_path := ""
+var screen_textures := {}
 
 
 func _ready() -> void:
@@ -108,6 +114,13 @@ func _ready() -> void:
 	var cards: Dictionary = ui_manifest.get("sprites", {})
 	for key in cards:
 		var path := UI_MANIFEST.get_base_dir().path_join(cards[key].file)
+		if key == LOADOUT_PORTRAIT:
+			loadout_portrait_path = path
+			loadout_portrait_pivot = Vector2(cards[key].pivot[0], cards[key].pivot[1])
+			continue
+		if key == "blank_panel" or key == "endterm_results" or key == "comic_skip_footer_textless" or key.begins_with("grade_") or key.begins_with("loadout_weapon_card_") or key.begins_with("modal_") or key.begins_with("defeat_button_frame_"):
+			screen_textures[key] = path
+			continue
 		if ResourceLoader.exists(path, "Texture2D"):
 			ui[key] = load(path)
 			if cards[key].has("nine_slice"):
@@ -126,6 +139,7 @@ func _ready() -> void:
 		snow.append(Vector2(rng.randf_range(0, 960), rng.randf_range(0, 450)))
 	world = get_script().new()
 	world.world_view = true
+	world.z_index = -2
 	world.show_behind_parent = true
 	world.game = game
 	world.art = art
@@ -137,16 +151,14 @@ func _ready() -> void:
 	world.ui = ui
 	add_child(world)
 	load_arena()
-	var layer := CanvasLayer.new()
-	layer.layer = 6
-	add_child(layer)
 	film = ColorRect.new()
 	film.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var material_for_film := ShaderMaterial.new()
 	material_for_film.shader = FILM
 	film.material = material_for_film
-	layer.add_child(film)
-	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	film.z_index = -1
+	film.size = Vector2(960, 540)
+	add_child(film)
 
 
 func load_title_layout(layout: Dictionary) -> void:
@@ -218,6 +230,11 @@ func request_view_update() -> void:
 
 func update_view() -> void:
 	view_update_pending = false
+	if game.state != "loadout":
+		loadout_portrait = null
+	if game.state != last_world_state:
+		for key in screen_textures:
+			ui.erase(key)
 	var weight: float = game.shake * game.shake / maxf(1.0, game.shake + 2.0)
 	var cross: Vector2 = game.shake_axis.orthogonal()
 	world.position = (game.shake_axis * cos(game.clock * 143.0) + cross * sin(game.clock * 171.0) * 0.35) * weight
@@ -234,15 +251,15 @@ func update_view() -> void:
 			for layer in arena_layers:
 				if not is_zero_approx(layer.node.position.x - -camera_x * layer.parallax):
 					layer.node.position.x = -camera_x * layer.parallax
-	film.visible = game.film_enabled and game.state not in ["title", "dying"] and not low_detail
+	film.visible = game.film_enabled and world.visible and game.state != "dying" and not low_detail
 	if world.visible and (game.state in ["fight", "boss_knockout", "victory", "dying"] or last_world_state != game.state):
 		world.queue_redraw()
 	last_world_state = game.state
 	if game.state == "fight":
 		var key := [game.phase, game.hp, game.selected, game.boss_hp, game.cards, game.using_pad,
 			ceili(game.exam_remaining), game.swap_pulse > 0.0, game.super_bar_left,
-			maxf(0.0, game.need_card_hint - 1.25), fight_banner(), primary_fight_hint(),
-			secondary_fight_hint(), game.pad_debug_visible, game.last_pad_button]
+			maxf(0.0, game.need_card_hint - 1.25), fight_banner(),
+			fight_hint(), game.need_card_hint > 0.0, game.pad_debug_visible, game.last_pad_button]
 		if key != fight_overlay_key:
 			fight_overlay_key = key
 			queue_redraw()
@@ -417,6 +434,15 @@ func click(p: Vector2) -> void:
 				if DEFEAT_ACTIONS[i].has_point(p):
 					game.menu_choose(i)
 		"pause", "grade", "quit_confirm":
+			if game.state == "pause":
+				if game.pause_controls:
+					if CONTROLS_BACK.has_point(p):
+						game.menu_choose(4)
+					return
+				for i in PAUSE_OPTIONS.size():
+					if PAUSE_OPTIONS[i].has_point(p):
+						game.menu_choose(i + 4)
+						return
 			if PRIMARY.has_point(p):
 				game.menu_choose(0)
 			elif SECONDARY.has_point(p):
@@ -457,10 +483,10 @@ func _draw() -> void:
 	elif game.state == "boss_select":
 		boss_select_screen()
 	elif game.state == "loadout":
-		hero(Vector2(730, 456), 1, 3.1, true)
 		loadout_screen()
 	else:
-		hud()
+		if game.state not in ["grade", "demo_end"]:
+			hud()
 		if game.state == "fight":
 			var banner := fight_banner()
 			if not banner.is_empty():
@@ -472,7 +498,7 @@ func _draw() -> void:
 			ribbon("TIME'S UP!")
 		if game.state in ["pause", "dead", "grade", "quit_confirm", "demo_end"]:
 			dialog()
-	if game.pad_debug_visible:
+	if game.pad_debug_enabled and game.pad_debug_visible:
 		hint("Controller • Last button: " + game.last_pad_button, Vector2(480, 479))
 
 
@@ -560,62 +586,47 @@ func boss_select_screen() -> void:
 		var pose := "pressed" if pressed else ("hover" if hover else "normal")
 		draw_ui(BOSS_CARD_KEYS[i], r)
 		draw_ui("boss_select/boss_card_frame_" + pose, r)
-		hint("Full exam: phases 1–3" if i == 0 else "Starts mid-exam • Phase %d/3" % (i + 1), Vector2(r.get_center().x, 470))
+		center("Full exam" if i == 0 else "Start at phase %d" % (i + 1), Vector2(r.get_center().x, 473), 19, CREAM)
 	button(BOSS_BACK, "back", false)
-	center("← / →  SELECT   •   %s  CONFIRM   •   %s  BACK" %
-		(["A / X", "B"] if game.using_pad else ["ENTER / SPACE / Z", "ESC"]), Vector2(480, 510), 17, CREAM)
+	center("A: Confirm  •  B: Back" if game.using_pad else ("Click a boss to confirm" if game.using_pointer else
+		"Enter: Confirm  •  Esc: Back"), Vector2(480, 510), 18, CREAM)
 
 
 func loadout_screen() -> void:
 	draw_rect(Rect2(0, 0, 960, 540), Color(0.055, 0.044, 0.09, 0.24))
+	if loadout_portrait == null and not loadout_portrait_path.is_empty():
+		loadout_portrait = load(loadout_portrait_path)
+	if loadout_portrait != null:
+		var origin := Vector2(730, 456) - loadout_portrait_pivot * Reel.ART_SCALE
+		draw_texture_rect(loadout_portrait, Rect2(origin, loadout_portrait.get_size() * Reel.ART_SCALE), false)
 	draw_ui("loadout_panel", Rect2(52, 56, 498, 413))
-	if not draw_ui("title_logo", Rect2(190, 78, 227, 115)):
-		if art.has("title"):
-			draw_texture_rect(art.title, Rect2(140, 80, 327, 115), false)
-		else:
-			label("Crunch Before Christmas", Vector2(110, 150), 40, INK, true)
-	label("1–1  /  STARTING AT " + game.PHASES[game.starting_phase], Vector2(94, 210), 17, RED)
+	center("Loadout", Vector2(303, 154), 42, INK, true)
+	center("Start at " + game.PHASES[game.starting_phase].capitalize(), Vector2(303, 192), 21, RED)
 	var mouse := get_local_mouse_position()
 	for i in LOADOUT.size():
-		weapon_card(i, LOADOUT[i], game.loadout_focus == i or LOADOUT[i].has_point(mouse))
+		weapon_card(i, LOADOUT[i], LOADOUT[i].has_point(mouse) if game.using_pointer else game.loadout_focus == i)
 	button(START_EXAM, "start", game.loadout_focus == 2)
 	button(STORY, "prologue", game.loadout_focus == 3)
-	center("[%s]" % ("Y" if game.using_pad else "R"), Vector2(STORY.get_center().x, STORY.end.y + 5), 13, NAVY, true)
-	label("D-PAD: SELECT / CHANGE  •  A / X CONFIRM  •  B BACK" if game.using_pad else
-		"ARROWS: SELECT / CHANGE  •  ENTER / SPACE / Z CONFIRM  •  ESC BACK", Vector2(95, 438), 13, NAVY)
-	draw_ui("loadout_footer", Rect2(592, 461, 279, 32))
-	center(Reel.HERO.name.to_upper() + "   •   CS STUDENT", Vector2(732, 483), 17, CREAM)
-	center(control_summary(), Vector2(480, 522), 13, CREAM)
+	center("A: Confirm  •  B: Back  •  Y: Prologue" if game.using_pad else
+		("Click arrows to change weapons" if game.using_pointer else "Enter: Confirm  •  Esc: Back  •  R: Prologue"),
+		Vector2(303, 440), 16, NAVY)
 
 
 func weapon_card(slot: int, r: Rect2, focused: bool) -> void:
 	var weapon: int = game.loadout[slot]
-	var tint: Color = game.COLORS[weapon]
-	if focused:
-		plate(r.grow(3), GOLD, 3)
-	plate(r, CREAM, 2.5)
-	label("STARTING" if slot == 0 else "BACKUP", r.position + Vector2(12, 18), 13, RED, true)
+	draw_ui("loadout_weapon_card_focused" if focused else "loadout_weapon_card_normal", r)
+	label("STARTING" if slot == 0 else "BACKUP", r.position + Vector2(13, 20), 13, RED, true)
 	label(game.WEAPONS[weapon], r.position + Vector2(12, 39), 18, INK)
 	var lane := Rect2(r.position + Vector2(LOADOUT_ARROW, 48), Vector2(r.size.x - LOADOUT_ARROW * 2.0, 58))
-	draw_rect(lane, Color("#efe0c2"))
-	draw_rect(lane, Color(INK, 0.55), false, 1.5)
 	draw_weapon_preview(weapon, lane)
-	for k in [-1, 1]:
-		var tip := Vector2(r.position.x + LOADOUT_ARROW * 0.5 if k < 0 else r.end.x - LOADOUT_ARROW * 0.5, lane.get_center().y)
-		var arrow := PackedVector2Array([tip + Vector2(k * 7, 0), tip + Vector2(-k * 5, -10), tip + Vector2(-k * 5, 10)])
-		draw_colored_polygon(arrow, INK if focused else Color(INK, 0.6))
 	center(WEAPON_TAGLINES[weapon], Vector2(r.get_center().x, r.end.y - 14), 14, NAVY)
-	draw_line(Vector2(r.position.x + 16, r.end.y - 30), Vector2(r.end.x - 16, r.end.y - 30), Color(tint.darkened(0.35), 0.7), 2)
 
 
 ## Loops a few shots of `weapon` across `lane` using the same art and the same
 ## pattern (fan, homing curve, lob and bounce) the weapon has in a fight.
 func draw_weapon_preview(weapon: int, lane: Rect2) -> void:
 	var muzzle := Vector2(lane.position.x + 10, lane.get_center().y + (12.0 if weapon == 3 else 0.0))
-	var target := Vector2(lane.end.x - 16, lane.get_center().y)
-	draw_line(target + Vector2(0, -15), target + Vector2(0, 15), Color(INK, 0.35), 2)
-	draw_arc(target, 9, 0, TAU, 20, Color(RED, 0.7), 2.5, true)
-	draw_circle(target, 3, Color(RED, 0.7))
+	var target := Vector2(lane.end.x - 15, lane.position.y + 29)
 	# Dotted guide of the pattern, so a still frame still shows fan / curve / lob.
 	if weapon != 0:
 		for k in (5 if weapon == 1 else 1):
@@ -753,12 +764,13 @@ func draw_page_turn(previous: Texture2D) -> void:
 
 func book_controls() -> void:
 	var r := Rect2(255, 486, 450, 25)
-	draw_ui("comic_skip_footer", r)
+	draw_ui("comic_skip_footer_textless", r)
 	if game.story_hold > 0.0:
 		var width: float = (r.size.x - 10.0) * clampf(game.story_hold / game.STORY_SKIP, 0.0, 1.0)
-		draw_rect(Rect2(r.position + Vector2(5, 3), Vector2(width, 19)), GOLD)
-	var controls := "A / X ADVANCE   •   HOLD A OR X / B TO SKIP" if game.using_pad else "SPACE / Z / ENTER / CLICK ADVANCE   •   HOLD OR ESC TO SKIP"
-	center(controls, Vector2(480, 503), 15, INK)
+		draw_rect(Rect2(r.position + Vector2(5, 22), Vector2(width, 2)), GOLD)
+	var controls := "A: Next  •  B or hold A: Skip" if game.using_pad else (
+		"Click: Next  •  Hold click: Skip" if game.using_pointer else "Space: Next  •  Esc or hold Space: Skip")
+	center(controls, Vector2(480, 503), 18, INK)
 
 
 func wrap_caption(value: String, width: float, size: int) -> Array[String]:
@@ -767,7 +779,7 @@ func wrap_caption(value: String, width: float, size: int) -> Array[String]:
 		var line := ""
 		for word in block_line.split(" "):
 			var next := word if line.is_empty() else line + " " + word
-			if not line.is_empty() and BODY.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+			if not line.is_empty() and text_width(BODY, next, size) > width:
 				lines.append(line)
 				line = word
 			else:
@@ -839,8 +851,8 @@ func fight() -> void:
 	if game.phase == 1:
 		for side in [Vector2(game.QUEUE_GATE, 455), Vector2(game.QUEUE_ENTRY.x, 455)]:
 			draw_line(side - Vector2(20, 0), side + Vector2(20, 0), GOLD, 2, true)
-		center("OUT", Vector2(game.QUEUE_GATE, 474), 13, CREAM)
-		center("IN", Vector2(game.QUEUE_ENTRY.x, 474), 13, CREAM)
+		queue_lane_label("OUT", Vector2(maxf(70, game.QUEUE_GATE), 397))
+		queue_lane_label("IN", Vector2(game.QUEUE_ENTRY.x, 376))
 	if game.phase == 2 and game.attack_windup() > 0.0:
 		var origin: Vector2 = game.tree_socket(game.attack_index)
 		draw_arc(origin, 8 + game.attack_windup() * 9, 0, TAU, 25, GOLD, 3, true)
@@ -1206,8 +1218,17 @@ func stack_lane_tell(item: Dictionary) -> void:
 
 
 func draw_lane_action(badge: Vector2, action: String, paper: Color = CREAM) -> void:
-	plate(Rect2(badge + Vector2(-32, -44), Vector2(64, 23)), paper, 2.5)
-	center(action, badge + Vector2(0, -27), 15, INK, true)
+	var key := "cue_badge_movement"
+	if action == "PARRY":
+		key = "cue_badge_parry"
+	elif action == "WAIT":
+		key = "cue_badge_timing"
+	var box := Rect2(badge + Vector2(-32, -44), Vector2(64, 23))
+	if draw_ui(key, box):
+		center(action, badge + Vector2(7, -28), 13, INK if key == "cue_badge_movement" else CREAM, true)
+	else:
+		plate(box, paper, 2.5)
+		center(action, badge + Vector2(0, -27), 15, INK, true)
 
 
 func tree_split_tell(e: Dictionary) -> void:
@@ -1300,8 +1321,9 @@ func draw_feedback() -> void:
 		var p: Vector2 = impact.p
 		if impact.has("caption"):
 			var box := Rect2(p + Vector2(-42, -t * 17.0), Vector2(84, 20))
-			plate(box, CREAM, 2)
-			center(impact.caption, box.get_center() + Vector2(0, 4), 12, INK, true)
+			if not draw_ui("cue_cancelled", box):
+				plate(box, CREAM, 2)
+				center(impact.caption, box.get_center() + Vector2(0, 4), 12, INK, true)
 			continue
 		var radius := 30.0 if impact.special else (16.0 if impact.weapon in [1, 3] else 10.0)
 		var clip := "pen_impact_anim" if impact.weapon == 0 else ""
@@ -1980,23 +2002,23 @@ func hud() -> void:
 		center(["P", "W", "H", "E"][game.loadout[i]], r.get_center() + Vector2(0, 6), 16, INK, true)
 	draw_ui("hud_boss_clock_box", Rect2(307, 24, 346, 72))
 	center("1–1   /   " + game.PHASES[game.phase], Vector2(480, 49), 19, NAVY)
-	for i in 3:
-		if i < game.starting_phase:
-			continue
-		var x := float(331 + 101 * i)
-		draw_rect(Rect2(x, 58, 96, 10), INK)
+	var channels := phase_channels()
+	for i in range(game.starting_phase, game.PHASES.size()):
+		var r: Rect2 = channels[i - game.starting_phase]
+		var pose := "active" if i == game.phase else ("cleared" if i < game.phase else "upcoming")
+		draw_ui_fill("hud_health_channel_" + pose, r, 1.0)
 		if i == game.phase:
 			if i == game.super_bar_phase and game.super_bar_left > 0.0:
 				var drain: float = minf(1.0, game.super_bar_left / game.SUPER_BAR_DRAIN)
 				var trail: float = lerpf(game.boss_hp, game.super_bar_from, drain)
-				draw_rect(Rect2(x + 2, 60, 92 * trail / game.PHASE_HP[i], 6), GOLD)
-			draw_rect(Rect2(x + 2, 60, 92 * game.boss_hp / game.PHASE_HP[i], 6), RED)
+				draw_ui_fill("hud_health_channel_trail", r, trail / game.PHASE_HP[i])
+			draw_ui_fill("hud_health_channel_fill", r, game.boss_hp / game.PHASE_HP[i])
 			if i == game.super_bar_phase and game.super_bar_left > game.SUPER_BAR_DRAIN:
-				draw_rect(Rect2(x, 58, 96, 10), Color(CREAM, (game.super_bar_left - game.SUPER_BAR_DRAIN) / game.SUPER_BAR_HOLD * 0.65))
-		elif i > game.phase:
-			draw_rect(Rect2(x + 2, 60, 92, 6), Color("#8b8391"))
-	center("DEADLINE  " + game.formatted_deadline(), Vector2(480, 82), 15, NAVY)
-	draw_ui("endterm_clock", Rect2(610, 28, 31, 35))
+				draw_rect(r, Color(CREAM, (game.super_bar_left - game.SUPER_BAR_DRAIN) / game.SUPER_BAR_HOLD * 0.65))
+	var deadline: String = "Deadline  " + game.formatted_deadline()
+	var deadline_left := 480.0 - (text_width(BODY, deadline, 16) + 21.0) * 0.5
+	draw_ui("endterm_clock", Rect2(deadline_left, 69, 16, 18))
+	label(deadline, Vector2(deadline_left + 21, 83), 16, NAVY)
 	var shake_x := sin(game.need_card_hint * 92.0) * maxf(0.0, game.need_card_hint - 1.25) * 17.0
 	draw_ui("hud_super_box", Rect2(701 + shake_x, 24, 235, 72))
 	for i in 5:
@@ -2004,12 +2026,25 @@ func hud() -> void:
 		var progress := clampf(game.cards - i, 0.0, 1.0)
 		var filled := Rect2(x, 37, 20, 34)
 		draw_ui("hud_super_card_empty", filled)
-		if progress > 0.0:
+		if progress >= 1.0:
+			draw_ui("hud_super_card_ready", filled)
+		elif progress > 0.0:
 			draw_ui_fill("hud_super_card_filled", filled, progress, true)
 	var card_tint := GOLD if game.cards >= 1.0 else CREAM
 	label("Y • EX" if game.using_pad else "V • EX", Vector2(850 + shake_x, 50), 14, card_tint)
 	label("RB • ULT" if game.using_pad else "B • ULT", Vector2(850 + shake_x, 67), 14, card_tint)
-	center("E L T E   U N I V E R S I T Y    •    W I N T E R   E X A M I N A T I O N S", Vector2(480, 515), 13, CREAM)
+	if game.need_card_hint > 0.0:
+		hint("Need a card", Vector2(817, 112))
+
+
+func phase_channels() -> Array[Rect2]:
+	var count: int = game.PHASES.size() - game.starting_phase
+	var gap := 6.0
+	var width := (300.0 - gap * (count - 1)) / count
+	var channels: Array[Rect2] = []
+	for i in count:
+		channels.append(Rect2(330 + i * (width + gap), 58, width, 10))
+	return channels
 
 
 func control_summary() -> String:
@@ -2019,18 +2054,22 @@ func control_summary() -> String:
 
 
 func fight_hints() -> void:
+	var instruction := fight_hint()
+	if not instruction.is_empty():
+		hint(instruction, Vector2(480, 118))
+
+
+func fight_hint() -> String:
+	if game.intro > 0.0:
+		return ""
 	var primary := primary_fight_hint()
-	if not primary.is_empty():
-		hint(primary, Vector2(480, 118))
-	var secondary := secondary_fight_hint()
-	if not secondary.is_empty():
-		hint(secondary, Vector2(480, 146))
+	return primary if not primary.is_empty() else secondary_fight_hint()
 
 
 func fight_banner() -> String:
 	if game.intro > 0.0:
 		return "READY?" if game.phase == game.starting_phase else "NEXT QUESTION!"
-	return "EXAM START!" if game.elapsed < 0.45 else ""
+	return ""
 
 
 func secondary_fight_hint() -> String:
@@ -2046,8 +2085,6 @@ func secondary_fight_hint() -> String:
 
 
 func primary_fight_hint() -> String:
-	if game.need_card_hint > 0.0:
-		return "Need a card • Shoot or parry pink to charge"
 	if game.spread_hint > 0.0:
 		return "Paper Spread is close range. Move closer!"
 	if game.phase == 0 and game.elapsed < 2.1 and game.parries == 0:
@@ -2057,8 +2094,13 @@ func primary_fight_hint() -> String:
 	return ""
 
 
+func queue_lane_label(value: String, point: Vector2) -> void:
+	plate(Rect2(point - Vector2(24, 11), Vector2(48, 22)), CREAM, 2)
+	center(value, point + Vector2(0, 5), 15, NAVY, true)
+
+
 func hint(value: String, point: Vector2) -> void:
-	var width := maxf(150.0, BODY.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 32.0)
+	var width := maxf(132.0, text_width(BODY, value, 17) + 32.0)
 	draw_ui_strip("tutorial_hint", point, width)
 	center(value, point + Vector2(0, 6), 17, NAVY)
 
@@ -2068,50 +2110,53 @@ func dialog() -> void:
 	if game.state == "grade" and draw_ui("endterm_results", Rect2(306, 76, 348, 294)):
 		draw_results()
 		return
-	if art.has("paper"):
-		draw_texture_rect(art.paper, Rect2(244, 110, 472, 338), false)
-	else:
-		draw_texture_rect(BLANK_PANEL, Rect2(244, 110, 472, 338), false)
-	center("E L T E   •   E N D T E R M   E X A M", Vector2(480, 158), 14, RED)
+	draw_ui("blank_panel", Rect2(244, 110, 472, 338))
 	match game.state:
 		"pause":
-			draw_ui("title_intermission", Rect2(330, 188, 300, 55))
 			draw_pause()
 		"quit_confirm":
 			draw_ui("title_leave_this_exam", Rect2(330, 188, 300, 55))
 			center("This attempt won't be graded.", Vector2(480, 292), 22, NAVY)
-			button(PRIMARY, "keep_playing", game.menu_focus == 0)
-			button(SECONDARY, "return_to_title", game.menu_focus == 1)
+			modal_button(PRIMARY, "Keep Playing", game.menu_focus == 0)
+			modal_button(SECONDARY, "Return to Title", game.menu_focus == 1)
 		"dead":
 			draw_ui("title_see_me_after_class", Rect2(330, 188, 300, 55))
 			center("EXAM PROGRESS  •  %d%%" % int(game.progress() * 100), Vector2(480, 276), 16, NAVY)
 			draw_ui("exam_progress_frame", Rect2(314, 293, 332, 15))
 			draw_ui_fill("exam_progress_fill", Rect2(317, 296, 326, 9), game.progress())
-			center("TIME’S UP!  •  Retry starts a fresh deadline" if game.exam_remaining <= 0.0 else
-				"Deadline left: %s • carries over on retry" % game.formatted_deadline(), Vector2(480, 332), 16, NAVY)
-			center("Retry starts at %s" % game.PHASES[game.starting_phase], Vector2(480, 352), 16, NAVY)
-			button(DEFEAT_ACTIONS[0], "retry", game.menu_focus == 0)
-			button(DEFEAT_ACTIONS[1], "return_to_title", game.menu_focus == 1)
+			center("Retry: %s  •  %s" % [game.PHASES[game.starting_phase].capitalize(),
+				"Fresh deadline" if game.exam_remaining <= 0.0 else game.formatted_deadline() + " carries over"],
+				Vector2(480, 342), 18, NAVY)
+			modal_button(DEFEAT_ACTIONS[0], "Retry", game.menu_focus == 0, true)
+			modal_button(DEFEAT_ACTIONS[1], "Return to Title", game.menu_focus == 1, true)
 		"grade":
 			center("Exam Results", Vector2(480, 212), 48, INK, true)
 			center("TIME %s    •    HITS TAKEN %d    •    PARRIES %d" % [game.formatted_time(), 3 - game.hp, game.parries], Vector2(480, 249), 18, NAVY)
-			center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 276), 16, NAVY)
-			center("STARTED AT  " + game.PHASES[game.starting_phase], Vector2(480, 299), 15, NAVY)
 			center(game.grade(), Vector2(480, 353), 69, RED, true)
-			button(PRIMARY, "retry", game.menu_focus == 0)
-			button(SECONDARY, "continue", game.menu_focus == 1)
+			modal_button(PRIMARY, "Retry", game.menu_focus == 0)
+			modal_button(SECONDARY, "Continue", game.menu_focus == 1)
 		"demo_end":
 			draw_ui("title_winter_break", Rect2(330, 188, 300, 55))
 			center("Sipu passed Data Structures.", Vector2(480, 277), 23, NAVY)
-			center("END OF LEVEL 1–1  •  THANKS FOR PLAYING", Vector2(480, 315), 16, NAVY)
-			button(Rect2(386, 374, 188, 46), "return_to_title", true)
+			modal_button(Rect2(386, 374, 188, 46), "Return to Title", true)
 
 
 func draw_pause() -> void:
-	center("Deadline paused: " + game.formatted_deadline() + "   •   Attempt  " + game.formatted_time(), Vector2(480, 265), 20, NAVY)
-	var controls := control_summary().split("   •   ")
-	center("   •   ".join(controls.slice(0, 4)), Vector2(480, 283), 13, NAVY)
-	center("   •   ".join(controls.slice(4)), Vector2(480, 299), 13, NAVY)
+	if game.pause_controls:
+		center("Controls", Vector2(480, 216), 35, INK, true)
+		var controls := control_summary().split("   •   ")
+		for i in controls.size():
+			label(controls[i], Vector2(300 + 192 * (i % 2), 252 + 30 * (i / 2)), 17, NAVY)
+		modal_button(CONTROLS_BACK, "Back", true)
+		return
+	center("Paused", Vector2(480, 209), 38, INK, true)
+	center("Deadline paused: " + game.formatted_deadline(), Vector2(480, 254), 22, NAVY)
+	var titles := ["Controls", "Sound: Off" if game.audio.muted else "Sound: On",
+		"Film: On" if game.film_enabled else "Film: Off"]
+	for i in PAUSE_OPTIONS.size():
+		var r: Rect2 = PAUSE_OPTIONS[i]
+		draw_ui("modal_button_frame_" + button_pose(r, game.menu_focus == i + 4), r)
+		center(titles[i], r.get_center() + Vector2(0, 6), 16, INK)
 	for i in VOLUME_CONTROLS.size():
 		var r: Rect2 = VOLUME_CONTROLS[i]
 		var track: Rect2 = volume_track(i)
@@ -2119,14 +2164,13 @@ func draw_pause() -> void:
 		var selected: bool = not game.using_pointer and game.menu_focus == i + 2
 		var title := "%s  %d%%" % [["Music", "SFX"][i], roundi(gain * 100.0)]
 		center(title, Vector2(r.get_center().x, r.position.y + 14.0), 17, RED if selected else NAVY)
-		draw_ui("exam_progress_frame", track)
-		draw_ui_fill("exam_progress_fill", track.grow(-2), gain)
-		draw_ui("hud_weapon_chip_active" if selected else "hud_weapon_chip",
+		var style := "_focus" if selected else "_normal"
+		draw_ui("modal_slider_track" + style, track)
+		draw_ui_fill("modal_slider_fill" + style, track, gain)
+		draw_ui("modal_slider_thumb" + style,
 			Rect2(track.position.x + track.size.x * gain - 6.0, track.position.y - 2.0, 12, 12))
-	center("↑ ↓  CHOOSE   •   ← →  VOLUME (ON SLIDERS)   •   M: SOUND %s   •   F: FILM %s" %
-		["OFF" if game.audio.muted else "ON", "ON" if game.film_enabled else "OFF"], Vector2(480, 358), 13, NAVY)
-	button(PRIMARY, "resume", game.menu_focus == 0)
-	button(SECONDARY, "leave_exam", game.menu_focus == 1)
+	modal_button(PRIMARY, "Resume", game.menu_focus == 0)
+	modal_button(SECONDARY, "Leave Exam", game.menu_focus == 1)
 
 
 func volume_track(index: int) -> Rect2:
@@ -2135,6 +2179,8 @@ func volume_track(index: int) -> Rect2:
 
 
 func volume_control_at(point: Vector2) -> int:
+	if game.pause_controls:
+		return -1
 	for i in VOLUME_CONTROLS.size():
 		if VOLUME_CONTROLS[i].has_point(point):
 			return i
@@ -2148,23 +2194,28 @@ func adjust_volume(index: int, x: float) -> void:
 
 func draw_results() -> void:
 	var stats := [game.formatted_time(), str(3 - game.hp), str(game.parries), str(game.supers_used)]
-	var baselines := [220, 250, 287, 321]
+	var names := ["Time", "Hits Taken", "Parries", "Ultimates"]
+	center("Exam Results", Vector2(480, 154), 31, INK, true)
 	for i in stats.size():
-		draw_string(display_font, Vector2(409, baselines[i]), stats[i], HORIZONTAL_ALIGNMENT_RIGHT, 84, 26, INK)
-	label("HITS TAKEN", Vector2(331, baselines[1]), 20, INK, true)
-	if not draw_ui("grade_" + game.grade().to_lower(), Rect2(514, 197, 112, 103)):
-		center(game.grade(), Vector2(566, 274), 66, RED, true)
-	center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 337), 17, INK)
-	center("STARTED AT  " + game.PHASES[game.starting_phase], Vector2(480, 353), 16, INK)
-	button(PRIMARY, "retry", game.menu_focus == 0)
-	button(SECONDARY, "continue", game.menu_focus == 1)
+		var baseline := 202.0 + i * 32.0
+		label(names[i], Vector2(338, baseline), 18, INK)
+		text_line(display_font, stats[i], Vector2(450, baseline), 20, INK, HORIZONTAL_ALIGNMENT_RIGHT, 46)
+	if not draw_ui("grade_" + game.grade().to_lower(), Rect2(513.5, 184, 112, 103)):
+		center(game.grade(), Vector2(569.5, 260), 66, RED, true)
+	if game.starting_phase > 0:
+		center("Started at " + game.PHASES[game.starting_phase].capitalize(), Vector2(480, 341), 17, INK)
+	modal_button(PRIMARY, "Retry", game.menu_focus == 0)
+	modal_button(SECONDARY, "Continue", game.menu_focus == 1)
 
 
 func ribbon(value: String) -> void:
 	if (value == "READY?" and draw_ui("ready", Rect2(235, 169, 490, 100))) or (value == "KNOCKOUT!" and draw_ui("knockout", Rect2(220, 169, 520, 100))):
 		return
+	if (value == "NEXT QUESTION!" and draw_ui("next_question", Rect2(190, 169, 520, 100))) or (
+			value == "TIME'S UP!" and draw_ui("times_up", Rect2(235, 169, 490, 100))):
+		return
 	var font_size := 53 if value.length() < 12 else 44
-	var width := maxf(420, DISPLAY.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 184)
+	var width := maxf(420, text_width(DISPLAY, value, font_size) + 184)
 	draw_ui_strip("ribbon_banner", Vector2(480, 220), width)
 	center(value, Vector2(480, 230), font_size, CREAM, true)
 
@@ -2186,9 +2237,11 @@ func draw_ui_strip(key: String, point: Vector2, width: float) -> void:
 
 
 func draw_ui_fill(key: String, r: Rect2, fraction: float, vertical: bool = false) -> void:
-	if not ui.has(key) or fraction <= 0.0:
+	if fraction <= 0.0:
 		return
-	var texture: Texture2D = ui[key]
+	var texture := ui_texture(key)
+	if texture == null:
+		return
 	var source := Rect2(Vector2.ZERO, texture.get_size())
 	if vertical:
 		r.position.y += r.size.y * (1.0 - fraction)
@@ -2202,20 +2255,38 @@ func draw_ui_fill(key: String, r: Rect2, fraction: float, vertical: bool = false
 
 
 func draw_ui(key: String, r: Rect2) -> bool:
-	if not ui.has(key):
+	var texture := ui_texture(key)
+	if texture == null:
 		return false
-	var texture: Texture2D = ui[key]
 	var size := texture.get_size()
 	size *= minf(r.size.x / size.x, r.size.y / size.y)
 	draw_texture_rect(texture, Rect2(r.get_center() - size * 0.5, size), false)
 	return true
 
 
-func button(r: Rect2, sprite: String, focused: bool, overscan: bool = true) -> void:
+func ui_texture(key: String) -> Texture2D:
+	if not ui.has(key) and screen_textures.has(key):
+		ui[key] = load(screen_textures[key])
+	return ui.get(key)
+
+
+func button_pose(r: Rect2, focused: bool) -> String:
 	var hover := r.has_point(get_local_mouse_position())
 	var down: bool = hover and game.menu_mouse_state == game.state and r.has_point(game.menu_mouse_origin)
 	var nav_focus: bool = focused and not game.using_pointer
-	var pose := "pressed" if down else ("hover" if nav_focus or (hover and game.using_pointer) else "normal")
+	return "pressed" if down else ("hover" if nav_focus or (hover and game.using_pointer) else "normal")
+
+
+func modal_button(r: Rect2, title: String, focused: bool, narrow: bool = false) -> void:
+	var size := Vector2(132, 67) if narrow else Vector2(192, 72)
+	var key := "defeat_button_frame_" if narrow else "modal_button_frame_"
+	draw_ui(key + button_pose(r, focused), Rect2(r.get_center() - size * 0.5, size))
+	center(title, r.get_center() + Vector2(0, 6), 18 if narrow else 21, INK, not narrow)
+
+
+func button(r: Rect2, sprite: String, focused: bool, overscan: bool = true) -> void:
+	var pose := button_pose(r, focused)
+	var nav_focus: bool = focused and not game.using_pointer
 	var frame := r.grow_individual(2, 13, 2, 13) if overscan else r
 	if nav_focus:
 		var grow := frame.size * 0.04
@@ -2280,9 +2351,21 @@ func star(p: Vector2, radius: float, color: Color) -> void:
 
 
 func label(value: String, p: Vector2, size: int, color: Color, display: bool = false) -> void:
-	draw_string(display_font if display else BODY, p, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	text_line(display_font if display else BODY, value, p, size, color)
+
+
+func text_line(font: Font, value: String, p: Vector2, size: int, color: Color,
+		alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0) -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * Reel.ART_SCALE)
+	draw_string(font, (p / Reel.ART_SCALE).round(), value, alignment,
+		width / Reel.ART_SCALE if width >= 0.0 else -1.0, size * 2, color)
+	draw_set_transform(Vector2.ZERO)
+
+
+func text_width(font: Font, value: String, size: int) -> float:
+	return font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size * 2).x * Reel.ART_SCALE
 
 
 func center(value: String, p: Vector2, size: int, color: Color, display: bool = false) -> void:
 	var font := display_font if display else BODY
-	label(value, p - Vector2(font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5, 0), size, color, display)
+	text_line(font, value, p - Vector2(text_width(font, value, size) * 0.5, 0), size, color)

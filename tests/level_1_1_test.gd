@@ -122,11 +122,14 @@ func _run() -> void:
 		"the end screen has Bardock's full-size title plate")
 	var button_call := RegEx.create_from_string("(?m)^\\s*button\\(.*?, \"([^\"]+)\",")
 	var button_calls := button_call.search_all(FileAccess.get_file_as_string("res://studio.gd"))
-	_expect(button_calls.size() >= 9, "find every drawn menu button call")
+	_expect(button_calls.size() == 4, "find every individually illustrated menu button call")
 	for call in button_calls:
 		var tag := call.get_string(1)
 		_expect(["normal", "hover", "pressed"].all(func(pose: String) -> bool:
 			return game.studio.ui.has("buttons/%s_%s" % [tag, pose])), "%s draws its own three button states" % tag)
+	for family in ["defeat", "modal"]:
+		_expect(["normal", "hover", "pressed"].all(func(pose: String) -> bool:
+			return game.studio.screen_textures.has("%s_button_frame_%s" % [family, pose])), "%s shared frame has all three button states" % family)
 	var beam_start: Dictionary = game.studio.fx_reel.clips.get("devin_beam_start", {})
 	_expect(beam_start.get("frames", []).size() == 6 and is_equal_approx(beam_start.get("duration", 0.0), 0.25),
 		"the redrawn beam supplies a full quarter-second start")
@@ -142,6 +145,7 @@ func _run() -> void:
 	_expect(game.studio.reel.frame("idle", 0.001) == game.studio.reel.frame("idle", idle.duration + 0.001),
 		"idle wraps through the manifest beginning")
 	_check_story(game)
+	_check_audited_ui(game)
 	_check_boss_select(game)
 	_check_pad_mapping()
 	_check_running_shots(game)
@@ -457,6 +461,11 @@ func _check_story(game: Node) -> void:
 	game._physics_process(game.MENU_DELAY + 0.01)
 	game.studio.click(game.studio.STORY.get_center())
 	_expect(game.state == "story" and game.story_step == 0, "the loadout can replay the prologue")
+	game._leave_story()
+	_expect(game.state == "loadout" and not game.loadout_armed and game.starting_phase == 0,
+		"replaying the prologue returns to the same loadout behind a fresh input gate")
+	game._show_title()
+	game.start_story()
 	game.story_step = 4
 	game.story_time = game.STORY_REVEAL
 	_enter_spam(game)
@@ -473,6 +482,29 @@ func _check_story(game: Node) -> void:
 	game._physics_process(0.16)
 	game.studio.click(game.studio.START_EXAM.get_center())
 	_expect(game.state == "fight", "Start Exam accepts a new input after its own quiet period")
+
+
+func _check_audited_ui(game: Node) -> void:
+	_expect(not game.studio.ui.has("loadout_sipu"), "the loadout portrait is not in the always-resident UI set")
+	_expect(game.studio.loadout_portrait_pivot == Vector2(540, 856), "the portrait uses its authored foot pivot")
+	_expect(game.studio.world.z_index < game.studio.film.z_index and game.studio.film.z_index < game.studio.z_index,
+		"film is drawn between the arena and UI")
+	var starting: int = game.starting_phase
+	for phase in game.PHASES.size():
+		game.starting_phase = phase
+		var channels: Array = game.studio.phase_channels()
+		_expect(channels.size() == 3 - phase and is_equal_approx((channels.front().position.x + channels.back().end.x) * 0.5, 480.0),
+			"phase %d only shows centered channels for phases being played" % phase)
+	game.starting_phase = starting
+	game._toggle_pause(false)
+	game.studio.click(game.studio.PAUSE_OPTIONS[0].get_center())
+	_expect(game.state == "pause" and game.pause_controls, "Controls opens without resuming the exam")
+	game.studio.click(game.studio.CONTROLS_BACK.get_center())
+	_expect(game.state == "pause" and not game.pause_controls, "Back closes Controls without resuming the exam")
+	game.studio.click(game.studio.PAUSE_OPTIONS[2].get_center())
+	_expect(not game.film_enabled, "the pause film control toggles off")
+	game.studio.click(game.studio.PAUSE_OPTIONS[2].get_center())
+	game._toggle_pause(true)
 
 
 func _check_boss_select(game: Node) -> void:

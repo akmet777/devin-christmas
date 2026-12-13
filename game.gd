@@ -213,6 +213,9 @@ var pending_special := false
 var pending_ultimate := false
 var need_card_hint := 0.0
 var pad_debug_visible := false
+var pad_debug_enabled := OS.is_debug_build() and "--pad-debug" in OS.get_cmdline_user_args()
+var pause_controls := false
+var story_from_loadout := false
 var pad_debug_hold := 0.0
 var pad_debug_button := -1
 var last_pad_button := ""
@@ -419,10 +422,11 @@ func _input(event: InputEvent) -> void:
 		pending_special = true
 	if event is InputEventJoypadButton:
 		if event.pressed:
-			last_pad_button = "%d (%s)" % [event.button_index, "mapped" if Input.is_joy_known(event.device) else "raw"]
-			if event.button_index == JOY_BUTTON_BACK:
-				pad_debug_button = event.device
-				pad_debug_hold = 0.0
+			if pad_debug_enabled:
+				last_pad_button = "%d (%s)" % [event.button_index, "mapped" if Input.is_joy_known(event.device) else "raw"]
+				if event.button_index == JOY_BUTTON_BACK:
+					pad_debug_button = event.device
+					pad_debug_hold = 0.0
 			if state == "fight" and OS.has_feature("web") and event.button_index == 5 and not Input.is_joy_known(event.device):
 				pending_ultimate = true
 		elif event.button_index == JOY_BUTTON_BACK and event.device == pad_debug_button:
@@ -527,6 +531,7 @@ func _pause_for_interruption() -> void:
 	if state == "fight":
 		state = "pause"
 		menu_focus = 0
+		pause_controls = false
 		pending_jump = false
 		pending_jump_release = false
 		pending_dash = false
@@ -692,24 +697,30 @@ func _physics_process(dt: float) -> void:
 		if _just_pressed("back") and state in ["pause", "quit_confirm"]:
 			audio.play_cue("menu_back")
 			if state == "pause":
-				if not OS.has_feature("web"):
+				if pause_controls:
+					pause_controls = false
+				elif not OS.has_feature("web"):
 					state = "fight"
 			else:
 				state = "pause"
 				menu_focus = 1
 			return
+		if state == "pause" and pause_controls:
+			if _just_pressed("accept"):
+				pause_controls = false
+			return
 		if state == "pause" and (_just_pressed("up") or _just_pressed("down")):
-			menu_focus = posmod(menu_focus + (1 if _just_pressed("down") else -1), 4)
+			menu_focus = posmod(menu_focus + (1 if _just_pressed("down") else -1), 7)
 			audio.play_cue("menu_move")
 		elif _just_pressed("left") or _just_pressed("right"):
-			if state == "pause" and menu_focus >= 2:
+			if state == "pause" and menu_focus in [2, 3]:
 				var channel := menu_focus - 2
 				var delta := 0.1 if _just_pressed("right") else -0.1
 				audio.set_volume(channel, audio.gain[channel] + delta)
-			else:
+			elif menu_focus < 2:
 				menu_focus = 1 - menu_focus
 			audio.play_cue("menu_move")
-		if _just_pressed("accept") and menu_focus < 2:
+		if _just_pressed("accept") and (menu_focus < 2 or state == "pause" and menu_focus >= 4):
 			menu_choose(menu_focus)
 		return
 	if stepping_frame and intro > 0.0 and not studio.boss_reel_ready(phase):
@@ -766,7 +777,10 @@ func _toggle_pause(explicit_resume: bool) -> void:
 	if state == "fight":
 		state = "pause"
 		menu_focus = 0
+		pause_controls = false
 		audio.play_cue("menu_back")
+	elif state == "pause" and pause_controls:
+		pause_controls = false
 	elif state == "pause" and (explicit_resume or not OS.has_feature("web")):
 		state = "fight"
 		audio.play_cue("menu_back")
@@ -779,6 +793,20 @@ func menu_choose(choice: int) -> void:
 	if state == "dead" and (defeat_time < DEFEAT_INPUT_DELAY or Input.is_action_pressed("accept") and not defeat_released):
 		return
 	audio.play_cue("page_land")
+	if state == "pause":
+		if pause_controls:
+			pause_controls = false
+			return
+		match choice:
+			4:
+				pause_controls = true
+				return
+			5:
+				audio.toggle_mute()
+				return
+			6:
+				film_enabled = not film_enabled
+				return
 	if state == "demo_end":
 		exam_remaining = -1.0
 		_show_title()
@@ -832,6 +860,7 @@ func choose_loadout_action() -> void:
 
 
 func start_story() -> void:
+	story_from_loadout = state == "loadout"
 	state = "story"
 	story_step = 0
 	story_time = 0.0
@@ -862,8 +891,13 @@ func advance_story() -> void:
 
 
 func _leave_story() -> void:
-	_show_title()
-	title_wipe = TITLE_WIPE
+	if story_from_loadout:
+		state = "loadout"
+		loadout_armed = false
+		_reset_menu_gate()
+	else:
+		_show_title()
+		title_wipe = TITLE_WIPE
 	story_hold = 0.0
 	story_hold_button = ""
 	audio.play_cue("title_sting")
