@@ -53,6 +53,21 @@ func _run() -> void:
 		var timing: Vector2i = stack_telegraphs[key]
 		_expect(frames.size() == timing.x and is_equal_approx(clip.duration, timing.y / 24.0) and exact_frames,
 			"%s uses Bardock's exact frames, pivots and speed" % key)
+	var stack_clips: Dictionary = game.studio.boss_reels.stack.clips
+	var idle_drawings := {}
+	for frame in stack_clips.idle.frames:
+		idle_drawings[hash(frame.texture.get_image().get_data())] = true
+	_expect(idle_drawings.size() == 16, "Stack idle contains sixteen distinct in-betweens")
+	for frame in stack_clips.boss_knockout.frames:
+		var ink: Rect2i = frame.texture.get_image().get_used_rect()
+		_expect(ink.has_area() and ink.end.y <= int(frame.pivot.y) + 1,
+			"Stack knockout ink stays on or above the foot pivot")
+	for frame in game.studio.fx_reel.clips.stack_overflow_burst.frames:
+		var image: Image = frame.texture.get_image()
+		var ink := image.get_used_rect()
+		_expect(ink.has_area() and ink.position.x > 0 and ink.position.y > 0
+			and ink.end.x < image.get_width() and ink.end.y < image.get_height(),
+			"Stack Overflow debris stays away from canvas edges")
 	var warning: Dictionary = game.studio.fx.get("lane_warning", {})
 	_expect(not warning.is_empty() and warning.pivot == Vector2(60, 37)
 		and warning.texture.get_size() == Vector2(120, 74) and not warning.parryable,

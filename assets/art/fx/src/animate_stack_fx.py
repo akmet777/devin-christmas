@@ -130,7 +130,7 @@ def burst(c, i):
     for j,(vx,vy,s) in enumerate([(-51,57,8),(-36,76,9),(-23,54,7),(12,83,10),
                                   (50,50,8),(27,61,10),(40,73,7)]):
         a = math.tau*j/7 + t*(3+(-1)**j)
-        x,y = 72+vx*(.22+.78*t), 90-vy*(.22+2.8*t-2.45*t*t)
+        x,y = 72+vx*(.22+.78*t), 90-vy*(.22+2.8*t-2.45*t*t)*.86
         alpha = int(255*(1-t**2*.70))
         points = [(x+u*math.cos(a)-v*math.sin(a), y+u*math.sin(a)+v*math.cos(a))
                   for u,v in [(-s,-4),(s-3,-5),(s,-2),(s,4),(-s+1,5)]]
