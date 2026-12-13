@@ -1,5 +1,5 @@
 from functools import lru_cache
-from math import cos, pi, sin
+from math import cos, pi, radians, sin
 from pathlib import Path
 import json
 import sys
@@ -301,12 +301,99 @@ def transition(i):
     return paint_train(head, wagons, feet, hands=hands, hat_angle=between(-7,0,s), front_open=i < 5)
 
 
+def at(i, knots):
+    for (a, start), (b, end) in zip(knots, knots[1:]):
+        if i <= b:
+            return between(start, end, ramp(i, a, b))
+    return knots[-1][1]
+
+
+def loose_ticket(i, delay, start, end, swing):
+    if i <= delay:
+        return ""
+    t = min(1, (i-delay)/(34-delay))
+    x = between(start[0], end[0], t) + swing*sin(4*pi*t)*(1-t)
+    y = between(start[1], end[1], t*t) - 86*sin(pi*t)*(1-t)
+    angle = between(-18, swing, t) + 64*sin(5*pi*t)*(1-t)
+    s = (1-.82*abs(sin(3*pi*t))*(1-t))*(.55+.45*ramp(t,0,.14))
+    art = paint("M-20-10 Q-7-8 18-13 L20 11 Q1 6-17 14Z", CREAM, 2.8)
+    art += stroke("M-11-4 Q0-4 9-7 M-9 3 Q-3 4 3 1 M12-4 L13 4", "#bc8151", 1.7)
+    return register(art, x, y, angle, s, .9)
+
+
+def collapse_dust(i, strike, x, spread):
+    t = (i-strike)/10
+    if not 0 <= t < 1:
+        return ""
+    art = ""
+    for j, (offset, lift, scale, gray) in enumerate((
+            (-54,28,.85,"#e3cbab"), (-17,16,1,"#efd9b9"), (22,23,.73,"#f6e4c6"), (49,12,.60,"#dfc19b"))):
+        u = min(1, t*(1+j*.075))
+        cloud = paint("M-24-4 Q-13-19-4-11 Q8-23 18-11 Q31-9 26 3 Q16 11-7 6 Q-23 11-24-4Z",
+                      gray, 1.7)
+        art += group(register(cloud, x+offset*(.4+u)*spread, 617-lift*u,
+                              offset*.3*u, scale*(.38+.67*u), scale*(.38+.67*u)), alpha=(1-u)**2*.78)
+    return art
+
+
+def knockout(i):
+    snap = at(i, [(0,.13),(3,1),(6,.44),(10,0)])
+    sink = at(i, [(0,0),(5,0),(12,.57),(17,1),(20,.88),(24,1),(27,.975),(32,1),(35,1)])
+    head = (249+23*snap-13*sink, 430+12*snap+119*sink, 14*snap-8*sink,
+            1+.065*sink-.09*snap, 1-.31*sink-.07*snap)
+    feet = base_feet()
+    wagons = []
+    for j, (cx, cy, fx, fy, size, final_x, final_y, final_r) in enumerate((
+            (451,454,444,608,1,419,499,22), (552,443,551,593,.94,515,516,-23),
+            (648,431,657,573,.88,628,536,16))):
+        delay = 3*j
+        buckle = at(i-delay, [(0,0),(5,0),(9,.57),(13,1),(17,.91),(21,1),(25,.981),(29,1)])
+        bounce = at(i-delay, [(0,0),(4,0),(10,1),(14,0),(17,.2),(21,0)])
+        kick = at(i-delay, [(0,0),(5,0),(11,1),(16,.18),(20,.08),(24,0)])
+        wagons.append((between(cx, final_x, buckle)+14*snap*(1-j*.25),
+                       between(cy, final_y, buckle)-28*bounce, -2+final_r*buckle+26*bounce*(-1)**j, size))
+        feet[j+2] = (fx+(8+5*j)*buckle+23*kick, between(fy,621,buckle)-56*kick, -4+22*buckle+41*kick)
+    feet[0] = (168-24*sink+29*snap, between(617,623,sink)-21*snap, -5-19*snap+5*sink)
+    feet[1] = (318+25*sink, 625-19*snap, 5+29*sink)
+    ax, ay = 140+21*snap-21*sink, 491-56*snap+103*sink
+    bx, by = 333+24*snap+5*sink, 535-26*snap+64*sink
+    hat_t = max(0, min(1, (i-3)/20))
+    loose_hat = None
+    if i >= 3:
+        r = radians(at(3, [(0,0),(3,14)]))
+        hat_x = 272-14*cos(r)+178*sin(r)
+        hat_y = 442-14*sin(r)-178*cos(r)
+        hx = between(hat_x, 104, hat_t) - 22*sin(pi*hat_t)
+        hy = between(hat_y, 596, hat_t**2) - 125*sin(pi*hat_t)
+        spin = 18-420*(hat_t**1.14)
+        if i >= 23:
+            hx = at(i, [(23,104),(28,100),(34,99),(35,99)])
+            hy = at(i, [(23,596),(27,560),(31,594),(33,590),(35,593)])
+            spin = at(i, [(23,-402),(28,-372),(32,-387),(35,-384)])
+        hs = between(.96,.77,hat_t)
+        loose_hat = (hx,hy,spin,hs,hs)
+    props = loose_ticket(i, 9, (337,443), (199,612), -31)
+    props += loose_ticket(i, 11, (497,420), (552,624), 34)
+    props += loose_ticket(i, 13, (616,387), (725,613), 16)
+    props += collapse_dust(i,17,301,1)
+    props += collapse_dust(i,20,492,1.2)
+    props += collapse_dust(i,23,623,.83)
+    if 2 <= i < 12:
+        t = (i-2)/10
+        props += group(star(157-22*t,319-19*t,13*(1-.55*t), "#ffe39a")
+                       + star(131-15*t,351+15*t,7*(1-.4*t), "#efbe71"), alpha=1-t)
+    expression = "hurt" if i < 5 else "look" if i < 10 else "down"
+    return paint_train(head, wagons, feet, expression=expression, front_open=5 <= i < 20,
+                       hands=(ax,ay,bx,by), hat_angle=9*snap, loose_hat=loose_hat, tail_fx=props)
+
+
 CLIPS = {
     "transition": (transition, [1]*12, False),
     "idle": (idle, [1]*16, True),
     "telegraph": (telegraph, [1, 1, 1, 1, 1, 1, 2, 6], False),
     "attack_enqueue": (release, [1]*12, False),
     "hurt": (hurt, [1]*6, False),
+    "boss_knockout": (knockout, [1]*35 + [7], False),
 }
 
 

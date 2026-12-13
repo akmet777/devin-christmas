@@ -1124,24 +1124,194 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 36,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/queue.kra",
+          "source": "src/queue_timing.py",
           "frames": [
             {
               "file": "queue/boss_knockout_0001.png",
-              "pose": "boss_knockout",
-              "hold": 4
+              "pose": "boss_knockout 01",
+              "hold": 1
             },
             {
               "file": "queue/boss_knockout_0002.png",
-              "pose": "boss_knockout",
-              "hold": 4
+              "pose": "boss_knockout 02",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0003.png",
+              "pose": "boss_knockout 03",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0004.png",
+              "pose": "boss_knockout 04",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0005.png",
+              "pose": "boss_knockout 05",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0006.png",
+              "pose": "boss_knockout 06",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0007.png",
+              "pose": "boss_knockout 07",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0008.png",
+              "pose": "boss_knockout 08",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0009.png",
+              "pose": "boss_knockout 09",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0010.png",
+              "pose": "boss_knockout 10",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0011.png",
+              "pose": "boss_knockout 11",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0012.png",
+              "pose": "boss_knockout 12",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0013.png",
+              "pose": "boss_knockout 13",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0014.png",
+              "pose": "boss_knockout 14",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0015.png",
+              "pose": "boss_knockout 15",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0016.png",
+              "pose": "boss_knockout 16",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0017.png",
+              "pose": "boss_knockout 17",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0018.png",
+              "pose": "boss_knockout 18",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0019.png",
+              "pose": "boss_knockout 19",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0020.png",
+              "pose": "boss_knockout 20",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0021.png",
+              "pose": "boss_knockout 21",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0022.png",
+              "pose": "boss_knockout 22",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0023.png",
+              "pose": "boss_knockout 23",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0024.png",
+              "pose": "boss_knockout 24",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0025.png",
+              "pose": "boss_knockout 25",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0026.png",
+              "pose": "boss_knockout 26",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0027.png",
+              "pose": "boss_knockout 27",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0028.png",
+              "pose": "boss_knockout 28",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0029.png",
+              "pose": "boss_knockout 29",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0030.png",
+              "pose": "boss_knockout 30",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0031.png",
+              "pose": "boss_knockout 31",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0032.png",
+              "pose": "boss_knockout 32",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0033.png",
+              "pose": "boss_knockout 33",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0034.png",
+              "pose": "boss_knockout 34",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0035.png",
+              "pose": "boss_knockout 35",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0036.png",
+              "pose": "boss_knockout 36",
+              "hold": 7
             }
           ]
         }
