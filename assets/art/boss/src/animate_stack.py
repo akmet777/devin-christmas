@@ -253,6 +253,7 @@ def puppet(lean, compression, left, right,
 
 
 REST_L, REST_R = (-89,33,0), (57,52,0)
+HIGH_RELEASE = (222,174)
 
 
 def pose(lean=0, squish=0, left=REST_L, right=REST_R, prop=None,
@@ -292,7 +293,7 @@ def load_throw(i, high):
     if high:
         load = [0,.12,.31,.53,.73,.89,.97,1][i]
         lean, squish = -4+32*load, 9-22*load
-        x, y = 286-64*load, 363-183*load
+        x, y = blend_pose((286,363),HIGH_RELEASE,load)
         angles = (-28*load, 33*load)
     else:
         load = [0,.12,.27,.43,.59,.73,.84,.93,.98,1][i]
