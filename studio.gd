@@ -1703,26 +1703,22 @@ func boss_impact_point(key: String, point: Vector2) -> Vector2:
 
 
 func boss() -> void:
-	var p: Vector2 = game.BOSS + Vector2(0, sin(game.clock * 5) * 5)
 	var defeated: bool = game.state in ["boss_knockout", "victory", "grade", "demo_end"]
 	var knockout_age: float = game.KNOCKOUT_DURATION[game.phase] - game.victory_timer
-	var slump: float = ease(clampf(knockout_age / 0.48, 0.0, 1.0), 0.55) if defeated else 0.0
-	p.y += slump * 47
 	var frame := boss_frame(BOSS_KEYS[game.phase], defeated)
 	if not frame.is_empty():
 		var feet := Vector2(game.BOSS.x, game.GROUND)
 		oval(feet, Vector2(96, 8), Color(0.08, 0.04, 0.08, 0.45))
 		var texture: Texture2D = frame.texture
 		var rect := boss_sprite_rect(frame)
-		if defeated and boss_reels[BOSS_KEYS[game.phase]].clips.get("boss_knockout", {}).get("frames", []).size() <= 2:
-			rect.position += Vector2(-6.0 * sin(knockout_age * 23.0) * (1.0 - slump), slump * 23.0)
-			if knockout_age < 0.083:
-				draw_texture_rect(texture, rect, false, GOLD)
-				return
+		if defeated and knockout_age < 0.083 and boss_reels[BOSS_KEYS[game.phase]].clips.get("boss_knockout", {}).get("frames", []).size() <= 2:
+			draw_texture_rect(texture, rect, false, GOLD)
+			return
 		draw_texture_rect(texture, rect, false)
 		if game.flash > 0.0:
 			draw_texture_rect(texture, rect, false, Color(1.0, 0.87, 0.62, game.flash / 0.083 * 0.5))
 		return
+	var p: Vector2 = game.BOSS
 	var color: Color = [Color("#ae724f"), BLUE, GREEN][game.phase]
 	if game.flash > 0:
 		color = color.lerp(CREAM, 0.69)
