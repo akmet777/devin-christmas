@@ -35,6 +35,7 @@ const TIMEOUT_RIBBON_TIME := 1.25
 const DEFEAT_INPUT_DELAY := 0.50
 const DYING_DURATION := 50.0 / 24.0
 const KNOCKOUT_DURATION := [1.5, 1.75, 2.25]
+const KNOCKOUT_LOAD_GRACE_USEC := 250000
 const EXAM_INTRO_DURATION := 1.35
 const NEXT_QUESTION_DURATION := 1.05
 const MUZZLE_EX_TIME := 0.167
@@ -240,6 +241,7 @@ var super_bar_from := 0.0
 var super_bar_left := 0.0
 var intro := 0.0
 var victory_timer := 0.0
+var knockout_load_deadline := 0
 var defeat_time := 0.0
 var defeat_released := false
 var death_origin := Vector2.ZERO
@@ -642,7 +644,14 @@ func _physics_process(dt: float) -> void:
 			if state == "victory":
 				state = "grade"
 				menu_focus = 1
-			elif not stepping_frame or studio.boss_reel_ready(phase + 1):
+			else:
+				if stepping_frame and not studio.boss_reel_ready(phase + 1):
+					var now := Time.get_ticks_usec()
+					if knockout_load_deadline == 0:
+						knockout_load_deadline = now + KNOCKOUT_LOAD_GRACE_USEC
+					if now < knockout_load_deadline:
+						return
+					studio.finish_boss_arrival(phase + 1)
 				_advance_phase()
 		return
 	if state == "dying":
@@ -1312,6 +1321,7 @@ func damage_boss(amount: float, point: Vector2, color: Color, special: bool = fa
 	hit_stop = 0.0
 	impacts.clear()
 	victory_timer = KNOCKOUT_DURATION[phase]
+	knockout_load_deadline = 0
 	state = "victory" if phase == PHASES.size() - 1 else "boss_knockout"
 	flash = 0.0
 	super_charge = 0.0

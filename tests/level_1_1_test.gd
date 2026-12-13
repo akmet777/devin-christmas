@@ -226,6 +226,14 @@ func _run() -> void:
 	game._process(0.02)
 	_expect(game.state == "boss_knockout" and game.victory_timer == 0.0 and game.phase == 0,
 		"an unfinished reel holds the final knockout cel instead of starting arrival")
+	game.knockout_load_deadline = Time.get_ticks_usec() - 1
+	game._process(0.001)
+	_expect(game.phase == 1 and game.studio.boss_reel_ready(1),
+		"an expired knockout grace forces only the arrival clips to finish")
+	_expect(not game.studio.next_boss_reel.clips_ready(["attack_enqueue", "boss_knockout"]),
+		"the knockout fallback does not synchronously load the remaining attacks")
+	game.phase = 0
+	game.state = "boss_knockout"
 	game.victory_timer = game.KNOCKOUT_DURATION[0]
 	for i in 100:
 		game.studio._prepare_boss_reel()
@@ -247,6 +255,8 @@ func _run() -> void:
 	_expect(transition.frames.size() == 12 and game.studio.boss_frame("queue", false) == transition.frames.front(),
 		"Queue arrival starts with cel one after Stack's knockout")
 	var queue_knockout: Dictionary = queue_reel.clips["boss_knockout"]
+	_expect(queue_reel.frame("boss_knockout", 0.0) != {},
+		"requesting an unstreamed clip loads it before it can be used")
 	_expect(queue_knockout.frames.size() == 36 and is_equal_approx(queue_knockout.duration, game.KNOCKOUT_DURATION[1]),
 		"the authored Queue knockout fills its own presentation beat")
 	_expect(game.boss_hp == game.PHASE_HP[1] and game.cards == 0.0, "overkill does not carry into Queue or earn Super cards on EX")

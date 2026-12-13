@@ -61,6 +61,7 @@ var boss_reels := {}
 var next_boss_key := ""
 var next_boss_reel: RefCounted
 var next_boss_ready := false
+var reel_tick := 0
 var fx := {}
 var fx_reel: RefCounted
 var button_ink_left: Dictionary = {}
@@ -253,37 +254,80 @@ func update_view() -> void:
 func _process(dt: float) -> void:
 	if world_view:
 		return
-	_prepare_boss_reel()
+	var now := Time.get_ticks_usec()
+	var wall_frame := now - reel_tick if reel_tick > 0 else 16667
+	reel_tick = now
+	_prepare_boss_reel(clampi(wall_frame / 4, 8000, 32000))
 	if not low_detail:
 		_update_render_budget(dt, Engine.get_frames_per_second())
 
 
-func _prepare_boss_reel() -> void:
+func _arrival_clips(phase: int) -> Array:
+	match phase:
+		0: return ["intro", "idle", "telegraph_low"]
+		1: return ["transition", "idle", "telegraph"]
+		_: return ["intro", "idle", "telegraph"]
+
+
+func _new_boss_reel(phase: int) -> RefCounted:
+	var order := _arrival_clips(phase)
+	order.append_array([["attack_throw_low", "attack_push", "hurt"],
+		["attack_enqueue", "hurt"], ["attack_nodes", "attack_root", "hurt"]][phase])
+	return Reel.new(BOSS_MANIFEST, BOSS_KEYS[phase], true, order)
+
+
+func _prepare_boss_reel(budget: int = 8000) -> void:
+	var phase: int = game.phase
 	var upcoming := ""
+	var arrival_only := false
 	match game.state:
 		"title", "story", "boss_select", "loadout":
 			boss_reels.clear()
 			if game.state == "loadout":
-				upcoming = BOSS_KEYS[game.starting_phase]
+				phase = game.starting_phase
+				upcoming = BOSS_KEYS[phase]
 		"fight":
-			upcoming = BOSS_KEYS[game.phase]
-			if boss_reels.has(upcoming):
-				return
+			var key: String = BOSS_KEYS[phase]
+			if boss_reels.has(key):
+				if not boss_reels[key].load_frames(budget):
+					return
+				if phase + 1 < BOSS_KEYS.size() and game.boss_hp <= game.PHASE_HP[phase] * 0.30:
+					phase += 1
+					upcoming = BOSS_KEYS[phase]
+					budget = mini(budget, 6000)
+					arrival_only = true
+				else:
+					return
+			else:
+				upcoming = key
 		"boss_knockout":
-			upcoming = BOSS_KEYS[game.phase + 1]
-			var outgoing: RefCounted = boss_reels.get(BOSS_KEYS[game.phase])
+			var outgoing: RefCounted = boss_reels.get(BOSS_KEYS[phase])
 			if outgoing != null:
-				for key in outgoing.clips.keys():
-					if key not in ["idle", "boss_knockout"]:
-						outgoing.clips.erase(key)
+				outgoing.retain_clips(["idle", "boss_knockout"])
+			phase += 1
+			upcoming = BOSS_KEYS[phase]
+			arrival_only = true
+		"victory", "dying", "dead", "timeout":
+			upcoming = ""
 		_:
 			return
 	if upcoming != next_boss_key:
 		next_boss_key = upcoming
 		next_boss_ready = false
-		next_boss_reel = Reel.new(BOSS_MANIFEST, upcoming, true) if not upcoming.is_empty() else null
-	if next_boss_reel != null and not next_boss_ready:
-		next_boss_ready = next_boss_reel.load_frames(4000)
+		next_boss_reel = _new_boss_reel(phase) if not upcoming.is_empty() else null
+	if next_boss_reel != null:
+		var priority := _arrival_clips(phase)
+		next_boss_reel.load_frames(budget, priority if arrival_only else [])
+		next_boss_ready = next_boss_reel.clips_ready(priority)
+
+
+func finish_boss_arrival(phase: int) -> void:
+	var key: String = BOSS_KEYS[phase]
+	if key != next_boss_key:
+		next_boss_key = key
+		next_boss_reel = _new_boss_reel(phase)
+	next_boss_reel.load_frames(-1, _arrival_clips(phase))
+	next_boss_ready = true
 
 
 func boss_reel_ready(phase: int) -> bool:
@@ -298,9 +342,7 @@ func boss_reel(key: String) -> RefCounted:
 		return game.studio.boss_reel(key)
 	if not boss_reels.has(key):
 		boss_reels.clear()
-		if key == next_boss_key and next_boss_reel != null:
-			if not next_boss_ready:
-				next_boss_reel.load_frames()
+		if key == next_boss_key and next_boss_ready:
 			boss_reels[key] = next_boss_reel
 		else:
 			boss_reels[key] = Reel.new(BOSS_MANIFEST, key)
@@ -1650,8 +1692,8 @@ func weapon_muzzle(direction: Vector2, crouch: bool, special: bool = false) -> V
 
 
 func _cel_start(clips: RefCounted, pose: String, cel: int) -> float:
-	var frames: Array = clips.clips.get(pose, {}).get("frames", [])
-	return frames[cel - 2].end if cel > 1 and cel <= frames.size() else 0.0
+	var ends: PackedFloat64Array = clips.clips.get(pose, {}).get("ends", PackedFloat64Array())
+	return ends[cel - 2] if cel > 1 and cel <= ends.size() else 0.0
 
 
 func overflow_release_age(tell: float) -> float:
