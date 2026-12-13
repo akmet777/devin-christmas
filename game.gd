@@ -69,11 +69,13 @@ const QUEUE_WALK_CORE := Rect2(-11, -9, 22, 19)
 const QUEUE_WALK_FLASH := 0.085
 const QUEUE_FREIGHT_FIRST := 3.5
 const QUEUE_FREIGHT_INTERVAL := 5.4
+const QUEUE_SHOVE_WINDUP := 7.0 / 24.0
+const QUEUE_SHOVE_RECOVERY := 5.0 / 24.0
 const FLOOR_TELL := 0.60
 const TREE_ROOT_TIME := 1.17
 const TREE_ROOT_SPACING := 106.0
 const TREE_ROOT_HALF_WIDTH := 29.0
-const TREE_ROOT_STAGGER := 0.33
+const TREE_ROOT_STAGGER := 0.08
 const TREE_SEED_LANDING_TIME := 0.65
 const TREE_CYCLE := 7.50
 const TREE_SHOOT := [0.90, 3.25]
@@ -193,6 +195,7 @@ var queue_followup := -1.0
 var queue_freight_next := QUEUE_FREIGHT_FIRST
 var queue_freight_tell := false
 var queue_freight_time := 0.0
+var queue_enqueue_delay := 0.0
 var queue_parcel_slot := false
 var floor_marks: Array[Dictionary] = []
 var tree_rebalanced := false
@@ -361,6 +364,7 @@ func start_fight() -> void:
 	queue_freight_next = QUEUE_FREIGHT_FIRST
 	queue_freight_tell = false
 	queue_freight_time = 0.0
+	queue_enqueue_delay = 0.0
 	queue_parcel_slot = false
 	tree_rebalanced = false
 	jump_cue_live = false
@@ -1376,10 +1380,10 @@ func queue_opening_warning() -> bool:
 
 func queue_launch_time(index: int) -> float:
 	if attack_cycle != 0:
-		return QUEUE_SPAWN[index]
+		return QUEUE_SPAWN[index] + queue_enqueue_delay
 	if index == 0:
 		return QUEUE_OPEN
-	return queue_followup + (index - 1) * QUEUE_WALK_INTERVAL if queue_followup >= 0.0 else -1.0
+	return queue_followup + (index - 1) * QUEUE_WALK_INTERVAL + queue_enqueue_delay if queue_followup >= 0.0 else -1.0
 
 
 func stack_lane(tier: int) -> Vector2:
@@ -1399,6 +1403,7 @@ func _next_attack_cycle() -> void:
 	attack_time = 0.0
 	attack_index = 0
 	attack_cycle += 1
+	queue_enqueue_delay = 0.0
 
 
 func tree_socket(index: int) -> Vector2:
@@ -1473,6 +1478,13 @@ func _update_attack(dt: float) -> void:
 				_next_attack_cycle()
 		1:
 			queue_freight_time += dt
+			var launch := queue_launch_time(mini(attack_index, QUEUE_SPAWN.size() - 1))
+			var until_freight := queue_freight_next - queue_freight_time
+			var until_enqueue := launch - attack_time
+			var pose_window := QUEUE_SHOVE_WINDUP + QUEUE_SHOVE_RECOVERY
+			if launch >= 0.0 and attack_index < QUEUE_SPAWN.size() and absf(until_enqueue - until_freight) < pose_window:
+				queue_enqueue_delay += until_freight + pose_window - until_enqueue
+				launch = queue_launch_time(attack_index)
 			if not queue_freight_tell and queue_freight_time >= queue_freight_next - FLOOR_TELL:
 				queue_freight_tell = true
 				audio.play_cue("queue_tell")
@@ -1482,7 +1494,6 @@ func _update_attack(dt: float) -> void:
 				queue_parcel_slot = true
 				spawn_enemy(QUEUE_ENTRY, Vector2(-310.0, 0.0), "freight", false, 13)
 				enemies.back()["floor_sweep"] = true
-			var launch := queue_launch_time(mini(attack_index, QUEUE_SPAWN.size() - 1))
 			if launch >= 0.0 and attack_index < QUEUE_SPAWN.size() and attack_time >= launch:
 				var orb_caster := attack_index == (2 if attack_cycle > 0 and attack_cycle % 2 == 0 else 1)
 				var speed := QUEUE_OPEN_WALK_SPEED if attack_cycle == 0 and attack_index == 0 else QUEUE_WALK_SPEED
@@ -1521,7 +1532,7 @@ func _update_attack(dt: float) -> void:
 
 
 func _mark_floor(kind: String, x: float, half_width: float, tell: float, delay: float = 0.0) -> void:
-	floor_marks.append({"kind": kind, "x": x, "width": half_width, "age": -delay, "tell": tell})
+	floor_marks.append({"kind": kind, "x": x, "width": half_width, "age": -delay, "tell": tell, "delay": delay})
 	if delay == 0.0:
 		audio.play_cue("stack_tell" if phase == 0 else "tree_tell")
 

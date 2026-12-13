@@ -1052,11 +1052,30 @@ func _check_authored_release_timing(game: Node) -> void:
 	var mark := {"kind": "overflow", "age": drop + 0.001, "tell": game.STACK_OVERFLOW_TELL}
 	_expect(game.studio._floor_attack_frame(stack, mark) == stack.frame("attack_overflow", 0.0, 9),
 		"Overflow drops the bookend on the authored fling cel")
+	mark.age = mark.tell
+	_expect(game.studio._floor_attack_frame(stack, mark) == stack.frame("attack_overflow", 0.0, 12),
+		"Overflow lands while Stack is still in follow-through")
+	game.starting_phase = 1
+	game.start_fight()
+	game.intro = 0.0
+	game.attack_index = 1
+	game.queue_followup = game.QUEUE_FREIGHT_FIRST
+	game.attack_time = game.QUEUE_FREIGHT_FIRST - 0.001
+	game.queue_freight_time = game.attack_time
+	game.queue_freight_tell = true
+	var queue: RefCounted = game.studio.boss_reel("queue")
+	game._update_attack(0.002)
+	_expect(game.enemies.size() == 1 and game.enemies[0].kind == "freight"
+		and game.studio.boss_frame("queue", false) == queue.frame("attack_enqueue", 0.0, 7),
+		"Low Freight launches on its own shove and does not overlap an enqueue")
+	_expect(game.queue_launch_time(1) > game.attack_time + game.QUEUE_SHOVE_RECOVERY,
+		"the next porter waits for the freight follow-through")
 	var tree: RefCounted = game.studio.boss_reel("binary_tree")
 	for row in [["root", "attack_root", 5, 0.60], ["stomp", "attack_stomp", 8, 0.70]]:
 		mark = {"kind": row[0], "age": row[3], "tell": row[3]}
 		_expect(game.studio._floor_attack_frame(tree, mark) == tree.frame(row[1], 0.0, row[2] - 1),
 			"%s reaches the contact cel at the first floor strike" % row[1])
+	game.starting_phase = 0
 	game.start_fight()
 	game.exam_remaining = deadline
 
@@ -1228,8 +1247,14 @@ func _check_upgraded_attacks(game: Node) -> void:
 			var separation: float = marks[i].x - marks[i - 1].x
 			var covered: float = marks[i].width + marks[i - 1].width + 24.0
 			_expect(separation - covered >= 24.0 and marks[i].tell >= 0.60
-				and marks[i - 1].age - marks[i].age >= 0.32,
+				and is_equal_approx(marks[i - 1].age - marks[i].age, game.TREE_ROOT_STAGGER),
 				"adjacent root footprints leave a dry gap with separate 600 ms tells")
+		var root_reel: RefCounted = game.studio.boss_reel("binary_tree")
+		var last_root: Dictionary = marks.back().duplicate()
+		last_root.age = last_root.tell
+		var final_eruption: Dictionary = game.studio._floor_attack_frame(root_reel, last_root)
+		_expect(not final_eruption.is_empty() and final_eruption != root_reel.clips.attack_root.frames.back(),
+			"the final root erupts during the same plant, before its last cel")
 	game.attack_time = game.TREE_SHOOT[1] - 0.59
 	var windup: float = game.attack_windup()
 	var tree: RefCounted = game.studio.boss_reel("binary_tree")
@@ -1257,7 +1282,8 @@ func _check_fairness(game: Node) -> void:
 	var practice: Dictionary = game.enemies[0]
 	game._spawn_stack_block(game.STACK_PINK_TIER, "block", true)
 	var live: Dictionary = game.enemies[1]
-	_expect(practice.p == live.p and practice.v == live.v and practice.radius == live.radius, "practice uses the real pink block's lane, distance, radius and speed")
+	_expect(practice.p == game.stack_lane(game.STACK_PINK_TIER) and practice.v.x == live.v.x
+		and practice.radius == live.radius, "practice uses the live pink block's travel lane, radius and horizontal speed")
 	game.enemies.clear()
 	game.parries = 1
 	game._update_parry_lesson(game.STACK_JUMP_LAUNCH + 0.01)

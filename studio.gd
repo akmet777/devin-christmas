@@ -1640,18 +1640,22 @@ func _cel_start(clips: RefCounted, pose: String, cel: int) -> float:
 
 func overflow_release_age(tell: float) -> float:
 	var clips := boss_reel("stack")
-	var duration: float = clips.clips.get("attack_overflow", {}).get("duration", 0.0)
-	return tell * _cel_start(clips, "attack_overflow", 10) / duration if duration > 0.0 else 0.0
+	var impact := _cel_start(clips, "attack_overflow", 13)
+	return tell * _cel_start(clips, "attack_overflow", 10) / impact if impact > 0.0 else 0.0
 
 
 func _floor_attack_frame(clips: RefCounted, mark: Dictionary) -> Dictionary:
 	var pose: String = {"overflow": "attack_overflow", "root": "attack_root", "stomp": "attack_stomp"}[mark.kind]
 	var duration: float = clips.clips.get(pose, {}).get("duration", 0.0)
-	var age := maxf(0.0, mark.age)
+	var age := maxf(0.0, mark.age + mark.get("delay", 0.0))
 	if duration <= 0.0:
 		return clips.frame("telegraph", age)
 	if mark.kind == "overflow":
-		return clips.frame(pose, age * duration / mark.tell) if age < mark.tell else {}
+		var impact := _cel_start(clips, pose, 13)
+		if age < mark.tell:
+			return clips.frame(pose, age * impact / mark.tell)
+		age = impact + age - mark.tell
+		return clips.frame(pose, age + 0.000001) if age < duration else {}
 	var contact := _cel_start(clips, pose, 5 if mark.kind == "root" else 8)
 	if age < mark.tell:
 		return clips.frame(pose, age * contact / mark.tell)
@@ -1679,6 +1683,14 @@ func _boss_attack_frame(key: String, clips: RefCounted) -> Dictionary:
 	var index: int = game.attack_index
 	var time: float = game.attack_time
 	var windup: float = game.attack_windup()
+	if key == "queue":
+		var until_freight: float = game.queue_freight_next - game.queue_freight_time
+		var shove := _cel_start(clips, "attack_enqueue", 8)
+		var since_freight: float = game.QUEUE_FREIGHT_INTERVAL - until_freight
+		if until_freight <= shove:
+			return clips.frame("attack_enqueue", shove - until_freight + 0.000001)
+		if since_freight >= 0.0 and since_freight < game.QUEUE_SHOVE_RECOVERY:
+			return clips.frame("attack_enqueue", shove + since_freight + 0.000001)
 	var incoming := ""
 	var launch := -1.0
 	var contact := 0.0
@@ -1737,8 +1749,9 @@ func _boss_attack_frame(key: String, clips: RefCounted) -> Dictionary:
 		var tell := _stack_tell_frame(clips, index, time)
 		if not tell.is_empty():
 			return tell
-	if not game.floor_marks.is_empty() and not (key == "binary_tree" and windup > 0.0):
-		var mark: Dictionary = game.floor_marks[0]
+	for mark in game.floor_marks:
+		if key == "binary_tree" and windup > 0.0:
+			break
 		if mark.kind in ["overflow", "root", "stomp"]:
 			var frame := _floor_attack_frame(clips, mark)
 			if not frame.is_empty():
