@@ -1167,6 +1167,370 @@
           "hold": 1
         }
       ]
+    },
+    "queue_porter_walk": {
+      "frame_size": [
+        104,
+        150
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        52,
+        132
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": true,
+      "source": "src/queue_freight.py",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/queue_porter_walk_0001.png",
+          "pose": "queue_porter_walk 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0002.png",
+          "pose": "queue_porter_walk 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0003.png",
+          "pose": "queue_porter_walk 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0004.png",
+          "pose": "queue_porter_walk 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0005.png",
+          "pose": "queue_porter_walk 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0006.png",
+          "pose": "queue_porter_walk 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0007.png",
+          "pose": "queue_porter_walk 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0008.png",
+          "pose": "queue_porter_walk 08",
+          "hold": 1
+        }
+      ]
+    },
+    "queue_porter_charge": {
+      "frame_size": [
+        104,
+        150
+      ],
+      "frame_count": 14,
+      "fps": 24,
+      "pivot": [
+        52,
+        132
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": false,
+      "source": "src/queue_freight.py",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/queue_porter_charge_0001.png",
+          "pose": "queue_porter_charge 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0002.png",
+          "pose": "queue_porter_charge 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0003.png",
+          "pose": "queue_porter_charge 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0004.png",
+          "pose": "queue_porter_charge 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0005.png",
+          "pose": "queue_porter_charge 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0006.png",
+          "pose": "queue_porter_charge 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0007.png",
+          "pose": "queue_porter_charge 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0008.png",
+          "pose": "queue_porter_charge 08",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0009.png",
+          "pose": "queue_porter_charge 09",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0010.png",
+          "pose": "queue_porter_charge 10",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0011.png",
+          "pose": "queue_porter_charge 11",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0012.png",
+          "pose": "queue_porter_charge 12",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0013.png",
+          "pose": "queue_porter_charge 13",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0014.png",
+          "pose": "queue_porter_charge 14",
+          "hold": 1
+        }
+      ]
+    },
+    "queue_porter_recoil": {
+      "frame_size": [
+        104,
+        150
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        52,
+        132
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": false,
+      "source": "src/queue_freight.py",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/queue_porter_recoil_0001.png",
+          "pose": "queue_porter_recoil 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0002.png",
+          "pose": "queue_porter_recoil 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0003.png",
+          "pose": "queue_porter_recoil 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0004.png",
+          "pose": "queue_porter_recoil 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0005.png",
+          "pose": "queue_porter_recoil 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0006.png",
+          "pose": "queue_porter_recoil 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0007.png",
+          "pose": "queue_porter_recoil 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0008.png",
+          "pose": "queue_porter_recoil 08",
+          "hold": 1
+        }
+      ]
+    },
+    "queue_low_freight": {
+      "frame_size": [
+        120,
+        64
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        60,
+        54
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "loop": true,
+      "source": "src/queue_freight.py",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/queue_low_freight_0001.png",
+          "pose": "queue_low_freight 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0002.png",
+          "pose": "queue_low_freight 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0003.png",
+          "pose": "queue_low_freight 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0004.png",
+          "pose": "queue_low_freight 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0005.png",
+          "pose": "queue_low_freight 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0006.png",
+          "pose": "queue_low_freight 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0007.png",
+          "pose": "queue_low_freight 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0008.png",
+          "pose": "queue_low_freight 08",
+          "hold": 1
+        }
+      ]
+    },
+    "queue_priority_parcel": {
+      "frame_size": [
+        72,
+        72
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        36,
+        36
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "loop": true,
+      "source": "src/queue_freight.py",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/queue_priority_parcel_0001.png",
+          "pose": "queue_priority_parcel 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_0002.png",
+          "pose": "queue_priority_parcel 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_0003.png",
+          "pose": "queue_priority_parcel 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_0004.png",
+          "pose": "queue_priority_parcel 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_0005.png",
+          "pose": "queue_priority_parcel 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_0006.png",
+          "pose": "queue_priority_parcel 06",
+          "hold": 1
+        }
+      ]
+    },
+    "queue_priority_parcel_pink": {
+      "frame_size": [
+        72,
+        72
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        36,
+        36
+      ],
+      "kind": "enemy_projectile",
+      "parryable": true,
+      "loop": true,
+      "source": "src/queue_freight.py",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/queue_priority_parcel_pink_0001.png",
+          "pose": "queue_priority_parcel_pink 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_pink_0002.png",
+          "pose": "queue_priority_parcel_pink 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_pink_0003.png",
+          "pose": "queue_priority_parcel_pink 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_pink_0004.png",
+          "pose": "queue_priority_parcel_pink 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_pink_0005.png",
+          "pose": "queue_priority_parcel_pink 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_pink_0006.png",
+          "pose": "queue_priority_parcel_pink 06",
+          "hold": 1
+        }
+      ]
     }
   }
 }
