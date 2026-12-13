@@ -1431,6 +1431,78 @@
         72
       ],
       "source": "src/modal_button_frame_pressed.svg"
+    },
+    "next_question": {
+      "file": "next_question.png",
+      "frame_size": [
+        1040,
+        200
+      ],
+      "pivot": [
+        520,
+        100
+      ],
+      "source": "src/next_question.svg"
+    },
+    "times_up": {
+      "file": "times_up.png",
+      "frame_size": [
+        980,
+        200
+      ],
+      "pivot": [
+        490,
+        100
+      ],
+      "source": "src/times_up.svg"
+    },
+    "cue_badge_movement": {
+      "file": "cue_badge_movement.png",
+      "frame_size": [
+        128,
+        46
+      ],
+      "pivot": [
+        64,
+        23
+      ],
+      "source": "src/cue_badge_movement.svg"
+    },
+    "cue_badge_timing": {
+      "file": "cue_badge_timing.png",
+      "frame_size": [
+        128,
+        46
+      ],
+      "pivot": [
+        64,
+        23
+      ],
+      "source": "src/cue_badge_timing.svg"
+    },
+    "cue_badge_parry": {
+      "file": "cue_badge_parry.png",
+      "frame_size": [
+        128,
+        46
+      ],
+      "pivot": [
+        64,
+        23
+      ],
+      "source": "src/cue_badge_parry.svg"
+    },
+    "cue_cancelled": {
+      "file": "cue_cancelled.png",
+      "frame_size": [
+        168,
+        40
+      ],
+      "pivot": [
+        84,
+        20
+      ],
+      "source": "src/cue_cancelled.svg"
     }
   },
   "buttons": {
