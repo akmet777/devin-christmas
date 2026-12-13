@@ -1091,6 +1091,23 @@ func _check_upgraded_attacks(game: Node) -> void:
 	game._update_attack(game.TREE_ROOT_TIME + 0.01)
 	_expect(game.floor_marks.size() == 4 and game.floor_marks.all(func(m: Dictionary) -> bool: return m.kind == "root"),
 		"Rebalance only happens once; normal root traversal resumes")
+	for x in [32.0, 390.0, game.ARENA_END]:
+		game.start_fight()
+		game.intro = 0.0
+		game.position_in_arena.x = x
+		game._update_attack(game.TREE_ROOT_TIME)
+		var marks: Array = game.floor_marks
+		_expect(marks.size() == 4 and marks.front().x >= 32.0 and marks.back().x <= game.ARENA_END
+			and marks.any(func(m: Dictionary) -> bool: return is_equal_approx(m.x, x)),
+			"root traversal stays inside the arena and marks Sipu at x=%d" % x)
+		for i in range(1, marks.size()):
+			var separation: float = marks[i].x - marks[i - 1].x
+			var covered: float = marks[i].width + marks[i - 1].width + 24.0
+			_expect(separation - covered >= 24.0 and marks[i].tell >= 0.60
+				and marks[i - 1].age - marks[i].age >= 0.32,
+				"adjacent root footprints leave a dry gap with separate 600 ms tells")
+	game.attack_time = game.TREE_SHOOT[1] - 0.59
+	_expect(game.attack_windup() > 0.0, "the second seed cast warns at least 590 ms before release")
 	game.starting_phase = 0
 	game.exam_remaining = deadline
 	game.start_fight()

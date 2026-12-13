@@ -338,7 +338,7 @@ func _draw() -> void:
 		if game.state not in ["title", "story", "boss_select", "loadout"]:
 			if game.state == "dying":
 				boss()
-				draw_rect(Rect2(-32, -32, 1024, 604), Color(0.05, 0.04, 0.08, 0.30))
+				draw_rect(Rect2(-32, -32, 1024, 604), Color(0, 0, 0, 0.30))
 				draw_sipu_death()
 			else:
 				fight()
@@ -813,8 +813,9 @@ func draw_floor_mark(mark: Dictionary) -> void:
 	var age: float = mark.age - mark.tell if active else mark.age
 	var width: float = mark.width + 12.0
 	if not active:
-		draw_line(p - Vector2(width, 0), p + Vector2(width, 0), INK, 10, true)
-		draw_line(p - Vector2(width, 0), p + Vector2(width, 0), GOLD, 5, true)
+		if mark.kind != "root":
+			draw_line(p - Vector2(width, 0), p + Vector2(width, 0), INK, 10, true)
+			draw_line(p - Vector2(width, 0), p + Vector2(width, 0), GOLD, 5, true)
 		match mark.kind:
 			"overflow":
 				draw_fx("stack_overflow_marker", p)
@@ -823,11 +824,12 @@ func draw_floor_mark(mark: Dictionary) -> void:
 					plate(Rect2(drop - Vector2(18, 24), Vector2(36, 48)), RED, 4)
 					draw_line(drop + Vector2(-9, 10), drop + Vector2(8, -12), GOLD, 4, true)
 			"root":
-				draw_projectile("", p, 0.0, "tree_root_crack", age)
+				if not draw_projectile("", p, 0.0, "tree_root_crack", age):
+					draw_root_crack(p, width, age / mark.tell)
 			"stomp":
 				draw_rect(Rect2(p - Vector2(width, 30), Vector2(width * 2.0, 30)), Color(RED, 0.28))
 		if mark.kind != "seed_landing":
-			var label_pos := Vector2(clampf(p.x, 35.0, 925.0), p.y + 12.0)
+			var label_pos := Vector2(clampf(p.x, 35.0, 925.0), p.y - 10.0 if mark.kind == "root" else p.y + 12.0)
 			draw_lane_action(label_pos, "MOVE")
 		return
 	var inked := false
@@ -843,6 +845,19 @@ func draw_floor_mark(mark: Dictionary) -> void:
 		var height := (58.0 if mark.kind == "root" else 24.0) * lift
 		draw_colored_polygon(PackedVector2Array([p - Vector2(width, 0), p - Vector2(width * 0.35, height * 0.7), p - Vector2(0, height), p + Vector2(width, 0)]), RED)
 		draw_line(p - Vector2(width, 0), p + Vector2(width, 0), INK, 4, true)
+
+
+func draw_root_crack(p: Vector2, width: float, progress: float) -> void:
+	var seam := PackedVector2Array([p + Vector2(-width, -3), p + Vector2(-width * 0.57, -10),
+		p + Vector2(-width * 0.23, -3), p + Vector2(width * 0.14, -13),
+		p + Vector2(width * 0.50, -6), p + Vector2(width, -11)])
+	var glow := GOLD.lerp(CREAM, clampf(progress, 0.0, 1.0))
+	draw_polyline(seam, INK, 9.0, true)
+	for branch in [[1, Vector2(9, -11)], [2, Vector2(-7, 13)], [3, Vector2(-6, -10)], [4, Vector2(8, 12)]]:
+		var joint: Vector2 = seam[branch[0]]
+		draw_line(joint, joint + branch[1], INK, 7.0, true)
+		draw_line(joint, joint + branch[1], glow, 2.5, true)
+	draw_polyline(seam, glow, 3.0, true)
 
 
 func draw_fight_tells() -> void:

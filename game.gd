@@ -68,8 +68,12 @@ const QUEUE_FREIGHT_FIRST := 3.5
 const QUEUE_FREIGHT_INTERVAL := 5.4
 const FLOOR_TELL := 0.60
 const TREE_ROOT_TIME := 1.17
+const TREE_ROOT_SPACING := 106.0
+const TREE_ROOT_HALF_WIDTH := 29.0
+const TREE_ROOT_STAGGER := 0.33
+const TREE_SEED_LANDING_TIME := 0.65
 const TREE_CYCLE := 7.50
-const TREE_SHOOT := [0.90, 2.85]
+const TREE_SHOOT := [0.90, 3.25]
 const TREE_SEED_ORIGIN := Vector2(BOSS.x - 148.0, GROUND - 153.0)
 const TREE_SEED_SPEED := 206.0
 const TREE_SWEEP_SPEED := 160.0
@@ -1343,8 +1347,8 @@ func attack_windup() -> float:
 	var duration := QUEUE_WINDUP if phase == 1 else WINDUP
 	if phase == 0 and not tower.is_empty() and not tower.back().pink:
 		duration = FLOOR_TELL
-	if phase == 2 and tree_is_sweep(attack_index):
-		duration = TREE_SWEEP_WINDUP
+	if phase == 2:
+		duration = TREE_SWEEP_WINDUP if tree_is_sweep(attack_index) else FLOOR_TELL
 	return 1.0 - until / duration if launch >= 0.0 and until >= 0.0 and until < duration else 0.0
 
 
@@ -1477,12 +1481,11 @@ func _update_attack(dt: float) -> void:
 					_mark_floor("stomp", 178.0 if position_in_arena.x <= 326.0 else 474.0, 148.0, 0.70)
 				else:
 					var start := clampf(position_in_arena.x, 32.0, ARENA_END)
-					var first := clampf(start, 32.0, ARENA_END - 3.0 * 72.0)
-					if start > first:
-						first = start - 216.0
+					var slots_to_right := mini(3, floori((ARENA_END - start) / TREE_ROOT_SPACING))
+					var first := start - (3 - slots_to_right) * TREE_ROOT_SPACING
 					for i in 4:
-						var mark_x := first + i * 72.0
-						_mark_floor("root", mark_x, 29.0, FLOOR_TELL, i * 0.26)
+						var mark_x := first + i * TREE_ROOT_SPACING
+						_mark_floor("root", mark_x, TREE_ROOT_HALF_WIDTH, FLOOR_TELL, i * TREE_ROOT_STAGGER)
 			if attack_index < TREE_SHOOT.size() and attack_time >= TREE_SHOOT[attack_index]:
 				var origin := tree_socket(attack_index)
 				var sweep := tree_is_sweep(attack_index)
@@ -1599,8 +1602,8 @@ func _update_enemies(dt: float) -> void:
 				if enemy.get("lob_seed", false):
 					enemies.back()["lob_seed"] = true
 					if enemy.stage == 1:
-						var landing := origin + velocity * 0.65
-						_mark_floor("seed_landing", landing.x, 11.0, 0.65)
+						var landing := origin + velocity * TREE_SEED_LANDING_TIME
+						_mark_floor("seed_landing", landing.x, 11.0, TREE_SEED_LANDING_TIME)
 			burst(enemy.p, GOLD, 6)
 			if enemy.get("lob_seed", false):
 				impacts.append({"p": enemy.p, "life": 0.25, "duration": 0.25, "clip": "tree_split_pop"})
@@ -1634,7 +1637,7 @@ func _update_enemies(dt: float) -> void:
 		if not Rect2(-80, -80, 1120, 640).has_point(enemy.p):
 			enemies.remove_at(i)
 			continue
-		if enemy.get("lob_seed", false) and enemy.stage == 2 and enemy.age >= 0.65:
+		if enemy.get("lob_seed", false) and enemy.stage == 2 and enemy.age >= TREE_SEED_LANDING_TIME:
 			enemies.remove_at(i)
 			continue
 	# Parries resolve before any damage this frame, so a pink shot that reaches the
@@ -1740,7 +1743,7 @@ func tree_seed_child_velocity(enemy: Dictionary, branch: int) -> Vector2:
 	if enemy.get("lob_seed", false) and enemy.stage == 1:
 		var split: Vector2 = tree_seed_split_point(enemy) if enemy.age < enemy.split_after else enemy.p
 		var origin := tree_branch_origin(enemy, split, branch)
-		return Vector2((branch * 38.0 - 70.0) / 0.65, (GROUND - origin.y) / 0.65)
+		return Vector2(branch * 38.0 - 70.0, GROUND - origin.y) / TREE_SEED_LANDING_TIME
 	return tree_branch_velocity(enemy.v, enemy.stage, branch)
 
 
