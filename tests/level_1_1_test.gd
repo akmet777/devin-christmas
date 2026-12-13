@@ -149,6 +149,7 @@ func _run() -> void:
 	_check_fairness(game)
 	_check_combat_draw_order(game)
 	_check_tree_sweep_warning(game)
+	_check_authored_release_timing(game)
 	_check_upgraded_attacks(game)
 
 	game.cycle_weapon(0, 1)
@@ -979,6 +980,62 @@ func _check_combat_draw_order(game: Node) -> void:
 	probe.free()
 
 
+func _check_authored_release_timing(game: Node) -> void:
+	var deadline: float = game.exam_remaining
+	for row in [
+		[0, 3, 0, "attack_throw_low", 1, "block"],
+		[0, 4, 0, "attack_throw_high", 1, "block"],
+		[1, 0, 0, "attack_enqueue", 8, "node"],
+		[2, 0, 0, "attack_nodes", 4, "seed"],
+		[2, 1, 1, "attack_sweep", 5, "sweep"],
+	]:
+		game.starting_phase = row[0]
+		game.start_fight()
+		game.intro = 0.0
+		game.attack_index = row[1]
+		game.attack_cycle = row[2]
+		if row[0] == 0:
+			game.tower.append({"tier": 5 - row[1], "pink": row[1] == 4})
+		var launch: float = game.stack_pop_times()[row[1] - 3] if row[0] == 0 else (
+			game.queue_launch_time(row[1]) if row[0] == 1 else game.TREE_SHOOT[row[1]])
+		var key: String = game.studio.BOSS_KEYS[row[0]]
+		var reel: RefCounted = game.studio.boss_reels[key]
+		var release: Dictionary = reel.frame(row[3], 0.0, row[4] - 1)
+		game.attack_time = launch - 0.001
+		_expect(game.enemies.is_empty() and game.studio.boss_frame(key, false) != release,
+			"%s does not release early" % row[3])
+		game._update_attack(0.002)
+		_expect(game.enemies.size() == 1 and game.enemies[0].kind == row[5]
+			and game.studio.boss_frame(key, false) == release,
+			"%s releases on cel %d" % [row[3], row[4]])
+		var clip: Dictionary = reel.clips[row[3]]
+		game.attack_time = launch + clip.duration - game.studio._cel_start(reel, row[3], row[4]) - 0.001
+		_expect(game.studio.boss_frame(key, false) == clip.frames.back(),
+			"%s plays through its final follow-through cel" % row[3])
+	game.starting_phase = 0
+	game.start_fight()
+	game.intro = 0.0
+	var stack: RefCounted = game.studio.boss_reels.stack
+	for i in range(stack.clips.telegraph_low.frames.size()):
+		var age: float = game.studio._cel_start(stack, "telegraph_low", i + 1) + 0.001
+		game.attack_time = game.stack_pop_times()[0] - stack.clips.telegraph_low.duration + age
+		game.attack_index = 3 if game.attack_time >= 0.66 else 2
+		game.tower.assign([{"tier": 2, "pink": false}])
+		_expect(game.studio.boss_frame("stack", false) == stack.frame("telegraph_low", 0.0, i),
+			"the opening low tell plays cel %d of its full 14-tick clip" % (i + 1))
+	var drop: float = game.studio.overflow_release_age(game.STACK_OVERFLOW_TELL)
+	var mark := {"kind": "overflow", "age": drop + 0.001, "tell": game.STACK_OVERFLOW_TELL}
+	_expect(game.studio._floor_attack_frame(stack, mark) == stack.frame("attack_overflow", 0.0, 9),
+		"Overflow drops the bookend on the authored fling cel")
+	var tree: RefCounted = game.studio.boss_reels.binary_tree
+	for row in [["root", "attack_root", 5, 0.60], ["stomp", "attack_stomp", 8, 0.70]]:
+		mark = {"kind": row[0], "age": row[3], "tell": row[3]}
+		_expect(game.studio._floor_attack_frame(tree, mark) == tree.frame(row[1], 0.0, row[2] - 1),
+			"%s reaches the contact cel at the first floor strike" % row[1])
+	game.start_fight()
+	game.exam_remaining = deadline
+
+
 func _check_tree_sweep_warning(game: Node) -> void:
 	var deadline: float = game.exam_remaining
 	game.starting_phase = 2
@@ -1019,7 +1076,7 @@ func _check_tree_sweep_warning(game: Node) -> void:
 	game._update_attack(game.TREE_SWEEP_WINDUP)
 	_expect(game.tree_sweep_warning() == game.TreeSweepTell.WAIT and game.enemies.back().p == game.tree_socket(1),
 		"WAIT persists when the floor seed launches")
-	_expect(game.studio.boss_frame("binary_tree", false) == tree.frame("attack_sweep", game.attack_time - game.TREE_SHOOT[1]),
+	_expect(game.studio.boss_frame("binary_tree", false) == tree.frame("attack_sweep", 0.0, 4),
 		"Branch Sweep releases with its own authored pose")
 	game.enemies.back().p.x = 702.0
 	game.position_in_arena.x = 620.0
@@ -1067,7 +1124,7 @@ func _check_upgraded_attacks(game: Node) -> void:
 	for tick in 310:
 		game._physics_process(1.0 / 60.0)
 		if game.attack_index == 3 and game.attack_windup() > 0.0 and game.enemies.any(func(e: Dictionary) -> bool:
-			return e.get("stack_sprite", "") == "enemy_red_block" and e.p.x >= 150.0 and game._tree_sweep_in_jump_range(e)):
+			return e.get("jump_tutorial", false) and e.p.x >= 150.0 and game._tree_sweep_in_jump_range(e)):
 			overlapping_jump = game.tree_sweep_warning() == game.TreeSweepTell.JUMP
 			break
 	_expect(overlapping_jump, "the approaching Stack tutorial block keeps JUMP during the next binder windup")

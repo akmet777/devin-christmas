@@ -819,10 +819,12 @@ func draw_floor_mark(mark: Dictionary) -> void:
 		match mark.kind:
 			"overflow":
 				draw_fx("stack_overflow_marker", p)
-				var drop := p - Vector2(0, 80.0 + (1.0 - age / mark.tell) * 120.0)
-				if not draw_projectile("", drop, age * 5.0, "stack_bookend", age):
-					plate(Rect2(drop - Vector2(18, 24), Vector2(36, 48)), RED, 4)
-					draw_line(drop + Vector2(-9, 10), drop + Vector2(8, -12), GOLD, 4, true)
+				var release := overflow_release_age(mark.tell)
+				if age >= release:
+					var drop := p - Vector2(0, 200.0 * (1.0 - inverse_lerp(release, mark.tell, age)))
+					if not draw_projectile("", drop, (age - release) * 5.0, "stack_bookend", age - release):
+						plate(Rect2(drop - Vector2(18, 24), Vector2(36, 48)), RED, 4)
+						draw_line(drop + Vector2(-9, 10), drop + Vector2(8, -12), GOLD, 4, true)
 			"root":
 				if not draw_projectile("", p, 0.0, "tree_root_crack", age):
 					draw_root_crack(p, width, age / mark.tell)
@@ -986,8 +988,8 @@ func draw_enemy(e: Dictionary) -> void:
 	if e.kind in ["block", "practice"]:
 		var clip := "stack_pink_card" if e.pink else "stack_floor_binder"
 		var origin: Vector2 = e.p if e.pink else Vector2(e.p.x, game.GROUND)
-		if e.kind == "practice" or e.has("stack_sprite") or not draw_projectile("", origin, 0.0, clip, e.age):
-			draw_stack_block(e.get("stack_sprite", "stack_throw_block"), e.p, e.stage, e.pink)
+		if not draw_projectile("", origin, 0.0, clip, e.age):
+			draw_stack_block("stack_throw_block", e.p, e.stage, e.pink)
 		else:
 			center(str(e.stage + 1), e.p + Vector2(0, 4), 12, CREAM, true)
 		if e.age < 0.25 and e.kind != "practice":
@@ -1014,7 +1016,7 @@ func draw_enemy(e: Dictionary) -> void:
 		if charging:
 			clip = "queue_porter_charge"
 			age -= game.QUEUE_ORB_CHARGE_AGE
-		elif e.fired and e.age < game.QUEUE_ORB_FIRE_AGE + game.QUEUE_ORB_RECOVERY:
+		elif e.fired and e.age < game.QUEUE_ORB_FIRE_AGE + maxf(game.QUEUE_ORB_RECOVERY, projectile_clip_duration("queue_porter_recoil")):
 			clip = "queue_porter_recoil"
 			age -= game.QUEUE_ORB_FIRE_AGE
 		var drawn := draw_projectile("", Vector2(e.p.x, game.GROUND), 0.0, clip, age)
@@ -1587,17 +1589,131 @@ func weapon_muzzle(direction: Vector2, crouch: bool, special: bool = false) -> V
 	return game.position_in_arena + offset
 
 
+func _cel_start(clips: RefCounted, pose: String, cel: int) -> float:
+	var frames: Array = clips.clips.get(pose, {}).get("frames", [])
+	return frames[cel - 2].end if cel > 1 and cel <= frames.size() else 0.0
+
+
+func overflow_release_age(tell: float) -> float:
+	var clips: RefCounted = boss_reels.stack
+	var duration: float = clips.clips.get("attack_overflow", {}).get("duration", 0.0)
+	return tell * _cel_start(clips, "attack_overflow", 10) / duration if duration > 0.0 else 0.0
+
+
+func _floor_attack_frame(clips: RefCounted, mark: Dictionary) -> Dictionary:
+	var pose: String = {"overflow": "attack_overflow", "root": "attack_root", "stomp": "attack_stomp"}[mark.kind]
+	var duration: float = clips.clips.get(pose, {}).get("duration", 0.0)
+	var age := maxf(0.0, mark.age)
+	if duration <= 0.0:
+		return clips.frame("telegraph", age)
+	if mark.kind == "overflow":
+		return clips.frame(pose, age * duration / mark.tell) if age < mark.tell else {}
+	var contact := _cel_start(clips, pose, 5 if mark.kind == "root" else 8)
+	if age < mark.tell:
+		return clips.frame(pose, age * contact / mark.tell)
+	age = contact + age - mark.tell
+	return clips.frame(pose, age + 0.000001) if age < duration else {}
+
+
+func _stack_tell_frame(clips: RefCounted, index: int, time: float) -> Dictionary:
+	var tell := ""
+	var until := INF
+	if game.jump_lesson >= 0.0 and game.jump_lesson < game.STACK_JUMP_LAUNCH:
+		tell = "telegraph_low"
+		until = game.STACK_JUMP_LAUNCH - game.jump_lesson
+	elif index <= 5 and (game.jump_lesson >= game.STACK_JUMP_END or game.jump_lesson < 0.0):
+		if index >= 3 and (game.tower.is_empty() or game.tower.back().get("parried", false)):
+			return {}
+		var pop := maxi(0, index - 3)
+		tell = "telegraph_high" if pop == 1 else "telegraph_low"
+		until = game.stack_pop_times()[pop] - time
+	var duration: float = clips.clips.get(tell, {}).get("duration", 0.0)
+	return clips.frame(tell, duration - until) if until >= 0.0 and until <= duration else {}
+
+
+func _boss_attack_frame(key: String, clips: RefCounted) -> Dictionary:
+	var index: int = game.attack_index
+	var time: float = game.attack_time
+	var windup: float = game.attack_windup()
+	var incoming := ""
+	var launch := -1.0
+	var contact := 0.0
+	if key == "queue" and index < game.QUEUE_SPAWN.size():
+		incoming = "attack_enqueue"
+		launch = game.queue_launch_time(index)
+		contact = _cel_start(clips, incoming, 8)
+	elif key == "binary_tree" and index < game.TREE_SHOOT.size():
+		var sweep: bool = game.tree_is_sweep(index)
+		incoming = "attack_sweep" if sweep else "attack_nodes"
+		launch = game.TREE_SHOOT[index]
+		contact = _cel_start(clips, incoming, 5 if sweep else game.TREE_SEED_RELEASE_CEL)
+	if launch >= 0.0 and contact > 0.0 and time >= launch - contact and time < launch:
+		return clips.frame(incoming, time - launch + contact)
+
+	var last := ""
+	var release := -1.0
+	var release_age := 0.0
+	var since_release := -1.0
+	match key:
+		"stack":
+			if game.jump_lesson >= game.STACK_JUMP_LAUNCH and game.jump_lesson < game.STACK_JUMP_END:
+				last = "attack_throw_low"
+				since_release = game.jump_lesson - game.STACK_JUMP_LAUNCH
+			elif index in [4, 5, 6]:
+				last = "attack_throw_high" if index == 5 else "attack_throw_low"
+				release = game.stack_pop_times()[index - 4]
+			elif index in [1, 2, 3]:
+				last = "attack_push"
+				release = 0.16 + (index - 1) * 0.25
+			if last.begins_with("attack_throw_") and not clips.clips.has(last):
+				last = "attack_throw"
+		"queue":
+			if index > 0:
+				last = "attack_enqueue"
+				release = game.queue_launch_time(index - 1)
+				release_age = _cel_start(clips, last, 8)
+		"binary_tree":
+			if index > 0:
+				var sweep: bool = game.tree_is_sweep(index - 1)
+				last = "attack_sweep" if sweep else "attack_nodes"
+				release = game.TREE_SHOOT[index - 1]
+				release_age = _cel_start(clips, last, 5 if sweep else game.TREE_SEED_RELEASE_CEL)
+	if release >= 0.0:
+		since_release = time - release
+	var follow_age := since_release + release_age
+	if last == "attack_push" or last.is_empty():
+		if key == "stack":
+			var tell := _stack_tell_frame(clips, index, time)
+			if not tell.is_empty():
+				return tell
+	if since_release >= 0.0 and follow_age < clips.clips.get(last, {}).get("duration", 0.0):
+		return clips.frame(last, follow_age + 0.000001)
+
+	if key == "stack":
+		var tell := _stack_tell_frame(clips, index, time)
+		if not tell.is_empty():
+			return tell
+	if not game.floor_marks.is_empty() and not (key == "binary_tree" and windup > 0.0):
+		var mark: Dictionary = game.floor_marks[0]
+		if mark.kind in ["overflow", "root", "stomp"]:
+			var frame := _floor_attack_frame(clips, mark)
+			if not frame.is_empty():
+				return frame
+	if windup > 0.0:
+		var duration: float = clips.clips.get("telegraph", {}).get("duration", game.WINDUP)
+		var window: float = game.QUEUE_WINDUP if key == "queue" else game.FLOOR_TELL
+		var progress := windup
+		if launch >= 0.0 and contact > 0.0:
+			progress = clampf(inverse_lerp(launch - window, launch - contact, time), 0.0, 1.0)
+		return clips.frame("telegraph", progress * duration)
+	return {}
+
+
 func boss_frame(key: String, defeated: bool) -> Dictionary:
 	var clips: RefCounted = boss_reels[key]
 	var idle_pose := "desperation" if key == "binary_tree" and game.boss_hp < game.PHASE_HP[2] * 0.3 else "idle"
 	var pose := idle_pose
 	var age: float = game.clock
-	var windup: float = game.attack_windup()
-	var seed_cast: bool = key == "binary_tree" and windup > 0.0 and not game.tree_is_sweep(game.attack_index)
-	var seed_release := -1.0
-	var seed_frames: Array = clips.clips.get("attack_nodes", {}).get("frames", [])
-	if key == "binary_tree" and game.attack_index > 0 and not game.tree_is_sweep(game.attack_index - 1) and seed_frames.size() == 10:
-		seed_release = game.attack_time - game.TREE_SHOOT[game.attack_index - 1] + seed_frames[game.TREE_SEED_RELEASE_CEL - 2].end
 	if defeated:
 		pose = "boss_knockout"
 		age = game.KNOCKOUT_DURATION[game.phase] - game.victory_timer
@@ -1611,53 +1727,13 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 		if key == "queue" and game.phase != game.starting_phase:
 			intro_duration = game.NEXT_QUESTION_DURATION
 		age = intro_duration - game.intro
-	elif seed_release >= 0.0 and seed_release < clips.clips["attack_nodes"].duration:
-		pose = "attack_nodes"
-		age = seed_release
-	elif not seed_cast and not game.floor_marks.is_empty() and game.floor_marks[0].kind != "seed_landing":
-		var mark: Dictionary = game.floor_marks[0]
-		pose = {"overflow": "attack_overflow", "root": "attack_root", "stomp": "attack_stomp"}[mark.kind]
-		age = maxf(0.0, mark.age)
-		if not clips.clips.has(pose):
-			pose = "telegraph"
-		elif mark.kind in ["root", "stomp"]:
-			age *= clips.clips[pose].duration / (mark.tell + 1.0 / 3.0)
-	elif windup > 0.0:
-		pose = "telegraph"
-		if key == "stack":
-			var tier: int = 2 if game.jump_lesson >= 0.0 and game.jump_lesson < game.STACK_JUMP_LAUNCH else game.tower.back().tier
-			var lane: Vector2 = game.stack_lane(tier)
-			var lane_pose := "telegraph_high" if game.stack_lane_is_high(lane.y) else "telegraph_low"
-			if clips.clips.has(lane_pose):
-				pose = lane_pose
-		age = windup * clips.clips.get(pose, {}).get("duration", game.WINDUP)
-	elif game.flash > 0.0:
-		pose = "hurt"
-		age = 0.083 - game.flash
-	elif game.attack_index > 0:
-		var release := -1.0
-		match key:
-			"stack":
-				if game.attack_index <= 3:
-					pose = "attack_push"
-					release = 0.16 + (game.attack_index - 1) * 0.25
-				if game.attack_index in [4, 5, 6]:
-					pose = "attack_throw_high" if game.attack_index == 5 else "attack_throw_low"
-					if not clips.clips.has(pose):
-						pose = "attack_throw"
-					release = game.stack_pop_times()[game.attack_index - 4]
-			"queue":
-				pose = "attack_enqueue"
-				release = game.queue_launch_time(game.attack_index - 1)
-			"binary_tree":
-				pose = "attack_sweep" if game.tree_is_sweep(game.attack_index - 1) else "attack_nodes"
-				release = game.TREE_SHOOT[game.attack_index - 1]
-		age = game.attack_time - release
-		if key == "queue" and clips.clips.get(pose, {}).get("frames", []).size() >= 12:
-			age += 0.25
-		if release < 0.0 or age > maxf(0.17, clips.clips.get(pose, {}).get("duration", 0.0)):
-			pose = idle_pose
-			age = game.clock
+	else:
+		var attack := _boss_attack_frame(key, clips)
+		if not attack.is_empty():
+			return attack
+		if game.flash > 0.0:
+			pose = "hurt"
+			age = 0.083 - game.flash
 	var frame: Dictionary = clips.frame(pose, age)
 	return clips.frame("idle", game.clock) if frame.is_empty() else frame
 

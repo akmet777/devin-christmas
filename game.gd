@@ -51,6 +51,7 @@ const STACK_BINDER_SPEED := 410.0
 const STACK_JUMP_SPEED := 250.0
 const STACK_JUMP_LAUNCH := 0.90
 const STACK_JUMP_END := 2.10
+const STACK_OVERFLOW_TELL := 0.65
 const STACK_PINK_TIER := 1
 const QUEUE_SPAWN := [0.54, 1.99, 3.44, 4.89]
 const QUEUE_OPEN := 2.0
@@ -1464,7 +1465,7 @@ func _update_attack(dt: float) -> void:
 				attack_index += 1
 				audio.play_cue("spawn")
 			elif attack_index == 6 and attack_time >= 5.85 and not enemies.any(func(e: Dictionary) -> bool: return e.get("floor_sweep", false)):
-				_mark_floor("overflow", position_in_arena.x, 38.0, 0.65)
+				_mark_floor("overflow", position_in_arena.x, 38.0, STACK_OVERFLOW_TELL)
 				attack_index += 1
 			elif attack_index == 7 and floor_marks.is_empty():
 				_next_attack_cycle()
@@ -1571,7 +1572,7 @@ func _update_parry_lesson(dt: float) -> bool:
 			audio.play_cue("stack_tell")
 		if before < STACK_JUMP_LAUNCH and jump_lesson >= STACK_JUMP_LAUNCH:
 			_spawn_stack_block(2, "block", false, STACK_JUMP_SPEED)
-			enemies.back()["stack_sprite"] = "enemy_red_block"
+			enemies.back()["jump_tutorial"] = true
 			enemies.back()["floor_sweep"] = true
 			audio.play_cue("spawn")
 		return true
