@@ -54,6 +54,19 @@ func _run() -> void:
 		_expect(frames.size() == timing.x and is_equal_approx(clip.duration, timing.y / 24.0) and exact_frames,
 			"%s uses Bardock's exact frames, pivots and speed" % key)
 	var warning: Dictionary = game.studio.fx.get("lane_warning", {})
+	var stack_knockout: Dictionary = game.studio.boss_reels.stack.clips["boss_knockout"]
+	_expect(stack_knockout.frames.size() == 14 and is_equal_approx(stack_knockout.duration, game.KNOCKOUT_DURATION[0]),
+		"the authored Stack knockout fills its own presentation beat")
+	var death_clips := {"defeat": Vector4i(12, 14, 276, 0), "death": Vector4i(6, 6, 144, 0),
+		"death_rise": Vector4i(8, 8, 144, 1), "death_exit": Vector4i(8, 10, 144, 0)}
+	for key in death_clips:
+		var timing: Vector4i = death_clips[key]
+		var clip: Dictionary = game.studio.reel.clips[key]
+		var frames: Array = clip.frames
+		_expect(frames.size() == timing.x and is_equal_approx(clip.duration, timing.y / 24.0)
+			and clip.loop == bool(timing.w) and frames.all(func(frame: Dictionary) -> bool:
+				return frame.pivot == Vector2(173, timing.z) and frame.texture.get_size() == Vector2(346, 304)),
+			"%s matches the authored Sipu death timing and pivot" % key)
 	_expect(not warning.is_empty() and warning.pivot == Vector2(60, 37)
 		and warning.texture.get_size() == Vector2(120, 74) and not warning.parryable,
 		"the lane arrow is the 120 px non-parryable Bardock sprite")
