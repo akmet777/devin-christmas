@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/attack_enqueue_0001.png-5569345395e763a2a9ecc
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.85
 compress/uastc_level=0
