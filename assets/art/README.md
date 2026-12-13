@@ -43,3 +43,12 @@
 - `intro/src/` contains the editable SVG illustrations for the PNG exports.
 - The unrevealed-panel overlays are UI sprites, `comic_panel_cover` for half-width panels and `comic_panel_cover_wide` for full-width panels. Draw the selected cover to the exact panel rectangle and fade its opacity as that panel reveals. The page PNGs are unchanged.
 - Page 2 embeds the released `hero/cursor/run_shoot_straight_0001.png` and `boss/stack/intro_0001.png` drawings for Sipu and Stack.
+
+## Runtime reel storage
+
+Re-export new or redrawn cels at their original canvas sizes, then run
+`python3 assets/art/trim_reels.py` (Pillow) and commit the PNGs and generated
+`trim.json` files together. The script only removes fully transparent
+padding; original canvas sizes, pivots, muzzles and timing remain in effect.
+Cels with existing lossy import settings are left alone: re-encoding them
+on a different canvas changes the rendered pixels.

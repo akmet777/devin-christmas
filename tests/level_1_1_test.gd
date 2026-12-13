@@ -40,18 +40,49 @@ func _run() -> void:
 	game.set_physics_process(false)
 	game.audio.toggle_mute()
 
+	_expect(game.studio.boss_reels.is_empty(), "no boss textures are resident on the title or prologue")
 	for key in game.studio.BOSS_KEYS:
-		var clips: RefCounted = game.studio.boss_reels[key]
+		var clips: RefCounted = game.studio.boss_reel(key)
 		_expect(not clips.frame("idle", 0.0).is_empty() and not clips.frame("boss_knockout", 0.25).is_empty(),
 			"%s manifest supplies idle and boss defeat poses" % key)
-	for key in ["telegraph_high", "telegraph_low"]:
-		var clip: Dictionary = game.studio.boss_reels.stack.clips.get(key, {})
+		_expect(game.studio.boss_reels.keys() == [key], "only the requested boss reel is resident")
+	var stack_telegraphs := {"telegraph_high": Vector2i(8, 8), "telegraph_low": Vector2i(10, 14)}
+	var stack_reel: RefCounted = game.studio.boss_reel("stack")
+	for key in stack_telegraphs:
+		var clip: Dictionary = stack_reel.clips.get(key, {})
 		var frames: Array = clip.get("frames", [])
 		var exact_frames := frames.all(func(frame: Dictionary) -> bool:
 			return frame.pivot == Vector2(416, 630) and frame.texture.get_size() == Vector2(832, 680))
-		_expect(frames.size() == 2 and is_equal_approx(clip.duration, 8.0 / 24.0) and exact_frames,
+		var timing: Vector2i = stack_telegraphs[key]
+		_expect(frames.size() == timing.x and is_equal_approx(clip.duration, timing.y / 24.0) and exact_frames,
 			"%s uses Bardock's exact frames, pivots and speed" % key)
+	var stack_cel: Texture2D = stack_reel.frame("boss_knockout", 0.0, 6).texture
+	_expect(stack_cel is AtlasTexture and stack_cel.atlas.get_width() < stack_cel.get_width(),
+		"the Stack cel retains its drawing canvas without allocating the transparent pixels")
 	var warning: Dictionary = game.studio.fx.get("lane_warning", {})
+	var stack_knockout: Dictionary = stack_reel.clips["boss_knockout"]
+	_expect(stack_knockout.frames.size() == 14 and is_equal_approx(stack_knockout.duration, game.KNOCKOUT_DURATION[0]),
+		"the authored Stack knockout fills its own presentation beat")
+	var stack_fx := {"stack_floor_binder": Vector2i(8, 8), "stack_pink_card": Vector2i(6, 6),
+		"stack_launch_accent": Vector2i(6, 6), "stack_bookend": Vector2i(8, 8),
+		"stack_overflow_burst": Vector2i(8, 8)}
+	for key in stack_fx:
+		var clip: Dictionary = game.studio.fx_reel.clips.get(key, {})
+		var timing: Vector2i = stack_fx[key]
+		_expect(clip.get("frames", []).size() == timing.x and is_equal_approx(clip.get("duration", 0.0), timing.y / 24.0),
+			"%s supplies its authored FX reel" % key)
+	_expect(game.studio.fx.get("stack_overflow_marker", {}).get("pivot") == Vector2(60, 52),
+		"the authored Overflow marker anchors to the floor")
+	var death_clips := {"defeat": Vector4i(12, 14, 276, 0), "death": Vector4i(6, 6, 144, 0),
+		"death_rise": Vector4i(8, 8, 144, 1), "death_exit": Vector4i(8, 10, 144, 0)}
+	for key in death_clips:
+		var timing: Vector4i = death_clips[key]
+		var clip: Dictionary = game.studio.reel.clips[key]
+		var frames: Array = clip.frames
+		_expect(frames.size() == timing.x and is_equal_approx(clip.duration, timing.y / 24.0)
+			and clip.loop == bool(timing.w) and frames.all(func(frame: Dictionary) -> bool:
+				return frame.pivot == Vector2(173, timing.z) and frame.texture.get_size() == Vector2(346, 304)),
+			"%s matches the authored Sipu death timing and pivot" % key)
 	_expect(not warning.is_empty() and warning.pivot == Vector2(60, 37)
 		and warning.texture.get_size() == Vector2(120, 74) and not warning.parryable,
 		"the lane arrow is the 120 px non-parryable Bardock sprite")
@@ -91,11 +122,14 @@ func _run() -> void:
 		"the end screen has Bardock's full-size title plate")
 	var button_call := RegEx.create_from_string("(?m)^\\s*button\\(.*?, \"([^\"]+)\",")
 	var button_calls := button_call.search_all(FileAccess.get_file_as_string("res://studio.gd"))
-	_expect(button_calls.size() >= 9, "find every drawn menu button call")
+	_expect(button_calls.size() == 4, "find every individually illustrated menu button call")
 	for call in button_calls:
 		var tag := call.get_string(1)
 		_expect(["normal", "hover", "pressed"].all(func(pose: String) -> bool:
 			return game.studio.ui.has("buttons/%s_%s" % [tag, pose])), "%s draws its own three button states" % tag)
+	for family in ["defeat", "modal"]:
+		_expect(["normal", "hover", "pressed"].all(func(pose: String) -> bool:
+			return game.studio.screen_textures.has("%s_button_frame_%s" % [family, pose])), "%s shared frame has all three button states" % family)
 	var beam_start: Dictionary = game.studio.fx_reel.clips.get("devin_beam_start", {})
 	_expect(beam_start.get("frames", []).size() == 6 and is_equal_approx(beam_start.get("duration", 0.0), 0.25),
 		"the redrawn beam supplies a full quarter-second start")
@@ -111,6 +145,7 @@ func _run() -> void:
 	_expect(game.studio.reel.frame("idle", 0.001) == game.studio.reel.frame("idle", idle.duration + 0.001),
 		"idle wraps through the manifest beginning")
 	_check_story(game)
+	_check_audited_ui(game)
 	_check_boss_select(game)
 	_check_pad_mapping()
 	_check_running_shots(game)
@@ -124,6 +159,8 @@ func _run() -> void:
 	_check_fairness(game)
 	_check_combat_draw_order(game)
 	_check_tree_sweep_warning(game)
+	_check_authored_release_timing(game)
+	_check_upgraded_attacks(game)
 
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
@@ -142,7 +179,7 @@ func _run() -> void:
 	game.position_in_arena.x = 150.0
 	game.intro = 0.0
 	game.position_in_arena.x = game.ARENA_END
-	_advance_attack(game, 1.28)
+	_advance_attack(game, game.STACK_OPEN[0] - 0.08)
 	_expect(game.attack_windup() > 0.56, "the wall contact regression is exercised during Stack's wind-up")
 	game._check_boss_contact()
 	_expect(game.hp == 3, "a Stack wind-up cannot hit Sipu at the arena wall before launch")
@@ -159,7 +196,7 @@ func _run() -> void:
 	_expect(game.hp == 3 and game.grounded and game.position_in_arena.x == game.ARENA_END,
 		"a full tucked jump and landing on the right boundary marker do not hit Stack")
 	game.position_in_arena.x = 150.0
-	_advance_attack(game, game.STACK_OPEN.back() - 1.28 + 0.04)
+	_advance_attack(game, game.STACK_OPEN.back() - game.attack_time + 0.04)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [2, 1, 0], "Stack pops in LIFO order")
 	_expect(game.enemies.size() == 3 and game.enemies[1].pink, "Stack's middle pop is parryable")
 	_expect(game.enemies.all(func(e: Dictionary) -> bool: return e.radius == 14.0),
@@ -185,7 +222,51 @@ func _run() -> void:
 	game.invulnerable = 0.0
 
 	game.damage_boss(game.boss_hp + 25.0, game.BOSS, game.GOLD, true)
+	var knockout_deadline: float = game.exam_remaining
+	var knockout_elapsed: float = game.elapsed
+	_expect(game.state == "boss_knockout" and game.phase == 0 and game.enemies.is_empty(), "Stack keeps its own arena for knockout")
+	game.studio.boss_reel("stack")
+	game.victory_timer = 0.01
+	game._process(0.02)
+	_expect(game.state == "boss_knockout" and game.victory_timer == 0.0 and game.phase == 0,
+		"an unfinished reel holds the final knockout cel instead of starting arrival")
+	game.knockout_load_deadline = Time.get_ticks_usec() - 1
+	game._process(0.001)
+	_expect(game.phase == 1 and game.studio.boss_reel_ready(1),
+		"an expired knockout grace forces only the arrival clips to finish")
+	_expect(not game.studio.next_boss_reel.clips_ready(["attack_enqueue", "boss_knockout"]),
+		"the knockout fallback does not synchronously load the remaining attacks")
+	game.phase = 0
+	game.state = "boss_knockout"
+	game.victory_timer = game.KNOCKOUT_DURATION[0]
+	game._process(0.4)
+	_expect(is_equal_approx(game.victory_timer, game.KNOCKOUT_DURATION[0] - 0.4),
+		"rendering slowly does not stretch the authored knockout by capping its frame delta")
+	game.victory_timer = game.KNOCKOUT_DURATION[0]
+	for i in 100:
+		game.studio._prepare_boss_reel()
+		if game.studio.next_boss_ready:
+			break
+	var preloaded: RefCounted = game.studio.next_boss_reel
+	_expect(game.studio.next_boss_ready and game.studio.boss_reels.stack.clips.keys().all(
+		func(key: String) -> bool: return key in ["idle", "boss_knockout"]),
+		"the knockout keeps its visible cels and preloads the next boss")
+	game._physics_process(game.KNOCKOUT_DURATION[0] - 0.09)
+	_expect(game.state == "boss_knockout" and game.exam_remaining == knockout_deadline and game.elapsed == knockout_elapsed,
+		"Stack knockout freezes the clocks during the reel")
+	game._process(0.1)
 	_expect(game.phase == 1 and game.enemies.is_empty(), "first clear advances to an empty Queue arena")
+	var queue_reel: RefCounted = game.studio.boss_reel("queue")
+	_expect(queue_reel == preloaded and game.studio.boss_reels.keys() == ["queue"],
+		"Queue arrival uses the preloaded reel and releases Stack")
+	var transition: Dictionary = queue_reel.clips["transition"]
+	_expect(transition.frames.size() == 12 and game.studio.boss_frame("queue", false) == transition.frames.front(),
+		"Queue arrival starts with cel one after Stack's knockout")
+	var queue_knockout: Dictionary = queue_reel.clips["boss_knockout"]
+	_expect(queue_reel.frame("boss_knockout", 0.0) != {},
+		"requesting an unstreamed clip loads it before it can be used")
+	_expect(queue_knockout.frames.size() == 36 and is_equal_approx(queue_knockout.duration, game.KNOCKOUT_DURATION[1]),
+		"the authored Queue knockout fills its own presentation beat")
 	_expect(game.boss_hp == game.PHASE_HP[1] and game.cards == 0.0, "overkill does not carry into Queue or earn Super cards on EX")
 	game._physics_process(0.5)
 	_expect(game.intro > 0.0 and game.attack_time == 0.0 and not game.queue_opening_warning(),
@@ -198,16 +279,22 @@ func _run() -> void:
 		and game.enemies[0].v == Vector2(-game.QUEUE_OPEN_WALK_SPEED, 0) and not game.queue_opening_warning(),
 		"the first walker enters slowly from the right and clears the arrow")
 	_advance_attack(game, 8.0)
-	_expect(game.enemies.size() == 1 and game.queue_launch_time(1) < 0.0, "the second walker waits while the opener is still on screen")
+	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.kind == "node").size() == 1 and game.queue_launch_time(1) < 0.0,
+		"the second walker waits while the opener is still on screen")
+	_expect(game.enemies.any(func(e: Dictionary) -> bool: return e.kind == "freight"),
+		"Low Freight runs independently of the opener and player x")
 	game.enemies[0].p.x = game.QUEUE_GATE + 1.0
 	game._update_enemies(1.0 / 60.0)
+	game.enemies = game.enemies.filter(func(e: Dictionary) -> bool: return e.kind != "freight")
 	_advance_attack(game, game.QUEUE_WINDUP + 0.04)
-	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [1], "Queue sends walker #2 after #1 exits")
+	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.kind == "node").map(func(e: Dictionary) -> int: return e.stage) == [1],
+		"Queue sends walker #2 after #1 exits")
 	_advance_attack(game, 2.0 * game.QUEUE_WALK_INTERVAL + 0.02)
-	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [1, 2, 3], "Queue enters in FIFO order")
+	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.kind == "node").map(func(e: Dictionary) -> int: return e.stage) == [1, 2, 3], "Queue enters in FIFO order")
 	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.orb_caster).map(func(e: Dictionary) -> int: return e.stage) == [1],
 		"Queue opens with a plain walker and a single later orb caster")
 	game.enemies.clear()
+	game.queue_freight_time = 0.0
 	game.position_in_arena.x = 400.0
 	game.spawn_enemy(Vector2(550, 432), Vector2.ZERO, "node", false, 15, 0, true)
 	game.spawn_enemy(Vector2(743, 432), Vector2(-172, 0), "node", false, 15, 1, true)
@@ -238,6 +325,8 @@ func _run() -> void:
 	_expect(game.enemies[1].p.x < cast_at.x and game.enemies.size() == 3, "the caster resumes walking without firing twice")
 
 	game.damage_boss(game.boss_hp, game.BOSS, game.GOLD, true)
+	_expect(game.state == "boss_knockout" and game.phase == 1, "Queue knockout retains the Queue reel")
+	game._physics_process(game.KNOCKOUT_DURATION[1] + 0.01)
 	_expect(game.phase == 2, "second clear advances to Binary Tree")
 	game.intro = 0.0
 	game.spawn_enemy(Vector2(540, 200), Vector2.LEFT * 100, "seed", false, 16)
@@ -308,6 +397,18 @@ func _run() -> void:
 	_expect(game.hp == 3 and game.player_protected(), "the parry's guard covers the red shot right after it")
 	game.enemies.clear()
 	game.parry_guard = 0.0
+	game.start_fight()
+	game.intro = 0.0
+	game.attack_index = 4
+	game.attack_time = game.stack_pop_times()[1] - 0.001
+	game.tower.append({"tier": 1, "pink": true})
+	game.position_in_arena = game.stack_position(1, true) + Vector2(-38, game.HERO_HEIGHT * 0.5)
+	game.parry_window = 0.19
+	game._update_enemies(0.016)
+	_expect(game.studio.stack_card_is_held() and game.parries == 0 and game.cards == 0.0,
+		"the empty travel lane cannot parry Stack's held card")
+	game._update_attack(0.002)
+	_expect(game.enemies.size() == 1 and game.enemies[0].pink, "the hidden lane parry cannot cancel the actual throw")
 	if failures == 0:
 		print("Level 1-1: %d checks passed" % checks)
 	game.free()
@@ -360,6 +461,11 @@ func _check_story(game: Node) -> void:
 	game._physics_process(game.MENU_DELAY + 0.01)
 	game.studio.click(game.studio.STORY.get_center())
 	_expect(game.state == "story" and game.story_step == 0, "the loadout can replay the prologue")
+	game._leave_story()
+	_expect(game.state == "loadout" and not game.loadout_armed and game.starting_phase == 0,
+		"replaying the prologue returns to the same loadout behind a fresh input gate")
+	game._show_title()
+	game.start_story()
 	game.story_step = 4
 	game.story_time = game.STORY_REVEAL
 	_enter_spam(game)
@@ -376,6 +482,29 @@ func _check_story(game: Node) -> void:
 	game._physics_process(0.16)
 	game.studio.click(game.studio.START_EXAM.get_center())
 	_expect(game.state == "fight", "Start Exam accepts a new input after its own quiet period")
+
+
+func _check_audited_ui(game: Node) -> void:
+	_expect(not game.studio.ui.has("loadout_sipu"), "the loadout portrait is not in the always-resident UI set")
+	_expect(game.studio.loadout_portrait_pivot == Vector2(540, 856), "the portrait uses its authored foot pivot")
+	_expect(game.studio.world.z_index < game.studio.film.z_index and game.studio.film.z_index < game.studio.z_index,
+		"film is drawn between the arena and UI")
+	var starting: int = game.starting_phase
+	for phase in game.PHASES.size():
+		game.starting_phase = phase
+		var channels: Array = game.studio.phase_channels()
+		_expect(channels.size() == 3 - phase and is_equal_approx((channels.front().position.x + channels.back().end.x) * 0.5, 480.0),
+			"phase %d only shows centered channels for phases being played" % phase)
+	game.starting_phase = starting
+	game._toggle_pause(false)
+	game.studio.click(game.studio.PAUSE_OPTIONS[0].get_center())
+	_expect(game.state == "pause" and game.pause_controls, "Controls opens without resuming the exam")
+	game.studio.click(game.studio.CONTROLS_BACK.get_center())
+	_expect(game.state == "pause" and not game.pause_controls, "Back closes Controls without resuming the exam")
+	game.studio.click(game.studio.PAUSE_OPTIONS[2].get_center())
+	_expect(not game.film_enabled, "the pause film control toggles off")
+	game.studio.click(game.studio.PAUSE_OPTIONS[2].get_center())
+	game._toggle_pause(true)
 
 
 func _check_boss_select(game: Node) -> void:
@@ -403,10 +532,19 @@ func _check_boss_select(game: Node) -> void:
 		game.choose_loadout_action()
 		_expect(game.phase == index and game.boss_hp == game.PHASE_HP[index] and is_zero_approx(game.progress()),
 			"the selected boss starts at full HP with zero route progress")
+		game.studio.boss_reels.clear()
+		game._process(0.1)
+		_expect(game.intro == game.EXAM_INTRO_DURATION, "READY holds while the selected reel is unavailable")
+		while not game.studio.boss_reel_ready(index):
+			game.studio._prepare_boss_reel()
+		game._process(0.1)
+		_expect(game.intro < game.EXAM_INTRO_DURATION, "READY resumes after the selected reel finishes loading")
 		for phase in range(index, game.PHASES.size()):
 			_expect(game.phase == phase, "the route advances through the remaining bosses in order")
 			game.intro = 0.0
 			game.damage_boss(game.boss_hp, game.BOSS, game.GOLD, true)
+			if game.state == "boss_knockout":
+				game._physics_process(game.victory_timer + 0.01)
 		_expect(game.state == "victory" and is_equal_approx(game.progress(), 1.0), "every route reaches victory at full progress")
 		game._physics_process(game.victory_timer + 0.01)
 		_expect(game.state == "grade", "every route shows results")
@@ -664,6 +802,17 @@ func _check_tuck_and_apex(game: Node) -> void:
 
 
 func _check_queue_walkers(game: Node) -> void:
+	game.start_fight()
+	game.phase = 1
+	game.intro = 0.0
+	game.boss_hp = game.PHASE_HP[1]
+	game.position_in_arena.x = 390.0
+	game.spawn_enemy(Vector2(645, game.QUEUE_ENTRY.y), Vector2.ZERO, "node", false, 15)
+	game._fire(2, false)
+	for tick in 90:
+		game._update_shots(1.0 / 60.0)
+	_expect(game.boss_hp < game.PHASE_HP[1] and game.enemies[0].health == game.QUEUE_OPEN_WALK_HP,
+		"Highlighter tracks Queue instead of curving down into a porter outside its path")
 	for mode in ["standing", "running", "ducking"]:
 		game.start_fight()
 		game.phase = 1
@@ -831,16 +980,33 @@ func _check_retest(game: Node) -> void:
 	_expect(game.exam_remaining == 717.0, "the defeat panel freezes the deadline to carry into Retry")
 	game.starting_phase = 1
 	game.loadout = [1, 3]
-	game._defeat("dead")
+	game.start_fight()
+	game.hp = 1
+	game.position_in_arena = Vector2(32, 280)
+	game.grounded = false
+	game.pending_jump = true
 	Input.action_press("accept")
+	game._hurt(Vector2(80, 280))
+	_expect(game.state == "dying" and game.studio.death_body_position() == Vector2(32, 280) and not game.pending_jump,
+		"airborne lethal hit begins at the real position and discards buffered movement")
 	game._physics_process(0.25)
-	_expect(game.state == "dead", "a dodge confirm pressed as the player dies cannot retry")
-	game._physics_process(0.27)
+	_expect(game.state == "dying" and game.exam_remaining == 717.0, "lethal presentation hides the panel and freezes the clock")
+	game._physics_process(game.DYING_DURATION - 0.26)
+	_expect(game.state == "dying" and game.studio.death_body_position() == Vector2(32, game.GROUND), "airborne body lands before the soul exits")
+	game._physics_process(0.02)
+	game._physics_process(0.52)
 	_expect(game.state == "dead" and game.exam_remaining == 717.0, "a held dodge does not retry after the defeat delay")
 	Input.action_release("accept")
 	game.menu_choose(0)
 	_expect(game.phase == 1 and game.loadout == [1, 3] and game.exam_remaining == 717.0,
 		"Retry preserves the starting phase, weapons and deadline")
+	game.position_in_arena = Vector2(648, game.GROUND)
+	game.hp = 1
+	game._hurt(Vector2(620, game.GROUND))
+	_expect(game.state == "dying" and game.studio.death_body_position() == Vector2(648, game.GROUND),
+		"grounded lethal hit anchors the body at the right edge")
+	game._physics_process(game.DYING_DURATION + 0.01)
+	game._physics_process(game.DEFEAT_INPUT_DELAY + 0.01)
 	_expect(game.studio.DEFEAT_ACTIONS.size() == 2, "the defeat panel offers only Retry and Return to Title")
 	game.starting_phase = 0
 	game.loadout = [0, 1]
@@ -912,9 +1078,118 @@ func _check_combat_draw_order(game: Node) -> void:
 	probe.free()
 
 
+func _check_authored_release_timing(game: Node) -> void:
+	var deadline: float = game.exam_remaining
+	for row in [
+		[0, 3, 0, "attack_throw_low", 1, "block"],
+		[0, 4, 0, "attack_throw_high", 1, "block"],
+		[1, 0, 0, "attack_enqueue", 8, "node"],
+		[2, 0, 0, "attack_nodes", 4, "seed"],
+		[2, 1, 1, "attack_sweep", 5, "sweep"],
+	]:
+		game.starting_phase = row[0]
+		game.start_fight()
+		game.intro = 0.0
+		game.attack_index = row[1]
+		game.attack_cycle = row[2]
+		if row[0] == 0:
+			game.tower.append({"tier": 5 - row[1], "pink": row[1] == 4})
+		var launch: float = game.stack_pop_times()[row[1] - 3] if row[0] == 0 else (
+			game.queue_launch_time(row[1]) if row[0] == 1 else game.TREE_SHOOT[row[1]])
+		var key: String = game.studio.BOSS_KEYS[row[0]]
+		var reel: RefCounted = game.studio.boss_reel(key)
+		var release: Dictionary = reel.frame(row[3], 0.0, row[4] - 1)
+		game.attack_time = launch - 0.001
+		_expect(game.enemies.is_empty() and game.studio.boss_frame(key, false) != release,
+			"%s does not release early" % row[3])
+		game._update_attack(0.002)
+		_expect(game.enemies.size() == 1 and game.enemies[0].kind == row[5]
+			and game.studio.boss_frame(key, false) == release,
+			"%s releases on cel %d" % [row[3], row[4]])
+		if row[3] == "attack_throw_high":
+			var sprite: Rect2 = game.studio.boss_sprite_rect(reel.frame("telegraph_high", 0.0, 7))
+			_expect(game.enemies[0].p == sprite.position + Vector2(222, 174) * 0.5,
+				"the pink card launches from the center of the final held drawing")
+			for i in 20:
+				game._update_enemies(1.0 / 60.0)
+			_expect(game.enemies[0].p.y == game.stack_lane(game.STACK_PINK_TIER).y and game.enemies[0].v.y == 0.0,
+				"the pink card joins its warned lane after the throw")
+		var clip: Dictionary = reel.clips[row[3]]
+		game.attack_time = launch + clip.duration - game.studio._cel_start(reel, row[3], row[4]) - 0.001
+		_expect(game.studio.boss_frame(key, false) == clip.frames.back(),
+			"%s plays through its final follow-through cel" % row[3])
+	game.starting_phase = 0
+	game.start_fight()
+	game.intro = 0.0
+	var stack: RefCounted = game.studio.boss_reel("stack")
+	for i in range(stack.clips.telegraph_low.frames.size()):
+		var age: float = game.studio._cel_start(stack, "telegraph_low", i + 1) + 0.001
+		game.attack_time = game.stack_pop_times()[0] - stack.clips.telegraph_low.duration + age
+		game.attack_index = 3 if game.attack_time >= 0.66 else 2
+		game.tower.assign([{"tier": 2, "pink": false}])
+		_expect(game.studio.boss_frame("stack", false) == stack.frame("telegraph_low", 0.0, i),
+			"the opening low tell plays cel %d of its full 14-tick clip" % (i + 1))
+	var drop: float = game.studio.overflow_release_age(game.STACK_OVERFLOW_TELL)
+	var mark := {"kind": "overflow", "age": drop + 0.001, "tell": game.STACK_OVERFLOW_TELL}
+	_expect(game.studio._floor_attack_frame(stack, mark) == stack.frame("attack_overflow", 0.0, 9),
+		"Overflow drops the bookend on the authored fling cel")
+	mark.age = mark.tell
+	_expect(game.studio._floor_attack_frame(stack, mark) == stack.frame("attack_overflow", 0.0, 12),
+		"Overflow lands while Stack is still in follow-through")
+	game.starting_phase = 1
+	game.start_fight()
+	game.intro = 0.0
+	game.attack_index = 1
+	game.queue_followup = game.QUEUE_FREIGHT_FIRST
+	game.attack_time = game.QUEUE_FREIGHT_FIRST - 0.001
+	game.queue_freight_time = game.attack_time
+	game.queue_freight_tell = true
+	var queue: RefCounted = game.studio.boss_reel("queue")
+	game._update_attack(0.002)
+	_expect(game.enemies.size() == 1 and game.enemies[0].kind == "freight"
+		and game.studio.boss_frame("queue", false) == queue.frame("attack_enqueue", 0.0, 7),
+		"Low Freight launches on its own shove and does not overlap an enqueue")
+	_expect(game.queue_launch_time(1) > game.attack_time + game.QUEUE_SHOVE_RECOVERY,
+		"the next porter waits for the freight follow-through")
+	var tree: RefCounted = game.studio.boss_reel("binary_tree")
+	for row in [["root", "attack_root", 5, 0.60], ["stomp", "attack_stomp", 8, 0.70]]:
+		mark = {"kind": row[0], "age": row[3], "tell": row[3]}
+		_expect(game.studio._floor_attack_frame(tree, mark) == tree.frame(row[1], 0.0, row[2] - 1),
+			"%s reaches the contact cel at the first floor strike" % row[1])
+	game.starting_phase = 0
+	game.start_fight()
+	game.exam_remaining = deadline
+
+
 func _check_tree_sweep_warning(game: Node) -> void:
 	var deadline: float = game.exam_remaining
 	game.starting_phase = 2
+	game.start_fight()
+	game.intro = 0.0
+	game._update_attack(game.TREE_SHOOT[0])
+	var tree: RefCounted = game.studio.boss_reel("binary_tree")
+	var release: Dictionary = tree.frame("attack_nodes", 0.0, 3)
+	var launch: Vector2 = game.studio.boss_sprite_rect(release).position + Vector2(148, 326) * 0.5
+	_expect(game.studio.boss_frame("binary_tree", false) == release and game.enemies.back().p == launch,
+		"the first Tree seed launches just ahead of the open hand on cast cel four")
+	game.boss_hp = game.PHASE_HP[2] * 0.29
+	game.attack_time = 0.0
+	game.attack_index = 0
+	_expect(game.studio.boss_frame("binary_tree", false) == tree.frame("desperation", game.clock),
+		"the Tree uses its authored desperation loop below 30 percent health")
+	game._mark_floor("stomp", 390.0, 148.0, 0.70)
+	_expect(game.studio.boss_frame("binary_tree", false) == tree.frame("attack_stomp", 0.0),
+		"Rebalance selects the authored stomp pose")
+	game.floor_marks.clear()
+	game._mark_floor("root", 390.0, 29.0, 0.60)
+	_expect(game.studio.boss_frame("binary_tree", false) == tree.frame("attack_root", 0.0),
+		"Root Traversal selects the authored root pose")
+	game.victory_timer = game.KNOCKOUT_DURATION[2]
+	_expect(game.studio.boss_frame("binary_tree", true) == tree.frame("boss_knockout", 0.0),
+		"Tree knockout starts on the authored collapse")
+	game.victory_timer -= 1.25
+	_expect(game.studio.boss_frame("binary_tree", true) == tree.frame("boss_knockout_dazed", 0.0),
+		"Tree knockout holds a looping dazed pose after the 30-tick collapse")
 	game.start_fight()
 	game.intro = 0.0
 	game.attack_cycle = 1
@@ -926,6 +1201,8 @@ func _check_tree_sweep_warning(game: Node) -> void:
 	game._update_attack(game.TREE_SWEEP_WINDUP)
 	_expect(game.tree_sweep_warning() == game.TreeSweepTell.WAIT and game.enemies.back().p == game.tree_socket(1),
 		"WAIT persists when the floor seed launches")
+	_expect(game.studio.boss_frame("binary_tree", false) == tree.frame("attack_sweep", 0.0, 4),
+		"Branch Sweep releases with its own authored pose")
 	game.enemies.back().p.x = 702.0
 	game.position_in_arena.x = 620.0
 	_expect(game.tree_sweep_warning() == game.TreeSweepTell.JUMP, "an approaching seed prompts JUMP")
@@ -962,6 +1239,114 @@ func _check_tree_sweep_warning(game: Node) -> void:
 	game.exam_remaining = deadline
 
 
+func _check_upgraded_attacks(game: Node) -> void:
+	game.starting_phase = 0
+	game.start_fight()
+	game.intro = 0.0
+	game.position_in_arena.x = 150.0
+	var deadline_before_lesson: float = game.exam_remaining
+	var overlapping_jump := false
+	for tick in 310:
+		game._physics_process(1.0 / 60.0)
+		if game.attack_index == 3 and game.attack_windup() > 0.0 and game.enemies.any(func(e: Dictionary) -> bool:
+			return e.get("jump_tutorial", false) and e.p.x >= 150.0 and game._tree_sweep_in_jump_range(e)):
+			overlapping_jump = game.tree_sweep_warning() == game.TreeSweepTell.JUMP
+			break
+	_expect(overlapping_jump, "the approaching Stack tutorial block keeps JUMP during the next binder windup")
+	game.exam_remaining = deadline_before_lesson
+	var deadline: float = game.exam_remaining
+	for phase in [0, 1]:
+		for x in [150.0, 620.0]:
+			game.starting_phase = phase
+			game.start_fight()
+			game.intro = 0.0
+			game.lesson_tries = game.PARRY_LESSON_TRIES
+			game.jump_lesson = game.STACK_JUMP_END
+			game.position_in_arena.x = x
+			if phase == 1:
+				game.attack_index = 1
+				game.queue_followup = 40.0
+				game.queue_freight_time = game.QUEUE_FREIGHT_FIRST - game.FLOOR_TELL - 0.02
+			var cue := -1
+			var passed := false
+			for tick in 220:
+				game._physics_process(1.0 / 60.0)
+				if cue < 0 and game.tree_sweep_warning() == game.TreeSweepTell.JUMP:
+					cue = tick
+				if cue >= 0 and tick == cue + 11:
+					Input.action_press("jump")
+					game.pending_jump = true
+				if game.enemies.any(func(e: Dictionary) -> bool: return e.get("floor_sweep", false) and e.p.x < x - 45.0):
+					passed = true
+					break
+			Input.action_release("jump")
+			_expect(cue >= 0 and passed and game.hp == 3, "200 ms jump after the floor cue clears %s at x=%d" % [game.PHASES[phase], x])
+	for kind in ["overflow", "root", "stomp", "seed_landing"]:
+		for evade in [false, true]:
+			game.starting_phase = 0 if kind == "overflow" else 2
+			game.start_fight()
+			game.intro = 0.0
+			game.position_in_arena.x = 390.0
+			game.crouched = true
+			var width := 148.0 if kind == "stomp" else 38.0
+			game._mark_floor(kind, game.position_in_arena.x, width, game.FLOOR_TELL)
+			game._update_floor_marks(0.59)
+			_expect(game.hp == 3 and game.floor_marks.front().age < game.FLOOR_TELL, "%s warns without doing damage" % kind)
+			if evade:
+				game.position_in_arena.x -= width + 20.0
+			game._update_floor_marks(0.02)
+			_expect(game.hp == (3 if evade else 2), "%s only hurts inside its locked floor mark" % kind)
+	game.starting_phase = 2
+	game.start_fight()
+	game.intro = 0.0
+	game.boss_hp = game.PHASE_HP[2] * 0.29
+	game._update_attack(game.TREE_ROOT_TIME + 0.01)
+	_expect(game.tree_rebalanced and game.floor_marks.size() == 1 and game.floor_marks.front().kind == "stomp",
+		"below 30 percent HP, Rebalance replaces a root pass")
+	game.floor_marks.clear()
+	game._next_attack_cycle()
+	game._update_attack(game.TREE_ROOT_TIME + 0.01)
+	_expect(game.floor_marks.size() == 4 and game.floor_marks.all(func(m: Dictionary) -> bool: return m.kind == "root"),
+		"Rebalance only happens once; normal root traversal resumes")
+	for offset in [36.0, 42.0]:
+		game.start_fight()
+		game.intro = 0.0
+		game.position_in_arena = Vector2(390.0 + offset, game.GROUND)
+		game._mark_floor("root", 390.0, game.TREE_ROOT_HALF_WIDTH, game.FLOOR_TELL)
+		game._update_floor_marks(game.FLOOR_TELL)
+		_expect(game.hp == (2 if offset < 41.0 else 3), "the Root Traversal footprint covers 41 pixels on either side")
+	for x in [32.0, 390.0, game.ARENA_END]:
+		game.start_fight()
+		game.intro = 0.0
+		game.position_in_arena.x = x
+		game._update_attack(game.TREE_ROOT_TIME)
+		var marks: Array = game.floor_marks
+		_expect(marks.size() == 4 and marks.front().x >= 32.0 and marks.back().x <= game.ARENA_END
+			and marks.any(func(m: Dictionary) -> bool: return is_equal_approx(m.x, x)),
+			"root traversal stays inside the arena and marks Sipu at x=%d" % x)
+		for i in range(1, marks.size()):
+			var separation: float = marks[i].x - marks[i - 1].x
+			var covered: float = marks[i].width + marks[i - 1].width + 24.0
+			_expect(separation - covered >= 24.0 and marks[i].tell >= 0.60
+				and is_equal_approx(marks[i - 1].age - marks[i].age, game.TREE_ROOT_STAGGER),
+				"adjacent root footprints leave a dry gap with separate 600 ms tells")
+		var root_reel: RefCounted = game.studio.boss_reel("binary_tree")
+		var last_root: Dictionary = marks.back().duplicate()
+		last_root.age = last_root.tell
+		var final_eruption: Dictionary = game.studio._floor_attack_frame(root_reel, last_root)
+		_expect(not final_eruption.is_empty() and final_eruption != root_reel.clips.attack_root.frames.back(),
+			"the final root erupts during the same plant, before its last cel")
+	game.attack_time = game.TREE_SHOOT[1] - 0.59
+	var windup: float = game.attack_windup()
+	var tree: RefCounted = game.studio.boss_reel("binary_tree")
+	var tell: Dictionary = tree.frame("telegraph", windup * tree.clips.telegraph.duration)
+	_expect(windup > 0.0 and game.studio.boss_frame("binary_tree", false) == tell,
+		"the second seed cast warns at least 590 ms before release even while root marks remain")
+	game.starting_phase = 0
+	game.exam_remaining = deadline
+	game.start_fight()
+
+
 func _check_fairness(game: Node) -> void:
 	game.start_fight()
 	game.intro = 0.0
@@ -978,7 +1363,8 @@ func _check_fairness(game: Node) -> void:
 	var practice: Dictionary = game.enemies[0]
 	game._spawn_stack_block(game.STACK_PINK_TIER, "block", true)
 	var live: Dictionary = game.enemies[1]
-	_expect(practice.p == live.p and practice.v == live.v and practice.radius == live.radius, "practice uses the real pink block's lane, distance, radius and speed")
+	_expect(practice.p == game.stack_lane(game.STACK_PINK_TIER) and practice.v.x == live.v.x
+		and practice.radius == live.radius, "practice uses the live pink block's travel lane, radius and horizontal speed")
 	game.enemies.clear()
 	game.parries = 1
 	game._update_parry_lesson(game.STACK_JUMP_LAUNCH + 0.01)
@@ -1045,6 +1431,22 @@ func _check_fairness(game: Node) -> void:
 	game._cancel_small_projectiles(Vector2(170, 200), Vector2(230, 200), 13.0)
 	_expect(game.enemies.map(func(enemy: Dictionary) -> String: return enemy.kind) == ["orb", "node"],
 		"EX clears small red projectiles without clearing walkers or consuming pink parries")
+	game.enemies.clear()
+	game.floor_marks.clear()
+	game.spawn_enemy(Vector2(500, 285), Vector2(-200, 100), "seed", true, 12, 1)
+	game.enemies.back().lob_seed = true
+	game.enemies.back().age = game.SPLIT_TIME - 0.01
+	game._update_enemies(1.0 / 60.0)
+	var red_seed: Dictionary = game.enemies.front()
+	var saved_position: Vector2 = game.position_in_arena
+	game.position_in_arena = Vector2(game.floor_marks.front().x, game.GROUND)
+	game._cancel_small_projectiles(red_seed.p - Vector2(1, 0), red_seed.p + Vector2(1, 0), 60.0)
+	var pre_landing_hp: int = game.hp
+	game._update_floor_marks(game.TREE_SEED_LANDING_TIME)
+	_expect(game.enemies.size() == 1 and game.enemies.front().pink and game.floor_marks.size() == 1
+		and game.hp == pre_landing_hp, "EX removes only the canceled seed's landing strike")
+	game.position_in_arena = saved_position
+	game.floor_marks.clear()
 	_expect(game.SUPER_ICON_BOUNDS.has_point(game.super_origin) and game.SUPER_BEAM_OFFSET == 0.0,
 		"Ultimate logo origin is clamped on screen in game space and the beam starts behind its centre")
 	var saved := {}

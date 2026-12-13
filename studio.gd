@@ -22,7 +22,7 @@ const BODY := preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
 const FILM := preload("res://film.gdshader")
 
 const CAMPUS := preload("res://assets/art/bg/bg_far.png")
-const BLANK_PANEL := preload("res://assets/art/ui/blank_panel.png")
+const LOADOUT_PORTRAIT := "loadout_sipu"
 const BALL_CENTER := Vector2(0, -62)
 const MENU_PLAY := Rect2(377, 415, 206, 111)
 const BOSS_CARDS := [Rect2(70, 94, 260, 360), Rect2(350, 94, 260, 360), Rect2(630, 94, 260, 360)]
@@ -39,6 +39,8 @@ const PRIMARY := Rect2(284, 374, 188, 46)
 const SECONDARY := Rect2(488, 374, 188, 46)
 const DEFEAT_ACTIONS := [Rect2(300, 373, 128, 41), Rect2(532, 373, 128, 41)]
 const VOLUME_CONTROLS := [Rect2(305, 307, 163, 38), Rect2(492, 307, 163, 38)]
+const PAUSE_OPTIONS := [Rect2(287, 278, 122, 30), Rect2(419, 278, 122, 30), Rect2(551, 278, 122, 30)]
+const CONTROLS_BACK := Rect2(386, 374, 188, 46)
 const COMIC_PAGE := Rect2(60, 9, 840, 472.5)
 const COMIC_PANELS := [
 	[Rect2(23, 34, 914, 233), Rect2(23, 278, 453, 228), Rect2(482, 278, 455, 228)],
@@ -58,6 +60,10 @@ var art := {}
 var snow := PackedVector2Array()
 var reel: RefCounted
 var boss_reels := {}
+var next_boss_key := ""
+var next_boss_reel: RefCounted
+var next_boss_ready := false
+var reel_tick := 0
 var fx := {}
 var fx_reel: RefCounted
 var button_ink_left: Dictionary = {}
@@ -85,6 +91,10 @@ var world: Node2D
 var film: ColorRect
 var arena_cache: Sprite2D
 var display_font := DISPLAY
+var loadout_portrait: Texture2D
+var loadout_portrait_pivot := Vector2.ZERO
+var loadout_portrait_path := ""
+var screen_textures := {}
 
 
 func _ready() -> void:
@@ -93,10 +103,6 @@ func _ready() -> void:
 	scale = Vector2(2, 2)
 	reel = Reel.new()
 	fx_reel = Reel.new(FX_MANIFEST)
-	for key in BOSS_KEYS:
-		boss_reels[key] = Reel.new(BOSS_MANIFEST, key)
-	_cache_boss_edges("stack")
-	_cache_boss_edges("binary_tree")
 	var sprites: Dictionary = Reel.read_manifest(FX_MANIFEST).get("sprites", {})
 	for key in sprites:
 		var entry: Dictionary = sprites[key]
@@ -108,6 +114,13 @@ func _ready() -> void:
 	var cards: Dictionary = ui_manifest.get("sprites", {})
 	for key in cards:
 		var path := UI_MANIFEST.get_base_dir().path_join(cards[key].file)
+		if key == LOADOUT_PORTRAIT:
+			loadout_portrait_path = path
+			loadout_portrait_pivot = Vector2(cards[key].pivot[0], cards[key].pivot[1])
+			continue
+		if key == "blank_panel" or key == "endterm_results" or key == "comic_skip_footer_textless" or key.begins_with("grade_") or key.begins_with("loadout_weapon_card_") or key.begins_with("modal_") or key.begins_with("defeat_button_frame_"):
+			screen_textures[key] = path
+			continue
 		if ResourceLoader.exists(path, "Texture2D"):
 			ui[key] = load(path)
 			if cards[key].has("nine_slice"):
@@ -126,6 +139,7 @@ func _ready() -> void:
 		snow.append(Vector2(rng.randf_range(0, 960), rng.randf_range(0, 450)))
 	world = get_script().new()
 	world.world_view = true
+	world.z_index = -2
 	world.show_behind_parent = true
 	world.game = game
 	world.art = art
@@ -137,16 +151,14 @@ func _ready() -> void:
 	world.ui = ui
 	add_child(world)
 	load_arena()
-	var layer := CanvasLayer.new()
-	layer.layer = 6
-	add_child(layer)
 	film = ColorRect.new()
 	film.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var material_for_film := ShaderMaterial.new()
 	material_for_film.shader = FILM
 	film.material = material_for_film
-	layer.add_child(film)
-	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	film.z_index = -1
+	film.size = Vector2(960, 540)
+	add_child(film)
 
 
 func load_title_layout(layout: Dictionary) -> void:
@@ -218,30 +230,36 @@ func request_view_update() -> void:
 
 func update_view() -> void:
 	view_update_pending = false
+	if game.state != "loadout":
+		loadout_portrait = null
+	if game.state != last_world_state:
+		for key in screen_textures:
+			ui.erase(key)
 	var weight: float = game.shake * game.shake / maxf(1.0, game.shake + 2.0)
 	var cross: Vector2 = game.shake_axis.orthogonal()
 	world.position = (game.shake_axis * cos(game.clock * 143.0) + cross * sin(game.clock * 171.0) * 0.35) * weight
 	world.visible = game.state not in ["title", "story", "boss_select"]
-	if game.state in ["story", "title", "loadout", "pause", "dead", "grade", "quit_confirm", "demo_end"]:
+	if game.state in ["story", "title", "loadout", "pause", "dying", "dead", "grade", "quit_confirm", "demo_end"]:
 		world.position = Vector2.ZERO
 	if painted_arena:
 		var target: float = clampf((game.position_in_arena.x - 320.0) * 0.065, -22, 22)
-		camera_x = lerpf(camera_x, target, 0.13) if world.visible and game.state != "loadout" and not low_detail else 0.0
+		if game.state != "dying":
+			camera_x = lerpf(camera_x, target, 0.13) if world.visible and game.state != "loadout" and not low_detail else 0.0
 		world.position.y += arena_floor_shift
 		if arena_cache == null:
 			arena.position.y = -arena_floor_shift
 			for layer in arena_layers:
 				if not is_zero_approx(layer.node.position.x - -camera_x * layer.parallax):
 					layer.node.position.x = -camera_x * layer.parallax
-	film.visible = game.film_enabled and game.state != "title" and not low_detail
-	if world.visible and (game.state in ["fight", "victory"] or last_world_state != game.state):
+	film.visible = game.film_enabled and world.visible and game.state != "dying" and not low_detail
+	if world.visible and (game.state in ["fight", "boss_knockout", "victory", "dying"] or last_world_state != game.state):
 		world.queue_redraw()
 	last_world_state = game.state
 	if game.state == "fight":
 		var key := [game.phase, game.hp, game.selected, game.boss_hp, game.cards, game.using_pad,
 			ceili(game.exam_remaining), game.swap_pulse > 0.0, game.super_bar_left,
-			maxf(0.0, game.need_card_hint - 1.25), fight_banner(), primary_fight_hint(),
-			secondary_fight_hint(), game.pad_debug_visible, game.last_pad_button]
+			maxf(0.0, game.need_card_hint - 1.25), fight_banner(),
+			fight_hint(), game.need_card_hint > 0.0, game.pad_debug_visible, game.last_pad_button]
 		if key != fight_overlay_key:
 			fight_overlay_key = key
 			queue_redraw()
@@ -251,9 +269,104 @@ func update_view() -> void:
 
 
 func _process(dt: float) -> void:
-	if world_view or low_detail:
+	if world_view:
 		return
-	_update_render_budget(dt, Engine.get_frames_per_second())
+	var now := Time.get_ticks_usec()
+	var wall_frame := now - reel_tick if reel_tick > 0 else 16667
+	reel_tick = now
+	_prepare_boss_reel(clampi(wall_frame / 4, 8000, 32000))
+	if not low_detail:
+		_update_render_budget(dt, Engine.get_frames_per_second())
+
+
+func _arrival_clips(phase: int) -> Array:
+	match phase:
+		0: return ["intro", "idle", "telegraph_low"]
+		1: return ["transition", "idle", "telegraph"]
+		_: return ["intro", "idle", "telegraph"]
+
+
+func _new_boss_reel(phase: int) -> RefCounted:
+	var order := _arrival_clips(phase)
+	order.append_array([["attack_throw_low", "attack_push", "hurt"],
+		["attack_enqueue", "hurt"], ["attack_nodes", "attack_root", "hurt"]][phase])
+	return Reel.new(BOSS_MANIFEST, BOSS_KEYS[phase], true, order)
+
+
+func _prepare_boss_reel(budget: int = 8000) -> void:
+	var phase: int = game.phase
+	var upcoming := ""
+	var arrival_only := false
+	match game.state:
+		"title", "story", "boss_select", "loadout":
+			boss_reels.clear()
+			if game.state == "loadout":
+				phase = game.starting_phase
+				upcoming = BOSS_KEYS[phase]
+		"fight":
+			var key: String = BOSS_KEYS[phase]
+			if boss_reels.has(key):
+				if not boss_reels[key].load_frames(budget):
+					return
+				if phase + 1 < BOSS_KEYS.size() and game.boss_hp <= game.PHASE_HP[phase] * 0.30:
+					phase += 1
+					upcoming = BOSS_KEYS[phase]
+					budget = mini(budget, 6000)
+					arrival_only = true
+				else:
+					return
+			else:
+				upcoming = key
+		"boss_knockout":
+			var outgoing: RefCounted = boss_reels.get(BOSS_KEYS[phase])
+			if outgoing != null:
+				outgoing.retain_clips(["idle", "boss_knockout"])
+			phase += 1
+			upcoming = BOSS_KEYS[phase]
+			arrival_only = true
+		"victory", "dying", "dead", "timeout":
+			upcoming = ""
+		_:
+			return
+	if upcoming != next_boss_key:
+		next_boss_key = upcoming
+		next_boss_ready = false
+		next_boss_reel = _new_boss_reel(phase) if not upcoming.is_empty() else null
+	if next_boss_reel != null:
+		var priority := _arrival_clips(phase)
+		next_boss_reel.load_frames(budget, priority if arrival_only else [])
+		next_boss_ready = next_boss_reel.clips_ready(priority)
+
+
+func finish_boss_arrival(phase: int) -> void:
+	var key: String = BOSS_KEYS[phase]
+	if key != next_boss_key:
+		next_boss_key = key
+		next_boss_reel = _new_boss_reel(phase)
+	next_boss_reel.load_frames(-1, _arrival_clips(phase))
+	next_boss_ready = true
+
+
+func boss_reel_ready(phase: int) -> bool:
+	if world_view:
+		return game.studio.boss_reel_ready(phase)
+	var key: String = BOSS_KEYS[phase]
+	return boss_reels.has(key) or (key == next_boss_key and next_boss_ready)
+
+
+func boss_reel(key: String) -> RefCounted:
+	if world_view:
+		return game.studio.boss_reel(key)
+	if not boss_reels.has(key):
+		boss_reels.clear()
+		if key == next_boss_key and next_boss_ready:
+			boss_reels[key] = next_boss_reel
+		else:
+			boss_reels[key] = Reel.new(BOSS_MANIFEST, key)
+		next_boss_key = ""
+		next_boss_reel = null
+		next_boss_ready = false
+	return boss_reels[key]
 
 
 func _update_render_budget(dt: float, fps: float) -> void:
@@ -321,6 +434,15 @@ func click(p: Vector2) -> void:
 				if DEFEAT_ACTIONS[i].has_point(p):
 					game.menu_choose(i)
 		"pause", "grade", "quit_confirm":
+			if game.state == "pause":
+				if game.pause_controls:
+					if CONTROLS_BACK.has_point(p):
+						game.menu_choose(4)
+					return
+				for i in PAUSE_OPTIONS.size():
+					if PAUSE_OPTIONS[i].has_point(p):
+						game.menu_choose(i + 4)
+						return
 			if PRIMARY.has_point(p):
 				game.menu_choose(0)
 			elif SECONDARY.has_point(p):
@@ -335,7 +457,14 @@ func _draw() -> void:
 	if world_view:
 		background()
 		if game.state not in ["title", "story", "boss_select", "loadout"]:
-			fight()
+			if game.state == "dying":
+				boss()
+				draw_rect(Rect2(-32, -32, 1024, 604), Color(0, 0, 0, 0.30))
+				draw_sipu_death()
+			else:
+				fight()
+		return
+	if game.state == "dying":
 		return
 	if game.state == "story":
 		book()
@@ -354,10 +483,10 @@ func _draw() -> void:
 	elif game.state == "boss_select":
 		boss_select_screen()
 	elif game.state == "loadout":
-		hero(Vector2(730, 456), 1, 3.1, true)
 		loadout_screen()
 	else:
-		hud()
+		if game.state not in ["grade", "demo_end"]:
+			hud()
 		if game.state == "fight":
 			var banner := fight_banner()
 			if not banner.is_empty():
@@ -369,7 +498,7 @@ func _draw() -> void:
 			ribbon("TIME'S UP!")
 		if game.state in ["pause", "dead", "grade", "quit_confirm", "demo_end"]:
 			dialog()
-	if game.pad_debug_visible:
+	if game.pad_debug_enabled and game.pad_debug_visible:
 		hint("Controller • Last button: " + game.last_pad_button, Vector2(480, 479))
 
 
@@ -457,62 +586,47 @@ func boss_select_screen() -> void:
 		var pose := "pressed" if pressed else ("hover" if hover else "normal")
 		draw_ui(BOSS_CARD_KEYS[i], r)
 		draw_ui("boss_select/boss_card_frame_" + pose, r)
-		hint("Full exam: phases 1–3" if i == 0 else "Starts mid-exam • Phase %d/3" % (i + 1), Vector2(r.get_center().x, 470))
+		center("Full exam" if i == 0 else "Start at phase %d" % (i + 1), Vector2(r.get_center().x, 473), 19, CREAM)
 	button(BOSS_BACK, "back", false)
-	center("← / →  SELECT   •   %s  CONFIRM   •   %s  BACK" %
-		(["A / X", "B"] if game.using_pad else ["ENTER / SPACE / Z", "ESC"]), Vector2(480, 510), 17, CREAM)
+	center("A: Confirm  •  B: Back" if game.using_pad else ("Click a boss to confirm" if game.using_pointer else
+		"Enter: Confirm  •  Esc: Back"), Vector2(480, 510), 18, CREAM)
 
 
 func loadout_screen() -> void:
 	draw_rect(Rect2(0, 0, 960, 540), Color(0.055, 0.044, 0.09, 0.24))
+	if loadout_portrait == null and not loadout_portrait_path.is_empty():
+		loadout_portrait = load(loadout_portrait_path)
+	if loadout_portrait != null:
+		var origin := Vector2(730, 456) - loadout_portrait_pivot * Reel.ART_SCALE
+		draw_texture_rect(loadout_portrait, Rect2(origin, loadout_portrait.get_size() * Reel.ART_SCALE), false)
 	draw_ui("loadout_panel", Rect2(52, 56, 498, 413))
-	if not draw_ui("title_logo", Rect2(190, 78, 227, 115)):
-		if art.has("title"):
-			draw_texture_rect(art.title, Rect2(140, 80, 327, 115), false)
-		else:
-			label("Crunch Before Christmas", Vector2(110, 150), 40, INK, true)
-	label("1–1  /  STARTING AT " + game.PHASES[game.starting_phase], Vector2(94, 210), 17, RED)
+	center("Loadout", Vector2(303, 154), 42, INK, true)
+	center("Start at " + game.PHASES[game.starting_phase].capitalize(), Vector2(303, 192), 21, RED)
 	var mouse := get_local_mouse_position()
 	for i in LOADOUT.size():
-		weapon_card(i, LOADOUT[i], game.loadout_focus == i or LOADOUT[i].has_point(mouse))
+		weapon_card(i, LOADOUT[i], LOADOUT[i].has_point(mouse) if game.using_pointer else game.loadout_focus == i)
 	button(START_EXAM, "start", game.loadout_focus == 2)
 	button(STORY, "prologue", game.loadout_focus == 3)
-	center("[%s]" % ("Y" if game.using_pad else "R"), Vector2(STORY.get_center().x, STORY.end.y + 5), 13, NAVY, true)
-	label("D-PAD: SELECT / CHANGE  •  A / X CONFIRM  •  B BACK" if game.using_pad else
-		"ARROWS: SELECT / CHANGE  •  ENTER / SPACE / Z CONFIRM  •  ESC BACK", Vector2(95, 438), 13, NAVY)
-	draw_ui("loadout_footer", Rect2(592, 461, 279, 32))
-	center(Reel.HERO.name.to_upper() + "   •   CS STUDENT", Vector2(732, 483), 17, CREAM)
-	center(control_summary(), Vector2(480, 522), 13, CREAM)
+	center("A: Confirm  •  B: Back  •  Y: Prologue" if game.using_pad else
+		("Click arrows to change weapons" if game.using_pointer else "Enter: Confirm  •  Esc: Back  •  R: Prologue"),
+		Vector2(303, 440), 16, NAVY)
 
 
 func weapon_card(slot: int, r: Rect2, focused: bool) -> void:
 	var weapon: int = game.loadout[slot]
-	var tint: Color = game.COLORS[weapon]
-	if focused:
-		plate(r.grow(3), GOLD, 3)
-	plate(r, CREAM, 2.5)
-	label("STARTING" if slot == 0 else "BACKUP", r.position + Vector2(12, 18), 13, RED, true)
+	draw_ui("loadout_weapon_card_focused" if focused else "loadout_weapon_card_normal", r)
+	label("STARTING" if slot == 0 else "BACKUP", r.position + Vector2(13, 20), 13, RED, true)
 	label(game.WEAPONS[weapon], r.position + Vector2(12, 39), 18, INK)
 	var lane := Rect2(r.position + Vector2(LOADOUT_ARROW, 48), Vector2(r.size.x - LOADOUT_ARROW * 2.0, 58))
-	draw_rect(lane, Color("#efe0c2"))
-	draw_rect(lane, Color(INK, 0.55), false, 1.5)
 	draw_weapon_preview(weapon, lane)
-	for k in [-1, 1]:
-		var tip := Vector2(r.position.x + LOADOUT_ARROW * 0.5 if k < 0 else r.end.x - LOADOUT_ARROW * 0.5, lane.get_center().y)
-		var arrow := PackedVector2Array([tip + Vector2(k * 7, 0), tip + Vector2(-k * 5, -10), tip + Vector2(-k * 5, 10)])
-		draw_colored_polygon(arrow, INK if focused else Color(INK, 0.6))
 	center(WEAPON_TAGLINES[weapon], Vector2(r.get_center().x, r.end.y - 14), 14, NAVY)
-	draw_line(Vector2(r.position.x + 16, r.end.y - 30), Vector2(r.end.x - 16, r.end.y - 30), Color(tint.darkened(0.35), 0.7), 2)
 
 
 ## Loops a few shots of `weapon` across `lane` using the same art and the same
 ## pattern (fan, homing curve, lob and bounce) the weapon has in a fight.
 func draw_weapon_preview(weapon: int, lane: Rect2) -> void:
 	var muzzle := Vector2(lane.position.x + 10, lane.get_center().y + (12.0 if weapon == 3 else 0.0))
-	var target := Vector2(lane.end.x - 16, lane.get_center().y)
-	draw_line(target + Vector2(0, -15), target + Vector2(0, 15), Color(INK, 0.35), 2)
-	draw_arc(target, 9, 0, TAU, 20, Color(RED, 0.7), 2.5, true)
-	draw_circle(target, 3, Color(RED, 0.7))
+	var target := Vector2(lane.end.x - 15, lane.position.y + 29)
 	# Dotted guide of the pattern, so a still frame still shows fan / curve / lob.
 	if weapon != 0:
 		for k in (5 if weapon == 1 else 1):
@@ -650,12 +764,13 @@ func draw_page_turn(previous: Texture2D) -> void:
 
 func book_controls() -> void:
 	var r := Rect2(255, 486, 450, 25)
-	draw_ui("comic_skip_footer", r)
+	draw_ui("comic_skip_footer_textless", r)
 	if game.story_hold > 0.0:
 		var width: float = (r.size.x - 10.0) * clampf(game.story_hold / game.STORY_SKIP, 0.0, 1.0)
-		draw_rect(Rect2(r.position + Vector2(5, 3), Vector2(width, 19)), GOLD)
-	var controls := "A / X ADVANCE   •   HOLD A OR X / B TO SKIP" if game.using_pad else "SPACE / Z / ENTER / CLICK ADVANCE   •   HOLD OR ESC TO SKIP"
-	center(controls, Vector2(480, 503), 15, INK)
+		draw_rect(Rect2(r.position + Vector2(5, 22), Vector2(width, 2)), GOLD)
+	var controls := "A: Next  •  B or hold A: Skip" if game.using_pad else (
+		"Click: Next  •  Hold click: Skip" if game.using_pointer else "Space: Next  •  Esc or hold Space: Skip")
+	center(controls, Vector2(480, 503), 18, INK)
 
 
 func wrap_caption(value: String, width: float, size: int) -> Array[String]:
@@ -664,7 +779,7 @@ func wrap_caption(value: String, width: float, size: int) -> Array[String]:
 		var line := ""
 		for word in block_line.split(" "):
 			var next := word if line.is_empty() else line + " " + word
-			if not line.is_empty() and BODY.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+			if not line.is_empty() and text_width(BODY, next, size) > width:
 				lines.append(line)
 				line = word
 			else:
@@ -728,11 +843,16 @@ func fight() -> void:
 		draw_line(mark, mark + Vector2(5, -4), GOLD.darkened(0.31), 2, true)
 	oval(Vector2(game.position_in_arena.x, 451), Vector2(25, 5), Color(0.09, 0.05, 0.1, 0.45))
 	boss()
+	if game.phase == 2 and game.tree_rebalanced and game.state == "fight":
+		var age: float = fposmod(game.attack_time, 4.0)
+		var leaf := Vector2(574.0 - age * 12.0, 180.0 + age * 62.0)
+		if not draw_fx("tree_rebalance_leaf", leaf, 0.0, 0.0, 0.7):
+			oval(leaf, Vector2(5, 3), GREEN.lightened(0.42))
 	if game.phase == 1:
 		for side in [Vector2(game.QUEUE_GATE, 455), Vector2(game.QUEUE_ENTRY.x, 455)]:
 			draw_line(side - Vector2(20, 0), side + Vector2(20, 0), GOLD, 2, true)
-		center("OUT", Vector2(game.QUEUE_GATE, 474), 13, CREAM)
-		center("IN", Vector2(game.QUEUE_ENTRY.x, 474), 13, CREAM)
+		queue_lane_label("OUT", Vector2(maxf(70, game.QUEUE_GATE), 397))
+		queue_lane_label("IN", Vector2(game.QUEUE_ENTRY.x, 376))
 	if game.phase == 2 and game.attack_windup() > 0.0:
 		var origin: Vector2 = game.tree_socket(game.attack_index)
 		draw_arc(origin, 8 + game.attack_windup() * 9, 0, TAU, 25, GOLD, 3, true)
@@ -746,11 +866,18 @@ func draw_stack_tower(pink: bool) -> void:
 		var p: Vector2 = game.stack_position(item.tier, top)
 		if item.pink != pink or item.get("parried", false):
 			continue
+		if top and item.pink and stack_card_is_held():
+			continue
 		if top:
 			draw_arc(p, 21, 0, TAU, 24, GOLD, 3.0, true)
 		draw_stack_block("stack_block", p, item.tier, item.pink)
 		if item.pink:
 			star(p + Vector2(22, 0), 6, GOLD)
+
+
+func stack_card_is_held() -> bool:
+	return game.phase == 0 and game.attack_index == 4 and game.attack_windup() > 0.0 \
+		and not _stack_tell_frame(boss_reel("stack"), game.attack_index, game.attack_time).is_empty()
 
 
 func draw_combat_layers() -> void:
@@ -761,7 +888,7 @@ func draw_combat_layers() -> void:
 	draw_muzzle()
 	draw_feedback()
 	for e in game.enemies:
-		if not e.pink and e.kind not in ["node", "orb", "seed"]:
+		if not e.pink and e.kind not in ["node", "orb", "seed", "freight", "sweep"] and not e.get("floor_sweep", false):
 			draw_enemy(e)
 	draw_fight_tells()
 	draw_fighter_effects()
@@ -771,12 +898,13 @@ func draw_combat_layers() -> void:
 			draw_enemy(e)
 			if e.orb_caster and not e.fired:
 				queue_orb_tell(e)
-		elif e.kind in ["orb", "seed"] and not e.pink:
+		elif (e.kind in ["orb", "seed", "freight", "sweep"] or e.get("floor_sweep", false)) and not e.pink:
 			draw_enemy(e)
 	if game.queue_opening_warning():
 		queue_entry_tell()
-	if game.queue_floor_tell:
-		draw_lane_arrow(game.QUEUE_ENTRY - Vector2(75, 0))
+	for mark in game.floor_marks:
+		if mark.age >= 0.0:
+			draw_floor_mark(mark)
 	draw_stack_tower(true)
 	for e in game.enemies:
 		if e.pink:
@@ -793,13 +921,66 @@ func draw_tree_sweep_tell() -> void:
 		draw_lane_action(badge, "JUMP" if jump_now else "WAIT", paper)
 
 
+func draw_floor_mark(mark: Dictionary) -> void:
+	var p := Vector2(mark.x, game.GROUND)
+	var active: bool = mark.age >= mark.tell
+	var age: float = mark.age - mark.tell if active else mark.age
+	var width: float = mark.width + 12.0
+	if not active:
+		var footprint := p + Vector2(0, 5.0 if mark.kind == "root" else 0.0)
+		draw_line(footprint - Vector2(width, 0), footprint + Vector2(width, 0), INK, 10, true)
+		draw_line(footprint - Vector2(width, 0), footprint + Vector2(width, 0), GOLD, 5, true)
+		match mark.kind:
+			"overflow":
+				draw_fx("stack_overflow_marker", p)
+				var release := overflow_release_age(mark.tell)
+				if age >= release:
+					var drop := p - Vector2(0, 200.0 * (1.0 - inverse_lerp(release, mark.tell, age)))
+					if not draw_projectile("", drop, (age - release) * 5.0, "stack_bookend", age - release):
+						plate(Rect2(drop - Vector2(18, 24), Vector2(36, 48)), RED, 4)
+						draw_line(drop + Vector2(-9, 10), drop + Vector2(8, -12), GOLD, 4, true)
+			"root":
+				if not draw_projectile("", p, 0.0, "tree_root_crack", age):
+					draw_root_crack(p, width, age / mark.tell)
+			"stomp":
+				draw_rect(Rect2(p - Vector2(width, 30), Vector2(width * 2.0, 30)), Color(RED, 0.28))
+		if mark.kind != "seed_landing":
+			var label_pos := Vector2(clampf(p.x, 35.0, 925.0), p.y - 10.0 if mark.kind == "root" else p.y + 12.0)
+			draw_lane_action(label_pos, "MOVE")
+		return
+	var inked := false
+	match mark.kind:
+		"overflow":
+			inked = draw_projectile("", p, 0.0, "stack_overflow_burst", age)
+		"root":
+			inked = draw_projectile("", p, 0.0, "tree_root_eruption", age)
+		"stomp":
+			inked = draw_projectile("", p, 0.0, "tree_stomp_shockwave", age)
+	if not inked:
+		var lift := sin(clampf(age * 3.0, 0.0, 1.0) * PI)
+		var height := (58.0 if mark.kind == "root" else 24.0) * lift
+		draw_colored_polygon(PackedVector2Array([p - Vector2(width, 0), p - Vector2(width * 0.35, height * 0.7), p - Vector2(0, height), p + Vector2(width, 0)]), RED)
+		draw_line(p - Vector2(width, 0), p + Vector2(width, 0), INK, 4, true)
+
+
+func draw_root_crack(p: Vector2, width: float, progress: float) -> void:
+	var seam := PackedVector2Array([p + Vector2(-width, -3), p + Vector2(-width * 0.57, -10),
+		p + Vector2(-width * 0.23, -3), p + Vector2(width * 0.14, -13),
+		p + Vector2(width * 0.50, -6), p + Vector2(width, -11)])
+	var glow := GOLD.lerp(CREAM, clampf(progress, 0.0, 1.0))
+	draw_polyline(seam, INK, 9.0, true)
+	for branch in [[1, Vector2(9, -11)], [2, Vector2(-7, 13)], [3, Vector2(-6, -10)], [4, Vector2(8, 12)]]:
+		var joint: Vector2 = seam[branch[0]]
+		draw_line(joint, joint + branch[1], INK, 7.0, true)
+		draw_line(joint, joint + branch[1], glow, 2.5, true)
+	draw_polyline(seam, glow, 3.0, true)
+
+
 func draw_fight_tells() -> void:
 	if game.phase == 0 and game.attack_windup() > 0.0:
-		if game.jump_lesson >= 0.0 and game.jump_lesson < game.STACK_JUMP_LAUNCH:
-			stack_lane_tell({"tier": 2, "pink": false})
-		elif not game.tower.is_empty():
+		if not game.tower.is_empty():
 			var top: Dictionary = game.tower.back()
-			if not top.get("parried", false):
+			if top.pink and not top.get("parried", false):
 				stack_lane_tell(top)
 	if game.phase == 2:
 		for e in game.enemies:
@@ -814,13 +995,50 @@ func draw_fighter_effects() -> void:
 			hero(game.position_in_arena - Vector2(game.dash_dir * 16 * i, 0), game.dash_dir, 1.0, false, 0.22 / i)
 	if game.hurt_stun > 0.0 or game.dash > 0.0 or game.super_charge > 0.0 or game.super_beam > 0.0 or game.state == "dead" or game.invulnerable < 0.22 or int(game.clock * 19) % 2 == 0:
 		hero(game.position_in_arena, game.facing, 1.0, false)
-	if game.state == "dead" and game.defeat_time < 1.3:
-		reel_pose(reel.frame("death", 0.0), game.position_in_arena - Vector2(0, 45 + game.defeat_time * 65),
-			game.facing, Vector2.ONE, 1.0, maxf(0.0, 0.85 - game.defeat_time * 0.55))
 	for i in range(0, game.effects.size(), 4 if low_detail else 1):
 		draw_ink_particle(game.effects[i])
 	if game.super_charge > 0.0 or game.super_beam > 0.0:
 		draw_ultimate()
+
+
+func death_body_position() -> Vector2:
+	var age: float = game.defeat_time * 24.0
+	var fall := smoothstep(2.0, 13.0, age)
+	return Vector2(game.death_origin.x, lerpf(game.death_origin.y, game.GROUND, fall))
+
+
+func draw_sipu_death() -> void:
+	var tick: float = game.defeat_time * 24.0
+	var body := death_body_position()
+	var direction: float = game.facing
+	var frame: Dictionary = reel.frame("defeat", maxf(0.0, tick - 2.0) / 24.0)
+	if reel.clips.get("defeat", {}).get("frames", []).size() < 2 and tick < 13.0:
+		frame = reel.frame("hurt", maxf(0.0, tick - 2.0) / 24.0)
+	reel_pose(frame, body, direction, Vector2.ONE, 1.0, 1.0)
+	if tick < 2.0:
+		star(body - Vector2(-direction * 17.0, 43), 17, CREAM)
+	if tick < 16.0 or tick >= 48.0:
+		return
+	var socket: Vector2 = body + Vector2(3.0 * direction, -50.0) * reel.sprite_scale
+	var travel := smoothstep(22.0, 45.0, tick)
+	var rise := Vector2(lerpf(socket.x, clampf(socket.x, 62.0, 898.0), travel), maxf(75.0, socket.y - 145.0 * travel))
+	var clip := "death" if tick < 22.0 else ("death_rise" if tick < 38.0 else "death_exit")
+	var age := (tick - (16.0 if tick < 22.0 else (22.0 if tick < 38.0 else 38.0))) / 24.0
+	var ghost: Dictionary = reel.frame(clip, age)
+	if clip == "death" and reel.clips.get("death", {}).get("frames", []).size() == 1:
+		ghost = {}
+	if not ghost.is_empty():
+		reel_pose(ghost, rise, direction, Vector2.ONE, 1.0, 1.0)
+	elif tick >= 38.0:
+		var fade := 1.0 - (tick - 38.0) / 10.0
+		star(rise + Vector2(-16, -9) * (2.0 - fade), 12 * fade, Color("#87e3ec", fade))
+		star(rise + Vector2(15, 5) * (2.0 - fade), 8 * fade, Color(CREAM, fade))
+	else:
+		rise.x += sin(tick * 0.52) * 3.0 * travel
+		var fallback: Dictionary = reel.frame("death", 0.0)
+		if not fallback.is_empty():
+			reel_pose(fallback, rise + Vector2(0, 58), direction, Vector2.ONE, 1.0, 1.0)
+		draw_arc(rise - Vector2(0, 22), 15, PI, TAU, 20, CREAM, 2.5, true)
 
 
 ## Pseudo-random 0..1 that changes 12 times a second: the "line boil" of
@@ -882,7 +1100,14 @@ func draw_enemy(e: Dictionary) -> void:
 		draw_arc(e.p, outline, 0, TAU, 24, INK, 6, true)
 		draw_arc(e.p, outline, 0, TAU, 24, PINK.lightened(0.5) if e.pink else GOLD, 3, true)
 	if e.kind in ["block", "practice"]:
-		draw_stack_block(e.get("stack_sprite", "stack_throw_block"), e.p, e.stage, e.pink)
+		var clip := "stack_pink_card" if e.pink else "stack_floor_binder"
+		var origin: Vector2 = e.p if e.pink else Vector2(e.p.x, game.GROUND)
+		if not draw_projectile("", origin, 0.0, clip, e.age):
+			draw_stack_block("stack_throw_block", e.p, e.stage, e.pink)
+		else:
+			center(str(e.stage + 1), e.p + Vector2(0, 4), 12, CREAM, true)
+		if e.age < 0.25 and e.kind != "practice":
+			draw_projectile("", e.p, 0.0, "stack_launch_accent", e.age)
 		if e.kind == "practice":
 			draw_arc(e.p, 21 + sin(game.clock * 9.0) * 3.0, 0, TAU, 28, PINK, 2.5, true)
 	elif e.kind == "node":
@@ -900,19 +1125,31 @@ func draw_enemy(e: Dictionary) -> void:
 			var charge := inverse_lerp(game.QUEUE_ORB_CHARGE_AGE, game.QUEUE_ORB_FIRE_AGE, e.age)
 			draw_circle(e.p, e.radius + 7.0 + charge * 5.0, Color(GOLD, 0.30 + charge * 0.35), true, -1.0, true)
 		var half := Vector2(e.radius, e.radius)
-		if not draw_fx("queue_red_box", e.p, e.radius * 2.5):
+		var clip := "queue_porter_walk"
+		var age: float = e.age
+		if charging:
+			clip = "queue_porter_charge"
+			age -= game.QUEUE_ORB_CHARGE_AGE
+		elif e.fired and e.age < game.QUEUE_ORB_FIRE_AGE + maxf(game.QUEUE_ORB_RECOVERY, projectile_clip_duration("queue_porter_recoil")):
+			clip = "queue_porter_recoil"
+			age -= game.QUEUE_ORB_FIRE_AGE
+		var drawn := draw_projectile("", Vector2(e.p.x, game.GROUND), 0.0, clip, age)
+		if not drawn and not draw_fx("queue_red_box", e.p, e.radius * 2.5):
 			plate(Rect2(e.p - half, half * 2), c, 3)
 		var badge: Vector2 = e.p + Vector2(0, 1)
 		var leaving: bool = e.p.x - game.QUEUE_GATE < 44.0
 		draw_circle(badge, 11, GOLD if leaving or e.orb_caster else CREAM, true, -1, true)
 		draw_circle(badge, 9, INK, true, -1, true)
 		center(str(e.stage + 1), badge + Vector2(0, 5), 16, GOLD if leaving or e.orb_caster else CREAM, true)
-		for k in [-1, 1]:
-			var tilt: float = sin(e.age * 19 + k) * 7
-			draw_line(e.p + Vector2(k * 8, 15), e.p + Vector2(k * 8 + tilt, 24), INK, 4, true)
+		if not drawn:
+			for k in [-1, 1]:
+				var tilt: float = sin(e.age * 19 + k) * 7
+				draw_line(e.p + Vector2(k * 8, 15), e.p + Vector2(k * 8 + tilt, 24), INK, 4, true)
 	elif e.kind == "seed":
 		var sprite := "tree_parry_node" if e.pink else "tree_red_node"
-		if not draw_fx(sprite, e.p, 0.0, e.v.angle(), 1.0, e.pink):
+		var drawn := draw_projectile("", e.p, e.v.angle(), "tree_seed_spin_pink" if e.pink else "tree_seed_spin", e.age) if e.stage == 0 else \
+			draw_fx("tree_child_seed_pink" if e.pink else "tree_child_seed", e.p, 0.0, e.v.angle(), 1.0, e.pink)
+		if not drawn and not draw_fx(sprite, e.p, 0.0, e.v.angle(), 1.0, e.pink):
 			draw_line(e.p, e.p - e.v.normalized() * 21.0, c.darkened(0.2), 7, true)
 			token(e.p, e.radius + 2.0, GOLD)
 			token(e.p, e.radius, c)
@@ -923,9 +1160,25 @@ func draw_enemy(e: Dictionary) -> void:
 		var warm := PINK if e.pink else Color("#e96a37")
 		draw_line(tail, e.p, INK, 8, true)
 		draw_line(tail, e.p, warm, 4, true)
-		if not e.pink or not draw_fx("queue_parry_box", e.p, e.radius * 2.45, 0.0, 1.0, true):
+		var parcel := "queue_priority_parcel_pink" if e.pink else "queue_priority_parcel"
+		var drawn := draw_projectile("", e.p, 0.0, parcel, e.age)
+		if not drawn and (not e.pink or not draw_fx("queue_parry_box", e.p, e.radius * 2.45, 0.0, 1.0, true)):
 			token(e.p, e.radius, warm)
 			draw_circle(e.p, e.radius * 0.48, CREAM, true, -1, true)
+	elif e.kind == "freight" or e.kind == "sweep":
+		var p := Vector2(e.p.x, game.GROUND)
+		var clip := "queue_low_freight" if e.kind == "freight" else "tree_sweep_trail"
+		if not draw_projectile("", p, 0.0, clip, e.age):
+			if e.kind == "freight":
+				plate(Rect2(p - Vector2(27, 31), Vector2(54, 29)), RED, 5)
+				for x in [-13, 13]:
+					draw_line(p + Vector2(x, -29), p + Vector2(x, -3), GOLD, 4, true)
+			else:
+				for i in 3:
+					var q := p + Vector2(i * 18, -10 - i * 6)
+					draw_line(p - Vector2(23, 11), q, INK, 12 - i * 2, true)
+					draw_line(p - Vector2(23, 11), q, GREEN.lightened(0.35), 7 - i, true)
+				token(p - Vector2(19, 13), 10, GOLD)
 
 
 func draw_stack_block(key: String, p: Vector2, tier: int, pink: bool) -> void:
@@ -961,19 +1214,28 @@ func stack_lane_tell(item: Dictionary) -> void:
 	draw_fx("lane_warning", badge + Vector2(54, 0), 60.0)
 	plate(Rect2(badge - Vector2(19, 18), Vector2(38, 36)), color, 4)
 	center("#" + str(item.tier + 1), badge + Vector2(0, 7), 20, INK, true)
-	draw_lane_action(badge, "DUCK" if lane.y < 410.0 else "JUMP")
+	draw_lane_action(badge, "DUCK" if lane.y < 410.0 else ("JUMP" if game.jump_lesson >= 0.0 and game.jump_lesson < game.STACK_JUMP_LAUNCH else "WAIT"))
 
 
 func draw_lane_action(badge: Vector2, action: String, paper: Color = CREAM) -> void:
-	plate(Rect2(badge + Vector2(-32, -44), Vector2(64, 23)), paper, 2.5)
-	center(action, badge + Vector2(0, -27), 15, INK, true)
+	var key := "cue_badge_movement"
+	if action == "PARRY":
+		key = "cue_badge_parry"
+	elif action == "WAIT":
+		key = "cue_badge_timing"
+	var box := Rect2(badge + Vector2(-32, -44), Vector2(64, 23))
+	if draw_ui(key, box):
+		center(action, badge + Vector2(7, -28), 13, INK if key == "cue_badge_movement" else CREAM, true)
+	else:
+		plate(box, paper, 2.5)
+		center(action, badge + Vector2(0, -27), 15, INK, true)
 
 
 func tree_split_tell(e: Dictionary) -> void:
 	var ticks := ceilf(maxf(0.0, e.split_after - e.age) * Engine.physics_ticks_per_second - 0.0001)
-	var split: Vector2 = e.p + e.v * ticks / Engine.physics_ticks_per_second
+	var split: Vector2 = game.tree_seed_split_point(e) if e.get("lob_seed", false) else e.p + e.v * ticks / Engine.physics_ticks_per_second
 	for branch in [-1, 1]:
-		var velocity: Vector2 = game.tree_branch_velocity(e.v, e.stage, branch)
+		var velocity: Vector2 = game.tree_seed_child_velocity(e, branch)
 		var origin: Vector2 = game.tree_branch_origin(e, split, branch)
 		var end := origin + velocity.normalized() * 69.0
 		var color := PINK if e.pink and branch == 1 else GOLD
@@ -1025,6 +1287,7 @@ func queue_orb_tell(e: Dictionary) -> void:
 	var socket: Vector2 = e.p - game.QUEUE_ORB_OFFSET
 	draw_line(e.p - Vector2(8, 12), socket, Color(GOLD, 0.65), 3, true)
 	var lane := PINK if e.stage % 2 == 1 else GOLD
+	draw_lane_action(socket - Vector2(54, 0), "PARRY" if e.stage % 2 == 1 else "DUCK", lane)
 	for i in 3:
 		var tip := socket - Vector2(27 + i * 16, 0)
 		for side in [-1, 1]:
@@ -1051,12 +1314,16 @@ func draw_feedback() -> void:
 		if not draw_fx("parry_burst", game.parry_point, 37.0 + 24.0 * t, 0.0, 1.0 - t):
 			star(game.parry_point, 25 * (1.0 - t) + 4, Color(CREAM, 1.0 - t * 0.7))
 	for impact in game.impacts:
+		if impact.has("clip"):
+			draw_projectile("", impact.p, 0.0, impact.clip, impact.duration - impact.life)
+			continue
 		var t: float = 1.0 - impact.life / impact.duration
 		var p: Vector2 = impact.p
 		if impact.has("caption"):
 			var box := Rect2(p + Vector2(-42, -t * 17.0), Vector2(84, 20))
-			plate(box, CREAM, 2)
-			center(impact.caption, box.get_center() + Vector2(0, 4), 12, INK, true)
+			if not draw_ui("cue_cancelled", box):
+				plate(box, CREAM, 2)
+				center(impact.caption, box.get_center() + Vector2(0, 4), 12, INK, true)
 			continue
 		var radius := 30.0 if impact.special else (16.0 if impact.weapon in [1, 3] else 10.0)
 		var clip := "pen_impact_anim" if impact.weapon == 0 else ""
@@ -1307,7 +1574,7 @@ func draw_jump_ball(p: Vector2, direction: float, size: float) -> void:
 
 func hero_frame() -> Dictionary:
 	if game.state in ["dead", "timeout"]:
-		var defeat: Dictionary = reel.frame("defeat", game.defeat_time)
+		var defeat: Dictionary = reel.frame("defeat", INF)
 		return reel.frame("knockout", 0.0) if defeat.is_empty() else defeat
 	if game.state in ["victory", "grade", "demo_end"]:
 		return reel.frame("victory", 2.25 - game.victory_timer)
@@ -1446,77 +1713,195 @@ func weapon_muzzle(direction: Vector2, crouch: bool, special: bool = false) -> V
 	return game.position_in_arena + offset
 
 
-func boss_frame(key: String, defeated: bool) -> Dictionary:
-	var clips: RefCounted = boss_reels[key]
-	var pose := "idle"
-	var age: float = game.clock
+func _cel_start(clips: RefCounted, pose: String, cel: int) -> float:
+	var ends: PackedFloat64Array = clips.clips.get(pose, {}).get("ends", PackedFloat64Array())
+	return ends[cel - 2] if cel > 1 and cel <= ends.size() else 0.0
+
+
+func overflow_release_age(tell: float) -> float:
+	var clips := boss_reel("stack")
+	var impact := _cel_start(clips, "attack_overflow", 13)
+	return tell * _cel_start(clips, "attack_overflow", 10) / impact if impact > 0.0 else 0.0
+
+
+func _floor_attack_frame(clips: RefCounted, mark: Dictionary) -> Dictionary:
+	var pose: String = {"overflow": "attack_overflow", "root": "attack_root", "stomp": "attack_stomp"}[mark.kind]
+	var duration: float = clips.clips.get(pose, {}).get("duration", 0.0)
+	var age := maxf(0.0, mark.age + mark.get("delay", 0.0))
+	if duration <= 0.0:
+		return clips.frame("telegraph", age)
+	if mark.kind == "overflow":
+		var impact := _cel_start(clips, pose, 13)
+		if age < mark.tell:
+			return clips.frame(pose, age * impact / mark.tell)
+		age = impact + age - mark.tell
+		return clips.frame(pose, age + 0.000001) if age < duration else {}
+	var contact := _cel_start(clips, pose, 5 if mark.kind == "root" else 8)
+	if age < mark.tell:
+		return clips.frame(pose, age * contact / mark.tell)
+	age = contact + age - mark.tell
+	return clips.frame(pose, age + 0.000001) if age < duration else {}
+
+
+func _stack_tell_frame(clips: RefCounted, index: int, time: float) -> Dictionary:
+	var tell := ""
+	var until := INF
+	if game.jump_lesson >= 0.0 and game.jump_lesson < game.STACK_JUMP_LAUNCH:
+		tell = "telegraph_low"
+		until = game.STACK_JUMP_LAUNCH - game.jump_lesson
+	elif index <= 5 and (game.jump_lesson >= game.STACK_JUMP_END or game.jump_lesson < 0.0):
+		if index >= 3 and (game.tower.is_empty() or game.tower.back().get("parried", false)):
+			return {}
+		var pop := maxi(0, index - 3)
+		tell = "telegraph_high" if pop == 1 else "telegraph_low"
+		until = game.stack_pop_times()[pop] - time
+	var duration: float = clips.clips.get(tell, {}).get("duration", 0.0)
+	return clips.frame(tell, duration - until) if until >= 0.0 and until <= duration else {}
+
+
+func _boss_attack_frame(key: String, clips: RefCounted) -> Dictionary:
+	var index: int = game.attack_index
+	var time: float = game.attack_time
 	var windup: float = game.attack_windup()
+	if key == "queue":
+		var until_freight: float = game.queue_freight_next - game.queue_freight_time
+		var shove := _cel_start(clips, "attack_enqueue", 8)
+		var since_freight: float = game.QUEUE_FREIGHT_INTERVAL - until_freight
+		if until_freight <= shove:
+			return clips.frame("attack_enqueue", shove - until_freight + 0.000001)
+		if since_freight >= 0.0 and since_freight < game.QUEUE_SHOVE_RECOVERY:
+			return clips.frame("attack_enqueue", shove + since_freight + 0.000001)
+	var incoming := ""
+	var launch := -1.0
+	var contact := 0.0
+	if key == "queue" and index < game.QUEUE_SPAWN.size():
+		incoming = "attack_enqueue"
+		launch = game.queue_launch_time(index)
+		contact = _cel_start(clips, incoming, 8)
+	elif key == "binary_tree" and index < game.TREE_SHOOT.size():
+		var sweep: bool = game.tree_is_sweep(index)
+		incoming = "attack_sweep" if sweep else "attack_nodes"
+		launch = game.TREE_SHOOT[index]
+		contact = _cel_start(clips, incoming, 5 if sweep else game.TREE_SEED_RELEASE_CEL)
+	if launch >= 0.0 and contact > 0.0 and time >= launch - contact and time < launch:
+		return clips.frame(incoming, time - launch + contact)
+
+	var last := ""
+	var release := -1.0
+	var release_age := 0.0
+	var since_release := -1.0
+	match key:
+		"stack":
+			if game.jump_lesson >= game.STACK_JUMP_LAUNCH and game.jump_lesson < game.STACK_JUMP_END:
+				last = "attack_throw_low"
+				since_release = game.jump_lesson - game.STACK_JUMP_LAUNCH
+			elif index in [4, 5, 6]:
+				last = "attack_throw_high" if index == 5 else "attack_throw_low"
+				release = game.stack_pop_times()[index - 4]
+			elif index in [1, 2, 3]:
+				last = "attack_push"
+				release = 0.16 + (index - 1) * 0.25
+			if last.begins_with("attack_throw_") and not clips.clips.has(last):
+				last = "attack_throw"
+		"queue":
+			if index > 0:
+				last = "attack_enqueue"
+				release = game.queue_launch_time(index - 1)
+				release_age = _cel_start(clips, last, 8)
+		"binary_tree":
+			if index > 0:
+				var sweep: bool = game.tree_is_sweep(index - 1)
+				last = "attack_sweep" if sweep else "attack_nodes"
+				release = game.TREE_SHOOT[index - 1]
+				release_age = _cel_start(clips, last, 5 if sweep else game.TREE_SEED_RELEASE_CEL)
+	if release >= 0.0:
+		since_release = time - release
+	var follow_age := since_release + release_age
+	if last == "attack_push" or last.is_empty():
+		if key == "stack":
+			var tell := _stack_tell_frame(clips, index, time)
+			if not tell.is_empty():
+				return tell
+	if since_release >= 0.0 and follow_age < clips.clips.get(last, {}).get("duration", 0.0):
+		return clips.frame(last, follow_age + 0.000001)
+
+	if key == "stack":
+		var tell := _stack_tell_frame(clips, index, time)
+		if not tell.is_empty():
+			return tell
+	for mark in game.floor_marks:
+		if key == "binary_tree" and windup > 0.0:
+			break
+		if mark.kind in ["overflow", "root", "stomp"]:
+			var frame := _floor_attack_frame(clips, mark)
+			if not frame.is_empty():
+				return frame
+	if windup > 0.0:
+		var duration: float = clips.clips.get("telegraph", {}).get("duration", game.WINDUP)
+		var window: float = game.QUEUE_WINDUP if key == "queue" else game.FLOOR_TELL
+		var progress := windup
+		if launch >= 0.0 and contact > 0.0:
+			progress = clampf(inverse_lerp(launch - window, launch - contact, time), 0.0, 1.0)
+		return clips.frame("telegraph", progress * duration)
+	return {}
+
+
+func boss_frame(key: String, defeated: bool) -> Dictionary:
+	var clips := boss_reel(key)
+	var idle_pose := "desperation" if key == "binary_tree" and game.boss_hp < game.PHASE_HP[2] * 0.3 else "idle"
+	var pose := idle_pose
+	var age: float = game.clock
 	if defeated:
 		pose = "boss_knockout"
-		age = 2.25 - game.victory_timer
+		age = game.KNOCKOUT_DURATION[game.phase] - game.victory_timer
+		var collapse_duration: float = clips.clips.get("boss_knockout", {}).get("duration", 0.0)
+		if key == "binary_tree" and age >= collapse_duration and clips.clips.has("boss_knockout_dazed"):
+			pose = "boss_knockout_dazed"
+			age -= collapse_duration
 	elif game.intro > 0.0:
 		pose = "transition" if key == "queue" else "intro"
-		age = 1.35 - game.intro
-	elif windup > 0.0:
-		pose = "telegraph"
-		if key == "stack":
-			var tier: int = 2 if game.jump_lesson >= 0.0 and game.jump_lesson < game.STACK_JUMP_LAUNCH else game.tower.back().tier
-			var lane: Vector2 = game.stack_lane(tier)
-			var lane_pose := "telegraph_high" if game.stack_lane_is_high(lane.y) else "telegraph_low"
-			if clips.clips.has(lane_pose):
-				pose = lane_pose
-		age = windup * (game.QUEUE_WINDUP if key == "queue" else game.WINDUP)
-	elif game.flash > 0.0:
-		pose = "hurt"
-		age = 0.083 - game.flash
-	elif game.attack_index > 0:
-		var release := -1.0
-		match key:
-			"stack":
-				if game.attack_index <= 3:
-					pose = "attack_push"
-					release = 0.16 + (game.attack_index - 1) * 0.25
-				if game.attack_index >= 4:
-					pose = "attack_throw"
-					release = game.stack_pop_times()[game.attack_index - 4]
-			"queue":
-				pose = "attack_enqueue"
-				release = game.queue_launch_time(game.attack_index - 1)
-			"binary_tree":
-				pose = "attack_nodes"
-				release = game.TREE_SHOOT[game.attack_index - 1]
-		age = game.attack_time - release
-		if age > 0.17:
-			pose = "idle"
-			age = game.clock
+		var intro_duration: float = game.EXAM_INTRO_DURATION
+		if key == "queue" and game.phase != game.starting_phase:
+			intro_duration = game.NEXT_QUESTION_DURATION
+		age = intro_duration - game.intro
+	else:
+		var attack := _boss_attack_frame(key, clips)
+		if not attack.is_empty():
+			return attack
+		if game.flash > 0.0:
+			pose = "hurt"
+			age = 0.083 - game.flash
 	var frame: Dictionary = clips.frame(pose, age)
 	return clips.frame("idle", game.clock) if frame.is_empty() else frame
 
 
-func _cache_boss_edges(key: String) -> void:
-	var cached := {}
-	for clip in boss_reels[key].clips.values():
-		for frame in clip.frames:
-			var texture: Texture2D = frame.texture
-			if not cached.has(texture):
-				var pixels := texture.get_image()
-				if pixels == null or (pixels.is_compressed() and pixels.decompress() != OK):
-					continue
-				pixels.convert(Image.FORMAT_RGBA8)
-				var rgba := pixels.get_data()
-				var width := pixels.get_width()
-				var bounds := pixels.get_used_rect()
-				var edges := PackedInt32Array()
-				edges.resize(pixels.get_height())
-				edges.fill(-1)
-				for y in range(bounds.position.y, bounds.end.y):
-					var row := y * width * 4 + 3
-					for x in range(bounds.position.x, bounds.end.x):
-						if rgba[row + x * 4] >= 128:
-							edges[y] = x
-							break
-				cached[texture] = edges
-			frame["left_edges"] = cached[texture]
+func _boss_edges(frame: Dictionary) -> PackedInt32Array:
+	if frame.has("left_edges"):
+		return frame.left_edges
+	var edges := PackedInt32Array()
+	var texture: Texture2D = frame.texture
+	var offset := Vector2i.ZERO
+	var pixels: Image
+	if texture is AtlasTexture:
+		offset = Vector2i(texture.margin.position)
+		pixels = texture.atlas.get_image()
+	else:
+		pixels = texture.get_image()
+	if pixels != null and (not pixels.is_compressed() or pixels.decompress() == OK):
+		pixels.convert(Image.FORMAT_RGBA8)
+		var rgba := pixels.get_data()
+		var width := pixels.get_width()
+		var bounds := pixels.get_used_rect()
+		edges.resize(texture.get_height())
+		edges.fill(-1)
+		for y in range(bounds.position.y, bounds.end.y):
+			var row := y * width * 4 + 3
+			for x in range(bounds.position.x, bounds.end.x):
+				if rgba[row + x * 4] >= 128:
+					edges[y + offset.y] = x + offset.x
+					break
+	frame["left_edges"] = edges
+	return edges
 
 
 func boss_sprite_rect(frame: Dictionary) -> Rect2:
@@ -1526,7 +1911,9 @@ func boss_sprite_rect(frame: Dictionary) -> Rect2:
 
 func boss_impact_point(key: String, point: Vector2) -> Vector2:
 	var frame := boss_frame(key, false)
-	var edges: PackedInt32Array = frame.get("left_edges", PackedInt32Array())
+	if frame.is_empty():
+		return point
+	var edges := _boss_edges(frame)
 	if edges.is_empty():
 		return point
 	var sprite := boss_sprite_rect(frame)
@@ -1538,20 +1925,24 @@ func boss_impact_point(key: String, point: Vector2) -> Vector2:
 
 
 func boss() -> void:
-	var p: Vector2 = game.BOSS + Vector2(0, sin(game.clock * 5) * 5)
-	var defeated: bool = game.state in ["victory", "grade", "demo_end"]
-	var slump: float = ease(clampf((2.25 - game.victory_timer) / 0.48, 0.0, 1.0), 0.55) if defeated else 0.0
-	p.y += slump * 47
+	if game.intro > 0.0 and not boss_reel_ready(game.phase):
+		return
+	var defeated: bool = game.state in ["boss_knockout", "victory", "grade", "demo_end"]
+	var knockout_age: float = game.KNOCKOUT_DURATION[game.phase] - game.victory_timer
 	var frame := boss_frame(BOSS_KEYS[game.phase], defeated)
 	if not frame.is_empty():
 		var feet := Vector2(game.BOSS.x, game.GROUND)
 		oval(feet, Vector2(96, 8), Color(0.08, 0.04, 0.08, 0.45))
 		var texture: Texture2D = frame.texture
 		var rect := boss_sprite_rect(frame)
+		if defeated and knockout_age < 0.083 and boss_reels[BOSS_KEYS[game.phase]].clips.get("boss_knockout", {}).get("frames", []).size() <= 2:
+			draw_texture_rect(texture, rect, false, GOLD)
+			return
 		draw_texture_rect(texture, rect, false)
 		if game.flash > 0.0:
 			draw_texture_rect(texture, rect, false, Color(1.0, 0.87, 0.62, game.flash / 0.083 * 0.5))
 		return
+	var p: Vector2 = game.BOSS
 	var color: Color = [Color("#ae724f"), BLUE, GREEN][game.phase]
 	if game.flash > 0:
 		color = color.lerp(CREAM, 0.69)
@@ -1611,23 +2002,23 @@ func hud() -> void:
 		center(["P", "W", "H", "E"][game.loadout[i]], r.get_center() + Vector2(0, 6), 16, INK, true)
 	draw_ui("hud_boss_clock_box", Rect2(307, 24, 346, 72))
 	center("1–1   /   " + game.PHASES[game.phase], Vector2(480, 49), 19, NAVY)
-	for i in 3:
-		if i < game.starting_phase:
-			continue
-		var x := float(331 + 101 * i)
-		draw_rect(Rect2(x, 58, 96, 10), INK)
+	var channels := phase_channels()
+	for i in range(game.starting_phase, game.PHASES.size()):
+		var r: Rect2 = channels[i - game.starting_phase]
+		var pose := "active" if i == game.phase else ("cleared" if i < game.phase else "upcoming")
+		draw_ui_fill("hud_health_channel_" + pose, r, 1.0)
 		if i == game.phase:
 			if i == game.super_bar_phase and game.super_bar_left > 0.0:
 				var drain: float = minf(1.0, game.super_bar_left / game.SUPER_BAR_DRAIN)
 				var trail: float = lerpf(game.boss_hp, game.super_bar_from, drain)
-				draw_rect(Rect2(x + 2, 60, 92 * trail / game.PHASE_HP[i], 6), GOLD)
-			draw_rect(Rect2(x + 2, 60, 92 * game.boss_hp / game.PHASE_HP[i], 6), RED)
+				draw_ui_fill("hud_health_channel_trail", r, trail / game.PHASE_HP[i])
+			draw_ui_fill("hud_health_channel_fill", r, game.boss_hp / game.PHASE_HP[i])
 			if i == game.super_bar_phase and game.super_bar_left > game.SUPER_BAR_DRAIN:
-				draw_rect(Rect2(x, 58, 96, 10), Color(CREAM, (game.super_bar_left - game.SUPER_BAR_DRAIN) / game.SUPER_BAR_HOLD * 0.65))
-		elif i > game.phase:
-			draw_rect(Rect2(x + 2, 60, 92, 6), Color("#8b8391"))
-	center("DEADLINE  " + game.formatted_deadline(), Vector2(480, 82), 15, NAVY)
-	draw_ui("endterm_clock", Rect2(610, 28, 31, 35))
+				draw_rect(r, Color(CREAM, (game.super_bar_left - game.SUPER_BAR_DRAIN) / game.SUPER_BAR_HOLD * 0.65))
+	var deadline: String = "Deadline  " + game.formatted_deadline()
+	var deadline_left := 480.0 - (text_width(BODY, deadline, 16) + 21.0) * 0.5
+	draw_ui("endterm_clock", Rect2(deadline_left, 69, 16, 18))
+	label(deadline, Vector2(deadline_left + 21, 83), 16, NAVY)
 	var shake_x := sin(game.need_card_hint * 92.0) * maxf(0.0, game.need_card_hint - 1.25) * 17.0
 	draw_ui("hud_super_box", Rect2(701 + shake_x, 24, 235, 72))
 	for i in 5:
@@ -1635,12 +2026,25 @@ func hud() -> void:
 		var progress := clampf(game.cards - i, 0.0, 1.0)
 		var filled := Rect2(x, 37, 20, 34)
 		draw_ui("hud_super_card_empty", filled)
-		if progress > 0.0:
+		if progress >= 1.0:
+			draw_ui("hud_super_card_ready", filled)
+		elif progress > 0.0:
 			draw_ui_fill("hud_super_card_filled", filled, progress, true)
 	var card_tint := GOLD if game.cards >= 1.0 else CREAM
 	label("Y • EX" if game.using_pad else "V • EX", Vector2(850 + shake_x, 50), 14, card_tint)
 	label("RB • ULT" if game.using_pad else "B • ULT", Vector2(850 + shake_x, 67), 14, card_tint)
-	center("E L T E   U N I V E R S I T Y    •    W I N T E R   E X A M I N A T I O N S", Vector2(480, 515), 13, CREAM)
+	if game.need_card_hint > 0.0:
+		hint("Need a card", Vector2(817, 112))
+
+
+func phase_channels() -> Array[Rect2]:
+	var count: int = game.PHASES.size() - game.starting_phase
+	var gap := 6.0
+	var width := (300.0 - gap * (count - 1)) / count
+	var channels: Array[Rect2] = []
+	for i in count:
+		channels.append(Rect2(330 + i * (width + gap), 58, width, 10))
+	return channels
 
 
 func control_summary() -> String:
@@ -1650,18 +2054,22 @@ func control_summary() -> String:
 
 
 func fight_hints() -> void:
+	var instruction := fight_hint()
+	if not instruction.is_empty():
+		hint(instruction, Vector2(480, 118))
+
+
+func fight_hint() -> String:
+	if game.intro > 0.0:
+		return ""
 	var primary := primary_fight_hint()
-	if not primary.is_empty():
-		hint(primary, Vector2(480, 118))
-	var secondary := secondary_fight_hint()
-	if not secondary.is_empty():
-		hint(secondary, Vector2(480, 146))
+	return primary if not primary.is_empty() else secondary_fight_hint()
 
 
 func fight_banner() -> String:
 	if game.intro > 0.0:
 		return "READY?" if game.phase == game.starting_phase else "NEXT QUESTION!"
-	return "EXAM START!" if game.elapsed < 0.45 else ""
+	return ""
 
 
 func secondary_fight_hint() -> String:
@@ -1677,8 +2085,6 @@ func secondary_fight_hint() -> String:
 
 
 func primary_fight_hint() -> String:
-	if game.need_card_hint > 0.0:
-		return "Need a card • Shoot or parry pink to charge"
 	if game.spread_hint > 0.0:
 		return "Paper Spread is close range. Move closer!"
 	if game.phase == 0 and game.elapsed < 2.1 and game.parries == 0:
@@ -1688,8 +2094,13 @@ func primary_fight_hint() -> String:
 	return ""
 
 
+func queue_lane_label(value: String, point: Vector2) -> void:
+	plate(Rect2(point - Vector2(24, 11), Vector2(48, 22)), CREAM, 2)
+	center(value, point + Vector2(0, 5), 15, NAVY, true)
+
+
 func hint(value: String, point: Vector2) -> void:
-	var width := maxf(150.0, BODY.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 32.0)
+	var width := maxf(132.0, text_width(BODY, value, 17) + 32.0)
 	draw_ui_strip("tutorial_hint", point, width)
 	center(value, point + Vector2(0, 6), 17, NAVY)
 
@@ -1699,50 +2110,53 @@ func dialog() -> void:
 	if game.state == "grade" and draw_ui("endterm_results", Rect2(306, 76, 348, 294)):
 		draw_results()
 		return
-	if art.has("paper"):
-		draw_texture_rect(art.paper, Rect2(244, 110, 472, 338), false)
-	else:
-		draw_texture_rect(BLANK_PANEL, Rect2(244, 110, 472, 338), false)
-	center("E L T E   •   E N D T E R M   E X A M", Vector2(480, 158), 14, RED)
+	draw_ui("blank_panel", Rect2(244, 110, 472, 338))
 	match game.state:
 		"pause":
-			draw_ui("title_intermission", Rect2(330, 188, 300, 55))
 			draw_pause()
 		"quit_confirm":
 			draw_ui("title_leave_this_exam", Rect2(330, 188, 300, 55))
 			center("This attempt won't be graded.", Vector2(480, 292), 22, NAVY)
-			button(PRIMARY, "keep_playing", game.menu_focus == 0)
-			button(SECONDARY, "return_to_title", game.menu_focus == 1)
+			modal_button(PRIMARY, "Keep Playing", game.menu_focus == 0)
+			modal_button(SECONDARY, "Return to Title", game.menu_focus == 1)
 		"dead":
 			draw_ui("title_see_me_after_class", Rect2(330, 188, 300, 55))
 			center("EXAM PROGRESS  •  %d%%" % int(game.progress() * 100), Vector2(480, 276), 16, NAVY)
 			draw_ui("exam_progress_frame", Rect2(314, 293, 332, 15))
 			draw_ui_fill("exam_progress_fill", Rect2(317, 296, 326, 9), game.progress())
-			center("TIME’S UP!  •  Retry starts a fresh deadline" if game.exam_remaining <= 0.0 else
-				"Deadline left: %s • carries over on retry" % game.formatted_deadline(), Vector2(480, 332), 16, NAVY)
-			center("Retry starts at %s" % game.PHASES[game.starting_phase], Vector2(480, 352), 16, NAVY)
-			button(DEFEAT_ACTIONS[0], "retry", game.menu_focus == 0)
-			button(DEFEAT_ACTIONS[1], "return_to_title", game.menu_focus == 1)
+			center("Retry: %s  •  %s" % [game.PHASES[game.starting_phase].capitalize(),
+				"Fresh deadline" if game.exam_remaining <= 0.0 else game.formatted_deadline() + " carries over"],
+				Vector2(480, 342), 18, NAVY)
+			modal_button(DEFEAT_ACTIONS[0], "Retry", game.menu_focus == 0, true)
+			modal_button(DEFEAT_ACTIONS[1], "Return to Title", game.menu_focus == 1, true)
 		"grade":
 			center("Exam Results", Vector2(480, 212), 48, INK, true)
 			center("TIME %s    •    HITS TAKEN %d    •    PARRIES %d" % [game.formatted_time(), 3 - game.hp, game.parries], Vector2(480, 249), 18, NAVY)
-			center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 276), 16, NAVY)
-			center("STARTED AT  " + game.PHASES[game.starting_phase], Vector2(480, 299), 15, NAVY)
 			center(game.grade(), Vector2(480, 353), 69, RED, true)
-			button(PRIMARY, "retry", game.menu_focus == 0)
-			button(SECONDARY, "continue", game.menu_focus == 1)
+			modal_button(PRIMARY, "Retry", game.menu_focus == 0)
+			modal_button(SECONDARY, "Continue", game.menu_focus == 1)
 		"demo_end":
 			draw_ui("title_winter_break", Rect2(330, 188, 300, 55))
 			center("Sipu passed Data Structures.", Vector2(480, 277), 23, NAVY)
-			center("END OF LEVEL 1–1  •  THANKS FOR PLAYING", Vector2(480, 315), 16, NAVY)
-			button(Rect2(386, 374, 188, 46), "return_to_title", true)
+			modal_button(Rect2(386, 374, 188, 46), "Return to Title", true)
 
 
 func draw_pause() -> void:
-	center("Deadline paused: " + game.formatted_deadline() + "   •   Attempt  " + game.formatted_time(), Vector2(480, 265), 20, NAVY)
-	var controls := control_summary().split("   •   ")
-	center("   •   ".join(controls.slice(0, 4)), Vector2(480, 283), 13, NAVY)
-	center("   •   ".join(controls.slice(4)), Vector2(480, 299), 13, NAVY)
+	if game.pause_controls:
+		center("Controls", Vector2(480, 216), 35, INK, true)
+		var controls := control_summary().split("   •   ")
+		for i in controls.size():
+			label(controls[i], Vector2(300 + 192 * (i % 2), 252 + 30 * (i / 2)), 17, NAVY)
+		modal_button(CONTROLS_BACK, "Back", true)
+		return
+	center("Paused", Vector2(480, 209), 38, INK, true)
+	center("Deadline paused: " + game.formatted_deadline(), Vector2(480, 254), 22, NAVY)
+	var titles := ["Controls", "Sound: Off" if game.audio.muted else "Sound: On",
+		"Film: On" if game.film_enabled else "Film: Off"]
+	for i in PAUSE_OPTIONS.size():
+		var r: Rect2 = PAUSE_OPTIONS[i]
+		draw_ui("modal_button_frame_" + button_pose(r, game.menu_focus == i + 4), r)
+		center(titles[i], r.get_center() + Vector2(0, 6), 16, INK)
 	for i in VOLUME_CONTROLS.size():
 		var r: Rect2 = VOLUME_CONTROLS[i]
 		var track: Rect2 = volume_track(i)
@@ -1750,14 +2164,13 @@ func draw_pause() -> void:
 		var selected: bool = not game.using_pointer and game.menu_focus == i + 2
 		var title := "%s  %d%%" % [["Music", "SFX"][i], roundi(gain * 100.0)]
 		center(title, Vector2(r.get_center().x, r.position.y + 14.0), 17, RED if selected else NAVY)
-		draw_ui("exam_progress_frame", track)
-		draw_ui_fill("exam_progress_fill", track.grow(-2), gain)
-		draw_ui("hud_weapon_chip_active" if selected else "hud_weapon_chip",
+		var style := "_focus" if selected else "_normal"
+		draw_ui("modal_slider_track" + style, track)
+		draw_ui_fill("modal_slider_fill" + style, track, gain)
+		draw_ui("modal_slider_thumb" + style,
 			Rect2(track.position.x + track.size.x * gain - 6.0, track.position.y - 2.0, 12, 12))
-	center("↑ ↓  CHOOSE   •   ← →  VOLUME (ON SLIDERS)   •   M: SOUND %s   •   F: FILM %s" %
-		["OFF" if game.audio.muted else "ON", "ON" if game.film_enabled else "OFF"], Vector2(480, 358), 13, NAVY)
-	button(PRIMARY, "resume", game.menu_focus == 0)
-	button(SECONDARY, "leave_exam", game.menu_focus == 1)
+	modal_button(PRIMARY, "Resume", game.menu_focus == 0)
+	modal_button(SECONDARY, "Leave Exam", game.menu_focus == 1)
 
 
 func volume_track(index: int) -> Rect2:
@@ -1766,6 +2179,8 @@ func volume_track(index: int) -> Rect2:
 
 
 func volume_control_at(point: Vector2) -> int:
+	if game.pause_controls:
+		return -1
 	for i in VOLUME_CONTROLS.size():
 		if VOLUME_CONTROLS[i].has_point(point):
 			return i
@@ -1779,23 +2194,28 @@ func adjust_volume(index: int, x: float) -> void:
 
 func draw_results() -> void:
 	var stats := [game.formatted_time(), str(3 - game.hp), str(game.parries), str(game.supers_used)]
-	var baselines := [220, 250, 287, 321]
+	var names := ["Time", "Hits Taken", "Parries", "Ultimates"]
+	center("Exam Results", Vector2(480, 154), 31, INK, true)
 	for i in stats.size():
-		draw_string(display_font, Vector2(409, baselines[i]), stats[i], HORIZONTAL_ALIGNMENT_RIGHT, 84, 26, INK)
-	label("HITS TAKEN", Vector2(331, baselines[1]), 20, INK, true)
-	if not draw_ui("grade_" + game.grade().to_lower(), Rect2(514, 197, 112, 103)):
-		center(game.grade(), Vector2(566, 274), 66, RED, true)
-	center("BASE 94  −  TIME %d  −  HITS %d  +  PARRIES %d" % [game.time_penalty(), game.hit_penalty(), game.parry_bonus()], Vector2(480, 337), 17, INK)
-	center("STARTED AT  " + game.PHASES[game.starting_phase], Vector2(480, 353), 16, INK)
-	button(PRIMARY, "retry", game.menu_focus == 0)
-	button(SECONDARY, "continue", game.menu_focus == 1)
+		var baseline := 202.0 + i * 32.0
+		label(names[i], Vector2(338, baseline), 18, INK)
+		text_line(display_font, stats[i], Vector2(450, baseline), 20, INK, HORIZONTAL_ALIGNMENT_RIGHT, 46)
+	if not draw_ui("grade_" + game.grade().to_lower(), Rect2(513.5, 184, 112, 103)):
+		center(game.grade(), Vector2(569.5, 260), 66, RED, true)
+	if game.starting_phase > 0:
+		center("Started at " + game.PHASES[game.starting_phase].capitalize(), Vector2(480, 341), 17, INK)
+	modal_button(PRIMARY, "Retry", game.menu_focus == 0)
+	modal_button(SECONDARY, "Continue", game.menu_focus == 1)
 
 
 func ribbon(value: String) -> void:
 	if (value == "READY?" and draw_ui("ready", Rect2(235, 169, 490, 100))) or (value == "KNOCKOUT!" and draw_ui("knockout", Rect2(220, 169, 520, 100))):
 		return
+	if (value == "NEXT QUESTION!" and draw_ui("next_question", Rect2(190, 169, 520, 100))) or (
+			value == "TIME'S UP!" and draw_ui("times_up", Rect2(235, 169, 490, 100))):
+		return
 	var font_size := 53 if value.length() < 12 else 44
-	var width := maxf(420, DISPLAY.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 184)
+	var width := maxf(420, text_width(DISPLAY, value, font_size) + 184)
 	draw_ui_strip("ribbon_banner", Vector2(480, 220), width)
 	center(value, Vector2(480, 230), font_size, CREAM, true)
 
@@ -1817,9 +2237,11 @@ func draw_ui_strip(key: String, point: Vector2, width: float) -> void:
 
 
 func draw_ui_fill(key: String, r: Rect2, fraction: float, vertical: bool = false) -> void:
-	if not ui.has(key) or fraction <= 0.0:
+	if fraction <= 0.0:
 		return
-	var texture: Texture2D = ui[key]
+	var texture := ui_texture(key)
+	if texture == null:
+		return
 	var source := Rect2(Vector2.ZERO, texture.get_size())
 	if vertical:
 		r.position.y += r.size.y * (1.0 - fraction)
@@ -1833,20 +2255,38 @@ func draw_ui_fill(key: String, r: Rect2, fraction: float, vertical: bool = false
 
 
 func draw_ui(key: String, r: Rect2) -> bool:
-	if not ui.has(key):
+	var texture := ui_texture(key)
+	if texture == null:
 		return false
-	var texture: Texture2D = ui[key]
 	var size := texture.get_size()
 	size *= minf(r.size.x / size.x, r.size.y / size.y)
 	draw_texture_rect(texture, Rect2(r.get_center() - size * 0.5, size), false)
 	return true
 
 
-func button(r: Rect2, sprite: String, focused: bool, overscan: bool = true) -> void:
+func ui_texture(key: String) -> Texture2D:
+	if not ui.has(key) and screen_textures.has(key):
+		ui[key] = load(screen_textures[key])
+	return ui.get(key)
+
+
+func button_pose(r: Rect2, focused: bool) -> String:
 	var hover := r.has_point(get_local_mouse_position())
 	var down: bool = hover and game.menu_mouse_state == game.state and r.has_point(game.menu_mouse_origin)
 	var nav_focus: bool = focused and not game.using_pointer
-	var pose := "pressed" if down else ("hover" if nav_focus or (hover and game.using_pointer) else "normal")
+	return "pressed" if down else ("hover" if nav_focus or (hover and game.using_pointer) else "normal")
+
+
+func modal_button(r: Rect2, title: String, focused: bool, narrow: bool = false) -> void:
+	var size := Vector2(132, 67) if narrow else Vector2(192, 72)
+	var key := "defeat_button_frame_" if narrow else "modal_button_frame_"
+	draw_ui(key + button_pose(r, focused), Rect2(r.get_center() - size * 0.5, size))
+	center(title, r.get_center() + Vector2(0, 6), 18 if narrow else 21, INK, not narrow)
+
+
+func button(r: Rect2, sprite: String, focused: bool, overscan: bool = true) -> void:
+	var pose := button_pose(r, focused)
+	var nav_focus: bool = focused and not game.using_pointer
 	var frame := r.grow_individual(2, 13, 2, 13) if overscan else r
 	if nav_focus:
 		var grow := frame.size * 0.04
@@ -1911,9 +2351,21 @@ func star(p: Vector2, radius: float, color: Color) -> void:
 
 
 func label(value: String, p: Vector2, size: int, color: Color, display: bool = false) -> void:
-	draw_string(display_font if display else BODY, p, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	text_line(display_font if display else BODY, value, p, size, color)
+
+
+func text_line(font: Font, value: String, p: Vector2, size: int, color: Color,
+		alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0) -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * Reel.ART_SCALE)
+	draw_string(font, (p / Reel.ART_SCALE).round(), value, alignment,
+		width / Reel.ART_SCALE if width >= 0.0 else -1.0, size * 2, color)
+	draw_set_transform(Vector2.ZERO)
+
+
+func text_width(font: Font, value: String, size: int) -> float:
+	return font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size * 2).x * Reel.ART_SCALE
 
 
 func center(value: String, p: Vector2, size: int, color: Color, display: bool = false) -> void:
 	var font := display_font if display else BODY
-	label(value, p - Vector2(font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5, 0), size, color, display)
+	text_line(font, value, p - Vector2(text_width(font, value, size) * 0.5, 0), size, color)

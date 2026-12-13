@@ -172,6 +172,36 @@
       "source": "src/phase_effects.kra",
       "display_scale": 1
     },
+    "tree_child_seed": {
+      "file": "sprites/tree_child_seed.png",
+      "frame_size": [
+        64,
+        46
+      ],
+      "pivot": [
+        38,
+        23
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "source": "src/tree_child_seed_fx.kra",
+      "display_scale": 1
+    },
+    "tree_child_seed_pink": {
+      "file": "sprites/tree_child_seed_pink.png",
+      "frame_size": [
+        64,
+        46
+      ],
+      "pivot": [
+        38,
+        23
+      ],
+      "kind": "enemy_projectile",
+      "parryable": true,
+      "source": "src/tree_child_seed_pink_fx.kra",
+      "display_scale": 1
+    },
     "binary_tree_base_hurt_accents": {
       "file": "sprites/binary_tree_base_hurt_accents.png",
       "frame_size": [
@@ -566,10 +596,185 @@
       "parryable": false,
       "source": "src/stack_number_badge.kra",
       "display_scale": 1
+    },
+    "stack_overflow_marker": {
+      "file": "sprites/stack_overflow_marker.png",
+      "frame_size": [
+        120,
+        74
+      ],
+      "pivot": [
+        60,
+        52
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/animate_stack_fx.py",
+      "display_scale": 1
+    },
+    "tree_rebalance_leaf": {
+      "file": "sprites/tree_rebalance_leaf.png",
+      "frame_size": [
+        40,
+        32
+      ],
+      "pivot": [
+        20,
+        16
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/tree_rebalance_leaf_fx.kra",
+      "display_scale": 1
     }
   },
   "parry_color": "#ff5fa8",
   "animations": {
+    "tree_seed_spin": {
+      "frame_size": [
+        80,
+        58
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        47,
+        29
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "loop": true,
+      "source": "src/tree_seed_spin_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_seed_spin_0001.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0002.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0003.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0004.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0005.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0006.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0007.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0008.png",
+          "hold": 1
+        }
+      ]
+    },
+    "tree_seed_spin_pink": {
+      "frame_size": [
+        80,
+        58
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        47,
+        29
+      ],
+      "kind": "enemy_projectile",
+      "parryable": true,
+      "loop": true,
+      "source": "src/tree_seed_spin_pink_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_seed_spin_pink_0001.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0002.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0003.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0004.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0005.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0006.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0007.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0008.png",
+          "hold": 1
+        }
+      ]
+    },
+    "tree_split_pop": {
+      "frame_size": [
+        96,
+        96
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        48,
+        48
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": false,
+      "source": "src/tree_split_pop_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_split_pop_0001.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_split_pop_0002.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_split_pop_0003.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_split_pop_0004.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_split_pop_0005.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_split_pop_0006.png",
+          "hold": 1
+        }
+      ]
+    },
     "devin_icon_summon": {
       "frame_size": [
         268,
@@ -1164,6 +1369,817 @@
         {
           "file": "sprites/highlighter_ex_loop_0004.png",
           "pose": "highlighter_ex_loop 04",
+          "hold": 1
+        }
+      ]
+    },
+    "queue_porter_walk": {
+      "frame_size": [
+        104,
+        150
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        52,
+        132
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": true,
+      "source": "src/queue_freight.py",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/queue_porter_walk_0001.png",
+          "pose": "queue_porter_walk 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0002.png",
+          "pose": "queue_porter_walk 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0003.png",
+          "pose": "queue_porter_walk 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0004.png",
+          "pose": "queue_porter_walk 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0005.png",
+          "pose": "queue_porter_walk 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0006.png",
+          "pose": "queue_porter_walk 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0007.png",
+          "pose": "queue_porter_walk 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_walk_0008.png",
+          "pose": "queue_porter_walk 08",
+          "hold": 1
+        }
+      ]
+    },
+    "queue_porter_charge": {
+      "frame_size": [
+        104,
+        150
+      ],
+      "frame_count": 14,
+      "fps": 24,
+      "pivot": [
+        52,
+        132
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": false,
+      "source": "src/queue_freight.py",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/queue_porter_charge_0001.png",
+          "pose": "queue_porter_charge 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0002.png",
+          "pose": "queue_porter_charge 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0003.png",
+          "pose": "queue_porter_charge 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0004.png",
+          "pose": "queue_porter_charge 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0005.png",
+          "pose": "queue_porter_charge 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0006.png",
+          "pose": "queue_porter_charge 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0007.png",
+          "pose": "queue_porter_charge 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0008.png",
+          "pose": "queue_porter_charge 08",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0009.png",
+          "pose": "queue_porter_charge 09",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0010.png",
+          "pose": "queue_porter_charge 10",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0011.png",
+          "pose": "queue_porter_charge 11",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0012.png",
+          "pose": "queue_porter_charge 12",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0013.png",
+          "pose": "queue_porter_charge 13",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_charge_0014.png",
+          "pose": "queue_porter_charge 14",
+          "hold": 1
+        }
+      ]
+    },
+    "queue_porter_recoil": {
+      "frame_size": [
+        104,
+        150
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        52,
+        132
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": false,
+      "source": "src/queue_freight.py",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/queue_porter_recoil_0001.png",
+          "pose": "queue_porter_recoil 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0002.png",
+          "pose": "queue_porter_recoil 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0003.png",
+          "pose": "queue_porter_recoil 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0004.png",
+          "pose": "queue_porter_recoil 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0005.png",
+          "pose": "queue_porter_recoil 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0006.png",
+          "pose": "queue_porter_recoil 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0007.png",
+          "pose": "queue_porter_recoil 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_porter_recoil_0008.png",
+          "pose": "queue_porter_recoil 08",
+          "hold": 1
+        }
+      ]
+    },
+    "queue_low_freight": {
+      "frame_size": [
+        120,
+        64
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        60,
+        54
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "loop": true,
+      "source": "src/queue_freight.py",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/queue_low_freight_0001.png",
+          "pose": "queue_low_freight 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0002.png",
+          "pose": "queue_low_freight 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0003.png",
+          "pose": "queue_low_freight 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0004.png",
+          "pose": "queue_low_freight 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0005.png",
+          "pose": "queue_low_freight 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0006.png",
+          "pose": "queue_low_freight 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0007.png",
+          "pose": "queue_low_freight 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_low_freight_0008.png",
+          "pose": "queue_low_freight 08",
+          "hold": 1
+        }
+      ]
+    },
+    "queue_priority_parcel": {
+      "frame_size": [
+        72,
+        72
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        36,
+        36
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "loop": true,
+      "source": "src/queue_freight.py",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/queue_priority_parcel_0001.png",
+          "pose": "queue_priority_parcel 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_0002.png",
+          "pose": "queue_priority_parcel 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_0003.png",
+          "pose": "queue_priority_parcel 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_0004.png",
+          "pose": "queue_priority_parcel 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_0005.png",
+          "pose": "queue_priority_parcel 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_0006.png",
+          "pose": "queue_priority_parcel 06",
+          "hold": 1
+        }
+      ]
+    },
+    "queue_priority_parcel_pink": {
+      "frame_size": [
+        72,
+        72
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        36,
+        36
+      ],
+      "kind": "enemy_projectile",
+      "parryable": true,
+      "loop": true,
+      "source": "src/queue_freight.py",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/queue_priority_parcel_pink_0001.png",
+          "pose": "queue_priority_parcel_pink 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_pink_0002.png",
+          "pose": "queue_priority_parcel_pink 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_pink_0003.png",
+          "pose": "queue_priority_parcel_pink 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_pink_0004.png",
+          "pose": "queue_priority_parcel_pink 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_pink_0005.png",
+          "pose": "queue_priority_parcel_pink 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/queue_priority_parcel_pink_0006.png",
+          "pose": "queue_priority_parcel_pink 06",
+          "hold": 1
+        }
+      ]
+    },
+    "stack_floor_binder": {
+      "frame_size": [
+        96,
+        56
+      ],
+      "pivot": [
+        48,
+        46
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "source": "src/animate_stack_fx.py",
+      "display_scale": 1,
+      "frame_count": 8,
+      "fps": 24,
+      "loop": true,
+      "frames": [
+        {
+          "file": "sprites/stack_floor_binder_0001.png",
+          "pose": "stack_floor_binder 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_floor_binder_0002.png",
+          "pose": "stack_floor_binder 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_floor_binder_0003.png",
+          "pose": "stack_floor_binder 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_floor_binder_0004.png",
+          "pose": "stack_floor_binder 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_floor_binder_0005.png",
+          "pose": "stack_floor_binder 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_floor_binder_0006.png",
+          "pose": "stack_floor_binder 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_floor_binder_0007.png",
+          "pose": "stack_floor_binder 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_floor_binder_0008.png",
+          "pose": "stack_floor_binder 08",
+          "hold": 1
+        }
+      ]
+    },
+    "stack_pink_card": {
+      "frame_size": [
+        80,
+        78
+      ],
+      "pivot": [
+        40,
+        39
+      ],
+      "kind": "enemy_projectile",
+      "parryable": true,
+      "source": "src/animate_stack_fx.py",
+      "display_scale": 1,
+      "frame_count": 6,
+      "fps": 24,
+      "loop": true,
+      "frames": [
+        {
+          "file": "sprites/stack_pink_card_0001.png",
+          "pose": "stack_pink_card 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_pink_card_0002.png",
+          "pose": "stack_pink_card 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_pink_card_0003.png",
+          "pose": "stack_pink_card 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_pink_card_0004.png",
+          "pose": "stack_pink_card 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_pink_card_0005.png",
+          "pose": "stack_pink_card 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_pink_card_0006.png",
+          "pose": "stack_pink_card 06",
+          "hold": 1
+        }
+      ]
+    },
+    "stack_launch_accent": {
+      "frame_size": [
+        124,
+        65
+      ],
+      "pivot": [
+        62,
+        32
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/animate_stack_fx.py",
+      "display_scale": 1,
+      "frame_count": 6,
+      "fps": 24,
+      "loop": false,
+      "frames": [
+        {
+          "file": "sprites/stack_launch_accent_0001.png",
+          "pose": "stack_launch_accent 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_launch_accent_0002.png",
+          "pose": "stack_launch_accent 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_launch_accent_0003.png",
+          "pose": "stack_launch_accent 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_launch_accent_0004.png",
+          "pose": "stack_launch_accent 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_launch_accent_0005.png",
+          "pose": "stack_launch_accent 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_launch_accent_0006.png",
+          "pose": "stack_launch_accent 06",
+          "hold": 1
+        }
+      ]
+    },
+    "stack_bookend": {
+      "frame_size": [
+        80,
+        80
+      ],
+      "pivot": [
+        40,
+        40
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "source": "src/animate_stack_fx.py",
+      "display_scale": 1,
+      "frame_count": 8,
+      "fps": 24,
+      "loop": true,
+      "frames": [
+        {
+          "file": "sprites/stack_bookend_0001.png",
+          "pose": "stack_bookend 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_bookend_0002.png",
+          "pose": "stack_bookend 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_bookend_0003.png",
+          "pose": "stack_bookend 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_bookend_0004.png",
+          "pose": "stack_bookend 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_bookend_0005.png",
+          "pose": "stack_bookend 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_bookend_0006.png",
+          "pose": "stack_bookend 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_bookend_0007.png",
+          "pose": "stack_bookend 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_bookend_0008.png",
+          "pose": "stack_bookend 08",
+          "hold": 1
+        }
+      ]
+    },
+    "stack_overflow_burst": {
+      "frame_size": [
+        144,
+        112
+      ],
+      "pivot": [
+        72,
+        95
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/animate_stack_fx.py",
+      "display_scale": 1,
+      "frame_count": 8,
+      "fps": 24,
+      "loop": false,
+      "frames": [
+        {
+          "file": "sprites/stack_overflow_burst_0001.png",
+          "pose": "stack_overflow_burst 01",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_overflow_burst_0002.png",
+          "pose": "stack_overflow_burst 02",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_overflow_burst_0003.png",
+          "pose": "stack_overflow_burst 03",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_overflow_burst_0004.png",
+          "pose": "stack_overflow_burst 04",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_overflow_burst_0005.png",
+          "pose": "stack_overflow_burst 05",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_overflow_burst_0006.png",
+          "pose": "stack_overflow_burst 06",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_overflow_burst_0007.png",
+          "pose": "stack_overflow_burst 07",
+          "hold": 1
+        },
+        {
+          "file": "sprites/stack_overflow_burst_0008.png",
+          "pose": "stack_overflow_burst 08",
+          "hold": 1
+        }
+      ]
+    },
+    "tree_root_crack": {
+      "frame_size": [
+        120,
+        52
+      ],
+      "frame_count": 4,
+      "fps": 24,
+      "pivot": [
+        60,
+        31
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": false,
+      "source": "src/tree_root_crack_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_root_crack_0001.png",
+          "hold": 4
+        },
+        {
+          "file": "sprites/tree_root_crack_0002.png",
+          "hold": 4
+        },
+        {
+          "file": "sprites/tree_root_crack_0003.png",
+          "hold": 3
+        },
+        {
+          "file": "sprites/tree_root_crack_0004.png",
+          "hold": 3
+        }
+      ]
+    },
+    "tree_root_eruption": {
+      "frame_size": [
+        120,
+        132
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        60,
+        114
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": false,
+      "source": "src/tree_root_eruption_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_root_eruption_0001.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0002.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0003.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0004.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0005.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0006.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0007.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0008.png",
+          "hold": 1
+        }
+      ]
+    },
+    "tree_sweep_trail": {
+      "frame_size": [
+        146,
+        60
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        116,
+        48
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": true,
+      "source": "src/tree_sweep_trail_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_sweep_trail_0001.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_sweep_trail_0002.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_sweep_trail_0003.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_sweep_trail_0004.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_sweep_trail_0005.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_sweep_trail_0006.png",
+          "hold": 1
+        }
+      ]
+    },
+    "tree_stomp_shockwave": {
+      "frame_size": [
+        160,
+        68
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        80,
+        54
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": false,
+      "source": "src/tree_stomp_shockwave_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_stomp_shockwave_0001.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_stomp_shockwave_0002.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_stomp_shockwave_0003.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_stomp_shockwave_0004.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_stomp_shockwave_0005.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_stomp_shockwave_0006.png",
           "hold": 1
         }
       ]

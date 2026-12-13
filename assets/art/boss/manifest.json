@@ -45,29 +45,94 @@
             832,
             680
           ],
-          "frame_count": 3,
+          "frame_count": 16,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": true,
-          "source": "src/stack.kra",
+          "source": "src/animate_stack.py",
           "frames": [
             {
               "file": "stack/idle_0001.png",
               "pose": "idle",
-              "hold": 2
+              "hold": 1
             },
             {
               "file": "stack/idle_0002.png",
               "pose": "idle",
-              "hold": 2
+              "hold": 1
             },
             {
               "file": "stack/idle_0003.png",
               "pose": "idle",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0004.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0005.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0006.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0007.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0008.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0009.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0010.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0011.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0012.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0013.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0014.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0015.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "stack/idle_0016.png",
+              "pose": "idle",
+              "hold": 1
             }
           ]
         },
@@ -102,19 +167,44 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 6,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/stack.kra",
+          "source": "src/animate_stack.py",
           "frames": [
             {
               "file": "stack/attack_push_0001.png",
               "pose": "attack_push",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_push_0002.png",
+              "pose": "attack_push",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_push_0003.png",
+              "pose": "attack_push",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_push_0004.png",
+              "pose": "attack_push",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_push_0005.png",
+              "pose": "attack_push",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_push_0006.png",
+              "pose": "attack_push",
+              "hold": 1
             }
           ]
         },
@@ -149,24 +239,34 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 4,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/stack.kra",
+          "source": "src/animate_stack.py",
           "frames": [
             {
               "file": "stack/hurt_0001.png",
               "pose": "hurt",
-              "hold": 2
+              "hold": 1
             },
             {
               "file": "stack/hurt_0002.png",
               "pose": "hurt",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "stack/hurt_0003.png",
+              "pose": "hurt",
+              "hold": 1
+            },
+            {
+              "file": "stack/hurt_0004.png",
+              "pose": "hurt",
+              "hold": 1
             }
           ]
         },
@@ -196,24 +296,84 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 14,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/stack.kra",
+          "source": "src/animate_stack.py",
           "frames": [
             {
               "file": "stack/boss_knockout_0001.png",
               "pose": "boss_knockout",
-              "hold": 4
+              "hold": 2
             },
             {
               "file": "stack/boss_knockout_0002.png",
               "pose": "boss_knockout",
+              "hold": 2
+            },
+            {
+              "file": "stack/boss_knockout_0003.png",
+              "pose": "boss_knockout",
+              "hold": 2
+            },
+            {
+              "file": "stack/boss_knockout_0004.png",
+              "pose": "boss_knockout",
+              "hold": 2
+            },
+            {
+              "file": "stack/boss_knockout_0005.png",
+              "pose": "boss_knockout",
+              "hold": 2
+            },
+            {
+              "file": "stack/boss_knockout_0006.png",
+              "pose": "boss_knockout",
+              "hold": 2
+            },
+            {
+              "file": "stack/boss_knockout_0007.png",
+              "pose": "boss_knockout",
+              "hold": 2
+            },
+            {
+              "file": "stack/boss_knockout_0008.png",
+              "pose": "boss_knockout",
+              "hold": 2
+            },
+            {
+              "file": "stack/boss_knockout_0009.png",
+              "pose": "boss_knockout",
+              "hold": 2
+            },
+            {
+              "file": "stack/boss_knockout_0010.png",
+              "pose": "boss_knockout",
+              "hold": 2
+            },
+            {
+              "file": "stack/boss_knockout_0011.png",
+              "pose": "boss_knockout",
+              "hold": 2
+            },
+            {
+              "file": "stack/boss_knockout_0012.png",
+              "pose": "boss_knockout",
+              "hold": 2
+            },
+            {
+              "file": "stack/boss_knockout_0013.png",
+              "pose": "boss_knockout",
               "hold": 4
+            },
+            {
+              "file": "stack/boss_knockout_0014.png",
+              "pose": "boss_knockout",
+              "hold": 8
             }
           ]
         },
@@ -222,24 +382,54 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 8,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/stack_lane_telegraphs.kra",
+          "source": "src/animate_stack.py",
           "frames": [
             {
               "file": "stack/telegraph_high_0001.png",
               "pose": "telegraph_high",
-              "hold": 4
+              "hold": 1
             },
             {
               "file": "stack/telegraph_high_0002.png",
               "pose": "telegraph_high",
-              "hold": 4
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_high_0003.png",
+              "pose": "telegraph_high",
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_high_0004.png",
+              "pose": "telegraph_high",
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_high_0005.png",
+              "pose": "telegraph_high",
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_high_0006.png",
+              "pose": "telegraph_high",
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_high_0007.png",
+              "pose": "telegraph_high",
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_high_0008.png",
+              "pose": "telegraph_high",
+              "hold": 1
             }
           ]
         },
@@ -248,24 +438,262 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 10,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/stack_lane_telegraphs.kra",
+          "source": "src/animate_stack.py",
           "frames": [
             {
               "file": "stack/telegraph_low_0001.png",
               "pose": "telegraph_low",
-              "hold": 4
+              "hold": 1
             },
             {
               "file": "stack/telegraph_low_0002.png",
               "pose": "telegraph_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_low_0003.png",
+              "pose": "telegraph_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_low_0004.png",
+              "pose": "telegraph_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_low_0005.png",
+              "pose": "telegraph_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_low_0006.png",
+              "pose": "telegraph_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_low_0007.png",
+              "pose": "telegraph_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_low_0008.png",
+              "pose": "telegraph_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/telegraph_low_0009.png",
+              "pose": "telegraph_low",
+              "hold": 2
+            },
+            {
+              "file": "stack/telegraph_low_0010.png",
+              "pose": "telegraph_low",
               "hold": 4
+            }
+          ]
+        },
+        "attack_throw_low": {
+          "frame_size": [
+            832,
+            680
+          ],
+          "frame_count": 8,
+          "fps": 24,
+          "pivot": [
+            416,
+            630
+          ],
+          "loop": false,
+          "source": "src/animate_stack.py",
+          "frames": [
+            {
+              "file": "stack/attack_throw_low_0001.png",
+              "pose": "attack_throw_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_low_0002.png",
+              "pose": "attack_throw_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_low_0003.png",
+              "pose": "attack_throw_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_low_0004.png",
+              "pose": "attack_throw_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_low_0005.png",
+              "pose": "attack_throw_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_low_0006.png",
+              "pose": "attack_throw_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_low_0007.png",
+              "pose": "attack_throw_low",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_low_0008.png",
+              "pose": "attack_throw_low",
+              "hold": 1
+            }
+          ]
+        },
+        "attack_throw_high": {
+          "frame_size": [
+            832,
+            680
+          ],
+          "frame_count": 8,
+          "fps": 24,
+          "pivot": [
+            416,
+            630
+          ],
+          "loop": false,
+          "source": "src/animate_stack.py",
+          "frames": [
+            {
+              "file": "stack/attack_throw_high_0001.png",
+              "pose": "attack_throw_high",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_high_0002.png",
+              "pose": "attack_throw_high",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_high_0003.png",
+              "pose": "attack_throw_high",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_high_0004.png",
+              "pose": "attack_throw_high",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_high_0005.png",
+              "pose": "attack_throw_high",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_high_0006.png",
+              "pose": "attack_throw_high",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_high_0007.png",
+              "pose": "attack_throw_high",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_throw_high_0008.png",
+              "pose": "attack_throw_high",
+              "hold": 1
+            }
+          ]
+        },
+        "attack_overflow": {
+          "frame_size": [
+            832,
+            680
+          ],
+          "frame_count": 14,
+          "fps": 24,
+          "pivot": [
+            416,
+            630
+          ],
+          "loop": false,
+          "source": "src/animate_stack.py",
+          "frames": [
+            {
+              "file": "stack/attack_overflow_0001.png",
+              "pose": "attack_overflow",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_overflow_0002.png",
+              "pose": "attack_overflow",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_overflow_0003.png",
+              "pose": "attack_overflow",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_overflow_0004.png",
+              "pose": "attack_overflow",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_overflow_0005.png",
+              "pose": "attack_overflow",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_overflow_0006.png",
+              "pose": "attack_overflow",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_overflow_0007.png",
+              "pose": "attack_overflow",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_overflow_0008.png",
+              "pose": "attack_overflow",
+              "hold": 2
+            },
+            {
+              "file": "stack/attack_overflow_0009.png",
+              "pose": "attack_overflow",
+              "hold": 2
+            },
+            {
+              "file": "stack/attack_overflow_0010.png",
+              "pose": "attack_overflow",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_overflow_0011.png",
+              "pose": "attack_overflow",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_overflow_0012.png",
+              "pose": "attack_overflow",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_overflow_0013.png",
+              "pose": "attack_overflow",
+              "hold": 1
+            },
+            {
+              "file": "stack/attack_overflow_0014.png",
+              "pose": "attack_overflow",
+              "hold": 1
             }
           ]
         }
@@ -294,24 +722,94 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 16,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": true,
-          "source": "src/queue.kra",
+          "source": "src/queue_timing.py",
           "frames": [
             {
               "file": "queue/idle_0001.png",
-              "pose": "idle",
-              "hold": 2
+              "pose": "idle 01",
+              "hold": 1
             },
             {
               "file": "queue/idle_0002.png",
-              "pose": "idle",
-              "hold": 2
+              "pose": "idle 02",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0003.png",
+              "pose": "idle 03",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0004.png",
+              "pose": "idle 04",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0005.png",
+              "pose": "idle 05",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0006.png",
+              "pose": "idle 06",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0007.png",
+              "pose": "idle 07",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0008.png",
+              "pose": "idle 08",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0009.png",
+              "pose": "idle 09",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0010.png",
+              "pose": "idle 10",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0011.png",
+              "pose": "idle 11",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0012.png",
+              "pose": "idle 12",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0013.png",
+              "pose": "idle 13",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0014.png",
+              "pose": "idle 14",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0015.png",
+              "pose": "idle 15",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0016.png",
+              "pose": "idle 16",
+              "hold": 1
             }
           ]
         },
@@ -351,24 +849,54 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 8,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/queue.kra",
+          "source": "src/queue_timing.py",
           "frames": [
             {
               "file": "queue/telegraph_0001.png",
-              "pose": "telegraph",
-              "hold": 4
+              "pose": "telegraph 01",
+              "hold": 1
             },
             {
               "file": "queue/telegraph_0002.png",
-              "pose": "telegraph",
-              "hold": 4
+              "pose": "telegraph 02",
+              "hold": 1
+            },
+            {
+              "file": "queue/telegraph_0003.png",
+              "pose": "telegraph 03",
+              "hold": 1
+            },
+            {
+              "file": "queue/telegraph_0004.png",
+              "pose": "telegraph 04",
+              "hold": 1
+            },
+            {
+              "file": "queue/telegraph_0005.png",
+              "pose": "telegraph 05",
+              "hold": 1
+            },
+            {
+              "file": "queue/telegraph_0006.png",
+              "pose": "telegraph 06",
+              "hold": 1
+            },
+            {
+              "file": "queue/telegraph_0007.png",
+              "pose": "telegraph 07",
+              "hold": 2
+            },
+            {
+              "file": "queue/telegraph_0008.png",
+              "pose": "telegraph 08",
+              "hold": 6
             }
           ]
         },
@@ -377,24 +905,74 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 12,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/queue.kra",
+          "source": "src/queue_timing.py",
           "frames": [
             {
               "file": "queue/attack_enqueue_0001.png",
-              "pose": "attack_enqueue",
-              "hold": 2
+              "pose": "attack_enqueue 01",
+              "hold": 1
             },
             {
               "file": "queue/attack_enqueue_0002.png",
-              "pose": "attack_enqueue",
-              "hold": 2
+              "pose": "attack_enqueue 02",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0003.png",
+              "pose": "attack_enqueue 03",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0004.png",
+              "pose": "attack_enqueue 04",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0005.png",
+              "pose": "attack_enqueue 05",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0006.png",
+              "pose": "attack_enqueue 06",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0007.png",
+              "pose": "attack_enqueue 07",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0008.png",
+              "pose": "attack_enqueue 08",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0009.png",
+              "pose": "attack_enqueue 09",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0010.png",
+              "pose": "attack_enqueue 10",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0011.png",
+              "pose": "attack_enqueue 11",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0012.png",
+              "pose": "attack_enqueue 12",
+              "hold": 1
             }
           ]
         },
@@ -424,19 +1002,44 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 6,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/queue.kra",
+          "source": "src/queue_timing.py",
           "frames": [
             {
               "file": "queue/hurt_0001.png",
-              "pose": "hurt",
-              "hold": 2
+              "pose": "hurt 01",
+              "hold": 1
+            },
+            {
+              "file": "queue/hurt_0002.png",
+              "pose": "hurt 02",
+              "hold": 1
+            },
+            {
+              "file": "queue/hurt_0003.png",
+              "pose": "hurt 03",
+              "hold": 1
+            },
+            {
+              "file": "queue/hurt_0004.png",
+              "pose": "hurt 04",
+              "hold": 1
+            },
+            {
+              "file": "queue/hurt_0005.png",
+              "pose": "hurt 05",
+              "hold": 1
+            },
+            {
+              "file": "queue/hurt_0006.png",
+              "pose": "hurt 06",
+              "hold": 1
             }
           ]
         },
@@ -445,19 +1048,74 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 12,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/queue.kra",
+          "source": "src/queue_timing.py",
           "frames": [
             {
               "file": "queue/transition_0001.png",
-              "pose": "transition",
-              "hold": 4
+              "pose": "transition 01",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0002.png",
+              "pose": "transition 02",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0003.png",
+              "pose": "transition 03",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0004.png",
+              "pose": "transition 04",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0005.png",
+              "pose": "transition 05",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0006.png",
+              "pose": "transition 06",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0007.png",
+              "pose": "transition 07",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0008.png",
+              "pose": "transition 08",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0009.png",
+              "pose": "transition 09",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0010.png",
+              "pose": "transition 10",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0011.png",
+              "pose": "transition 11",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0012.png",
+              "pose": "transition 12",
+              "hold": 1
             }
           ]
         },
@@ -466,24 +1124,194 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 36,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/queue.kra",
+          "source": "src/queue_timing.py",
           "frames": [
             {
               "file": "queue/boss_knockout_0001.png",
-              "pose": "boss_knockout",
-              "hold": 4
+              "pose": "boss_knockout 01",
+              "hold": 1
             },
             {
               "file": "queue/boss_knockout_0002.png",
-              "pose": "boss_knockout",
-              "hold": 4
+              "pose": "boss_knockout 02",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0003.png",
+              "pose": "boss_knockout 03",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0004.png",
+              "pose": "boss_knockout 04",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0005.png",
+              "pose": "boss_knockout 05",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0006.png",
+              "pose": "boss_knockout 06",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0007.png",
+              "pose": "boss_knockout 07",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0008.png",
+              "pose": "boss_knockout 08",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0009.png",
+              "pose": "boss_knockout 09",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0010.png",
+              "pose": "boss_knockout 10",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0011.png",
+              "pose": "boss_knockout 11",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0012.png",
+              "pose": "boss_knockout 12",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0013.png",
+              "pose": "boss_knockout 13",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0014.png",
+              "pose": "boss_knockout 14",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0015.png",
+              "pose": "boss_knockout 15",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0016.png",
+              "pose": "boss_knockout 16",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0017.png",
+              "pose": "boss_knockout 17",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0018.png",
+              "pose": "boss_knockout 18",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0019.png",
+              "pose": "boss_knockout 19",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0020.png",
+              "pose": "boss_knockout 20",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0021.png",
+              "pose": "boss_knockout 21",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0022.png",
+              "pose": "boss_knockout 22",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0023.png",
+              "pose": "boss_knockout 23",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0024.png",
+              "pose": "boss_knockout 24",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0025.png",
+              "pose": "boss_knockout 25",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0026.png",
+              "pose": "boss_knockout 26",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0027.png",
+              "pose": "boss_knockout 27",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0028.png",
+              "pose": "boss_knockout 28",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0029.png",
+              "pose": "boss_knockout 29",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0030.png",
+              "pose": "boss_knockout 30",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0031.png",
+              "pose": "boss_knockout 31",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0032.png",
+              "pose": "boss_knockout 32",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0033.png",
+              "pose": "boss_knockout 33",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0034.png",
+              "pose": "boss_knockout 34",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0035.png",
+              "pose": "boss_knockout 35",
+              "hold": 1
+            },
+            {
+              "file": "queue/boss_knockout_0036.png",
+              "pose": "boss_knockout 36",
+              "hold": 7
             }
           ]
         }
@@ -533,34 +1361,94 @@
             832,
             680
           ],
-          "frame_count": 4,
+          "frame_count": 16,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": true,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_seed_cast.kra",
           "frames": [
             {
               "file": "binary_tree/idle_0001.png",
               "pose": "idle",
-              "hold": 2
+              "hold": 1
             },
             {
               "file": "binary_tree/idle_0002.png",
               "pose": "idle",
-              "hold": 2
+              "hold": 1
             },
             {
               "file": "binary_tree/idle_0003.png",
               "pose": "idle",
-              "hold": 2
+              "hold": 1
             },
             {
               "file": "binary_tree/idle_0004.png",
               "pose": "idle",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0005.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0006.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0007.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0008.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0009.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0010.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0011.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0012.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0013.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0014.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0015.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0016.png",
+              "pose": "idle",
+              "hold": 1
             }
           ]
         },
@@ -569,24 +1457,54 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 8,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_seed_cast.kra",
           "frames": [
             {
               "file": "binary_tree/telegraph_0001.png",
               "pose": "telegraph",
-              "hold": 4
+              "hold": 1
             },
             {
               "file": "binary_tree/telegraph_0002.png",
               "pose": "telegraph",
-              "hold": 4
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/telegraph_0003.png",
+              "pose": "telegraph",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/telegraph_0004.png",
+              "pose": "telegraph",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/telegraph_0005.png",
+              "pose": "telegraph",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/telegraph_0006.png",
+              "pose": "telegraph",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/telegraph_0007.png",
+              "pose": "telegraph",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/telegraph_0008.png",
+              "pose": "telegraph",
+              "hold": 1
             }
           ]
         },
@@ -595,19 +1513,140 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 10,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_seed_cast.kra",
           "frames": [
             {
               "file": "binary_tree/attack_nodes_0001.png",
               "pose": "attack_nodes",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0002.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0003.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0004.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0005.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0006.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0007.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0008.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0009.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0010.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            }
+          ]
+        },
+        "attack_root": {
+          "frame_size": [
+            832,
+            680
+          ],
+          "frame_count": 12,
+          "fps": 24,
+          "pivot": [
+            416,
+            630
+          ],
+          "loop": false,
+          "source": "src/binary_tree_terrain_attacks.kra",
+          "frames": [
+            {
+              "file": "binary_tree/attack_root_0001.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0002.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0003.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0004.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0005.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0006.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0007.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0008.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0009.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0010.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0011.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0012.png",
+              "pose": "attack_root",
+              "hold": 1
             }
           ]
         },
@@ -616,19 +1655,64 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 10,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_terrain_attacks.kra",
           "frames": [
             {
               "file": "binary_tree/attack_sweep_0001.png",
               "pose": "attack_sweep",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0002.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0003.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0004.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0005.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0006.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0007.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0008.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0009.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0010.png",
+              "pose": "attack_sweep",
+              "hold": 1
             }
           ]
         },
@@ -637,19 +1721,84 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 14,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_terrain_attacks.kra",
           "frames": [
             {
               "file": "binary_tree/attack_stomp_0001.png",
               "pose": "attack_stomp",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0002.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0003.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0004.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0005.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0006.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0007.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0008.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0009.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0010.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0011.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0012.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0013.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0014.png",
+              "pose": "attack_stomp",
+              "hold": 1
             }
           ]
         },
@@ -658,19 +1807,34 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 4,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_seed_cast.kra",
           "frames": [
             {
               "file": "binary_tree/hurt_0001.png",
               "pose": "hurt",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/hurt_0002.png",
+              "pose": "hurt",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/hurt_0003.png",
+              "pose": "hurt",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/hurt_0004.png",
+              "pose": "hurt",
+              "hold": 1
             }
           ]
         },
@@ -679,19 +1843,54 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 8,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
-          "loop": false,
-          "source": "src/binary_tree.kra",
+          "loop": true,
+          "source": "src/binary_tree_terrain_attacks.kra",
           "frames": [
             {
               "file": "binary_tree/desperation_0001.png",
               "pose": "desperation",
-              "hold": 4
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0002.png",
+              "pose": "desperation",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0003.png",
+              "pose": "desperation",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0004.png",
+              "pose": "desperation",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0005.png",
+              "pose": "desperation",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0006.png",
+              "pose": "desperation",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0007.png",
+              "pose": "desperation",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0008.png",
+              "pose": "desperation",
+              "hold": 1
             }
           ]
         },
@@ -700,24 +1899,210 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 30,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_knockout.kra",
           "frames": [
             {
               "file": "binary_tree/boss_knockout_0001.png",
               "pose": "boss_knockout",
-              "hold": 4
+              "hold": 1
             },
             {
               "file": "binary_tree/boss_knockout_0002.png",
               "pose": "boss_knockout",
-              "hold": 4
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0003.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0004.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0005.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0006.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0007.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0008.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0009.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0010.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0011.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0012.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0013.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0014.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0015.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0016.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0017.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0018.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0019.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0020.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0021.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0022.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0023.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0024.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0025.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0026.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0027.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0028.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0029.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0030.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            }
+          ]
+        },
+        "boss_knockout_dazed": {
+          "frame_size": [
+            832,
+            680
+          ],
+          "frame_count": 6,
+          "fps": 24,
+          "pivot": [
+            416,
+            630
+          ],
+          "loop": true,
+          "source": "src/binary_tree_knockout.kra",
+          "frames": [
+            {
+              "file": "binary_tree/boss_knockout_dazed_0001.png",
+              "pose": "boss_knockout_dazed",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_dazed_0002.png",
+              "pose": "boss_knockout_dazed",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_dazed_0003.png",
+              "pose": "boss_knockout_dazed",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_dazed_0004.png",
+              "pose": "boss_knockout_dazed",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_dazed_0005.png",
+              "pose": "boss_knockout_dazed",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_dazed_0006.png",
+              "pose": "boss_knockout_dazed",
+              "hold": 1
             }
           ]
         }
