@@ -1107,7 +1107,11 @@ func _check_upgraded_attacks(game: Node) -> void:
 				and marks[i - 1].age - marks[i].age >= 0.32,
 				"adjacent root footprints leave a dry gap with separate 600 ms tells")
 	game.attack_time = game.TREE_SHOOT[1] - 0.59
-	_expect(game.attack_windup() > 0.0, "the second seed cast warns at least 590 ms before release")
+	var windup: float = game.attack_windup()
+	var tree: RefCounted = game.studio.boss_reels.binary_tree
+	var tell: Dictionary = tree.frame("telegraph", windup * tree.clips.telegraph.duration)
+	_expect(windup > 0.0 and game.studio.boss_frame("binary_tree", false) == tell,
+		"the second seed cast warns at least 590 ms before release even while root marks remain")
 	game.starting_phase = 0
 	game.exam_remaining = deadline
 	game.start_fight()

@@ -1592,6 +1592,7 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 	var pose := "idle"
 	var age: float = game.clock
 	var windup: float = game.attack_windup()
+	var seed_cast: bool = key == "binary_tree" and windup > 0.0 and not game.tree_is_sweep(game.attack_index)
 	var seed_release := -1.0
 	var seed_frames: Array = clips.clips.get("attack_nodes", {}).get("frames", [])
 	if key == "binary_tree" and game.attack_index > 0 and not game.tree_is_sweep(game.attack_index - 1) and seed_frames.size() == 10:
@@ -1611,7 +1612,7 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 	elif seed_release >= 0.0 and seed_release < clips.clips["attack_nodes"].duration:
 		pose = "attack_nodes"
 		age = seed_release
-	elif not game.floor_marks.is_empty() and game.floor_marks[0].kind != "seed_landing":
+	elif not seed_cast and not game.floor_marks.is_empty() and game.floor_marks[0].kind != "seed_landing":
 		var mark: Dictionary = game.floor_marks[0]
 		pose = {"overflow": "attack_overflow", "root": "attack_root", "stomp": "attack_stomp"}[mark.kind]
 		age = maxf(0.0, mark.age)
