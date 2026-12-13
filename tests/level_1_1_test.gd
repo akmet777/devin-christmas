@@ -732,6 +732,17 @@ func _check_tuck_and_apex(game: Node) -> void:
 
 
 func _check_queue_walkers(game: Node) -> void:
+	game.start_fight()
+	game.phase = 1
+	game.intro = 0.0
+	game.boss_hp = game.PHASE_HP[1]
+	game.position_in_arena.x = 390.0
+	game.spawn_enemy(Vector2(645, game.QUEUE_ENTRY.y), Vector2.ZERO, "node", false, 15)
+	game._fire(2, false)
+	for tick in 90:
+		game._update_shots(1.0 / 60.0)
+	_expect(game.boss_hp < game.PHASE_HP[1] and game.enemies[0].health == game.QUEUE_OPEN_WALK_HP,
+		"Highlighter tracks Queue instead of curving down into a porter outside its path")
 	for mode in ["standing", "running", "ducking"]:
 		game.start_fight()
 		game.phase = 1

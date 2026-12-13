@@ -1114,7 +1114,7 @@ func _update_shots(dt: float) -> void:
 		if shot.weapon == 2 and not shot.special:
 			_steer_homing(shot, step)
 		elif shot.weapon == 2 or (shot.weapon == 1 and shot.special):
-			var target: Vector2 = _highlighter_target(shot) if phase == 1 and shot.weapon == 2 else shot.target
+			var target: Vector2 = shot.target
 			var direction: Vector2 = shot.p.direction_to(target)
 			shot.v = shot.v.lerp(direction * (440 if shot.weapon == 2 else 550), minf(1.0, step * (12 if shot.weapon == 2 else 8)))
 		elif shot.weapon == 3:
@@ -1183,25 +1183,10 @@ func _steer_homing(shot: Dictionary, step: float) -> void:
 	var speed := move_toward(shot.v.length(), HOMING_TOP_SPEED, 900.0 * step)
 	var heading: float = shot.v.angle()
 	if shot.age > HOMING_DELAY:
-		var target: Vector2 = _highlighter_target(shot) if phase == 1 else shot.target
+		var target: Vector2 = shot.target
 		var turn := angle_difference(heading, shot.p.direction_to(target).angle())
 		heading += clampf(turn, -HOMING_TURN * step, HOMING_TURN * step)
 	shot.v = Vector2.from_angle(heading) * speed
-
-
-func _highlighter_target(shot: Dictionary) -> Vector2:
-	var target: Vector2 = shot.target
-	var nearest := INF
-	for enemy in enemies:
-		if enemy.kind != "node":
-			continue
-		var point: Vector2 = enemy.p + QUEUE_WALK_TICKET.get_center()
-		var offset: Vector2 = point - shot.p
-		var distance := offset.length_squared()
-		if offset.dot(shot.v) > 0.0 and distance < nearest:
-			nearest = distance
-			target = point
-	return target
 
 
 func _hit_queue_walker(shot: Dictionary, from: Vector2) -> bool:
