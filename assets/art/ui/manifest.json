@@ -1125,6 +1125,132 @@
         122
       ],
       "source": "src/comic_panel_cover_wide.kra"
+    },
+    "hud_health_channel_active": {
+      "file": "hud_health_channel_active.png",
+      "frame_size": [
+        192,
+        20
+      ],
+      "pivot": [
+        96,
+        10
+      ],
+      "source": "src/hud_health_channel_active.svg",
+      "nine_slice": {
+        "left": 16,
+        "top": 8,
+        "right": 16,
+        "bottom": 8
+      }
+    },
+    "hud_health_channel_upcoming": {
+      "file": "hud_health_channel_upcoming.png",
+      "frame_size": [
+        192,
+        20
+      ],
+      "pivot": [
+        96,
+        10
+      ],
+      "source": "src/hud_health_channel_upcoming.svg",
+      "nine_slice": {
+        "left": 16,
+        "top": 8,
+        "right": 16,
+        "bottom": 8
+      }
+    },
+    "hud_health_channel_cleared": {
+      "file": "hud_health_channel_cleared.png",
+      "frame_size": [
+        192,
+        20
+      ],
+      "pivot": [
+        96,
+        10
+      ],
+      "source": "src/hud_health_channel_cleared.svg",
+      "nine_slice": {
+        "left": 16,
+        "top": 8,
+        "right": 16,
+        "bottom": 8
+      }
+    },
+    "hud_health_channel_fill": {
+      "file": "hud_health_channel_fill.png",
+      "frame_size": [
+        192,
+        20
+      ],
+      "pivot": [
+        96,
+        10
+      ],
+      "source": "src/hud_health_channel_fill.svg",
+      "nine_slice": {
+        "left": 16,
+        "top": 8,
+        "right": 16,
+        "bottom": 8
+      }
+    },
+    "hud_health_channel_trail": {
+      "file": "hud_health_channel_trail.png",
+      "frame_size": [
+        192,
+        20
+      ],
+      "pivot": [
+        96,
+        10
+      ],
+      "source": "src/hud_health_channel_trail.svg",
+      "nine_slice": {
+        "left": 16,
+        "top": 8,
+        "right": 16,
+        "bottom": 8
+      }
+    },
+    "hud_super_card_ready": {
+      "file": "hud_super_card_ready.png",
+      "frame_size": [
+        40,
+        68
+      ],
+      "pivot": [
+        20,
+        34
+      ],
+      "source": "src/hud_super_card_ready.svg"
+    },
+    "loadout_weapon_card_normal": {
+      "file": "loadout_weapon_card_normal.png",
+      "frame_size": [
+        410,
+        272
+      ],
+      "pivot": [
+        205,
+        136
+      ],
+      "source": "src/loadout_weapon_card_normal.svg"
+    },
+    "loadout_weapon_card_focused": {
+      "file": "loadout_weapon_card_focused.png",
+      "frame_size": [
+        410,
+        272
+      ],
+      "pivot": [
+        205,
+        136
+      ],
+      "source": "src/loadout_weapon_card_focused.svg"
     }
   },
   "buttons": {
