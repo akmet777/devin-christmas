@@ -1025,6 +1025,14 @@ func _check_authored_release_timing(game: Node) -> void:
 		_expect(game.enemies.size() == 1 and game.enemies[0].kind == row[5]
 			and game.studio.boss_frame(key, false) == release,
 			"%s releases on cel %d" % [row[3], row[4]])
+		if row[3] == "attack_throw_high":
+			var sprite: Rect2 = game.studio.boss_sprite_rect(reel.frame("telegraph_high", 0.0, 7))
+			_expect(game.enemies[0].p == sprite.position + Vector2(222, 174) * 0.5,
+				"the pink card launches from the center of the final held drawing")
+			for i in 20:
+				game._update_enemies(1.0 / 60.0)
+			_expect(game.enemies[0].p.y == game.stack_lane(game.STACK_PINK_TIER).y and game.enemies[0].v.y == 0.0,
+				"the pink card joins its warned lane after the throw")
 		var clip: Dictionary = reel.clips[row[3]]
 		game.attack_time = launch + clip.duration - game.studio._cel_start(reel, row[3], row[4]) - 0.001
 		_expect(game.studio.boss_frame(key, false) == clip.frames.back(),

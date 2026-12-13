@@ -53,6 +53,8 @@ const STACK_JUMP_LAUNCH := 0.90
 const STACK_JUMP_END := 2.10
 const STACK_OVERFLOW_TELL := 0.65
 const STACK_PINK_TIER := 1
+const STACK_HIGH_ORIGIN := Vector2(BOSS.x - 97.0, GROUND - 228.0)
+const STACK_HIGH_DROP_SPEED := 520.0
 const QUEUE_SPAWN := [0.54, 1.99, 3.44, 4.89]
 const QUEUE_OPEN := 2.0
 const QUEUE_WALK_INTERVAL := 1.45
@@ -1557,7 +1559,9 @@ func spawn_enemy(point: Vector2, velocity: Vector2, kind: String, pink: bool, ra
 
 
 func _spawn_stack_block(tier: int, kind: String, pink: bool, speed: float = STACK_BLOCK_SPEED) -> void:
-	spawn_enemy(stack_lane(tier), Vector2(-speed, 0), kind, pink, 14.0, tier)
+	var launch_high := kind == "block" and pink and tier == STACK_PINK_TIER
+	spawn_enemy(STACK_HIGH_ORIGIN if launch_high else stack_lane(tier),
+		Vector2(-speed, STACK_HIGH_DROP_SPEED if launch_high else 0.0), kind, pink, 14.0, tier)
 
 
 func _update_parry_lesson(dt: float) -> bool:
@@ -1602,6 +1606,9 @@ func _update_enemies(dt: float) -> void:
 		enemy.age += dt
 		if enemy.kind != "node" or not enemy.charged or before >= QUEUE_ORB_FIRE_AGE + QUEUE_ORB_RECOVERY:
 			enemy.p += enemy.v * dt
+			if enemy.kind == "block" and enemy.pink and enemy.v.y > 0.0 and enemy.p.y >= stack_lane(enemy.stage).y:
+				enemy.p.y = stack_lane(enemy.stage).y
+				enemy.v.y = 0.0
 			if enemy.get("lob_seed", false) and enemy.stage < 2:
 				enemy.p.y += 130.0 * (enemy.age * enemy.age - before * before) - 83.0 * dt
 		var split_after: float = enemy.get("split_after", INF)
