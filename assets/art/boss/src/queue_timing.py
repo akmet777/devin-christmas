@@ -267,15 +267,15 @@ def telegraph(i):
 
 
 def release(i):
-    if i == 0:
+    if i < 6:
+        return telegraph(i)
+    if i == 6:
         return telegraph(7)
     cycle = [
-        (0.79,.31,.10,.1), (.47,.77,.49,.42), (.14,1,1,.8), (.02,.88,.92,1),
-        (0,.66,.75,.75), (0,.49,.6,.49), (0,.32,.44,.28), (0,.18,.29,.12),
-        (0,.08,.17,.04), (0,.03,.08,0), (0,0,.025,0),
+        (.63,.50,.28,.24), (.18,.91,.83,.68), (.02,1,1,1), (0,.52,.65,.46), (0,.10,.20,.06),
     ]
-    load, shove, tail, step = cycle[i-1]
-    return active(load, shove, tail, step=step, look=i < 6)
+    load, shove, tail, step = cycle[i-7]
+    return active(load, shove, tail, step=step, look=i < 10)
 
 
 def hurt(i):
