@@ -172,6 +172,36 @@
       "source": "src/phase_effects.kra",
       "display_scale": 1
     },
+    "tree_child_seed": {
+      "file": "sprites/tree_child_seed.png",
+      "frame_size": [
+        64,
+        46
+      ],
+      "pivot": [
+        38,
+        23
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "source": "src/tree_child_seed_fx.kra",
+      "display_scale": 1
+    },
+    "tree_child_seed_pink": {
+      "file": "sprites/tree_child_seed_pink.png",
+      "frame_size": [
+        64,
+        46
+      ],
+      "pivot": [
+        38,
+        23
+      ],
+      "kind": "enemy_projectile",
+      "parryable": true,
+      "source": "src/tree_child_seed_pink_fx.kra",
+      "display_scale": 1
+    },
     "binary_tree_base_hurt_accents": {
       "file": "sprites/binary_tree_base_hurt_accents.png",
       "frame_size": [
@@ -585,6 +615,151 @@
   },
   "parry_color": "#ff5fa8",
   "animations": {
+    "tree_seed_spin": {
+      "frame_size": [
+        80,
+        58
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        47,
+        29
+      ],
+      "kind": "enemy_projectile",
+      "parryable": false,
+      "loop": true,
+      "source": "src/tree_seed_spin_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_seed_spin_0001.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0002.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0003.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0004.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0005.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0006.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0007.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_0008.png",
+          "hold": 1
+        }
+      ]
+    },
+    "tree_seed_spin_pink": {
+      "frame_size": [
+        80,
+        58
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        47,
+        29
+      ],
+      "kind": "enemy_projectile",
+      "parryable": true,
+      "loop": true,
+      "source": "src/tree_seed_spin_pink_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_seed_spin_pink_0001.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0002.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0003.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0004.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0005.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0006.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0007.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_seed_spin_pink_0008.png",
+          "hold": 1
+        }
+      ]
+    },
+    "tree_split_pop": {
+      "frame_size": [
+        96,
+        96
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        48,
+        48
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": false,
+      "source": "src/tree_split_pop_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_split_pop_0001.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_split_pop_0002.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_split_pop_0003.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_split_pop_0004.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_split_pop_0005.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_split_pop_0006.png",
+          "hold": 1
+        }
+      ]
+    },
     "devin_icon_summon": {
       "frame_size": [
         268,

@@ -1361,34 +1361,94 @@
             832,
             680
           ],
-          "frame_count": 4,
+          "frame_count": 16,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": true,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_seed_cast.kra",
           "frames": [
             {
               "file": "binary_tree/idle_0001.png",
               "pose": "idle",
-              "hold": 2
+              "hold": 1
             },
             {
               "file": "binary_tree/idle_0002.png",
               "pose": "idle",
-              "hold": 2
+              "hold": 1
             },
             {
               "file": "binary_tree/idle_0003.png",
               "pose": "idle",
-              "hold": 2
+              "hold": 1
             },
             {
               "file": "binary_tree/idle_0004.png",
               "pose": "idle",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0005.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0006.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0007.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0008.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0009.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0010.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0011.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0012.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0013.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0014.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0015.png",
+              "pose": "idle",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/idle_0016.png",
+              "pose": "idle",
+              "hold": 1
             }
           ]
         },
@@ -1397,24 +1457,54 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 8,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_seed_cast.kra",
           "frames": [
             {
               "file": "binary_tree/telegraph_0001.png",
               "pose": "telegraph",
-              "hold": 4
+              "hold": 1
             },
             {
               "file": "binary_tree/telegraph_0002.png",
               "pose": "telegraph",
-              "hold": 4
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/telegraph_0003.png",
+              "pose": "telegraph",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/telegraph_0004.png",
+              "pose": "telegraph",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/telegraph_0005.png",
+              "pose": "telegraph",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/telegraph_0006.png",
+              "pose": "telegraph",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/telegraph_0007.png",
+              "pose": "telegraph",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/telegraph_0008.png",
+              "pose": "telegraph",
+              "hold": 1
             }
           ]
         },
@@ -1423,19 +1513,64 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 10,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_seed_cast.kra",
           "frames": [
             {
               "file": "binary_tree/attack_nodes_0001.png",
               "pose": "attack_nodes",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0002.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0003.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0004.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0005.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0006.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0007.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0008.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0009.png",
+              "pose": "attack_nodes",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_nodes_0010.png",
+              "pose": "attack_nodes",
+              "hold": 1
             }
           ]
         },
@@ -1486,19 +1621,34 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 4,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_seed_cast.kra",
           "frames": [
             {
               "file": "binary_tree/hurt_0001.png",
               "pose": "hurt",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/hurt_0002.png",
+              "pose": "hurt",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/hurt_0003.png",
+              "pose": "hurt",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/hurt_0004.png",
+              "pose": "hurt",
+              "hold": 1
             }
           ]
         },
