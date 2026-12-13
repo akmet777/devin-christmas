@@ -985,10 +985,29 @@ func _check_tree_sweep_warning(game: Node) -> void:
 	game.start_fight()
 	game.intro = 0.0
 	game._update_attack(game.TREE_SHOOT[0])
-	var release: Dictionary = game.studio.boss_reels.binary_tree.frame("attack_nodes", 0.0, 4)
-	var launch: Vector2 = game.studio.boss_sprite_rect(release).position + Vector2(120, 324) * 0.5
+	var tree: RefCounted = game.studio.boss_reels.binary_tree
+	var release: Dictionary = tree.frame("attack_nodes", 0.0, 3)
+	var launch: Vector2 = game.studio.boss_sprite_rect(release).position + Vector2(108, 326) * 0.5
 	_expect(game.studio.boss_frame("binary_tree", false) == release and game.enemies.back().p == launch,
-		"the first Tree seed launches at the painted point on cast cel five")
+		"the first Tree seed launches just ahead of the open hand on cast cel four")
+	game.boss_hp = game.PHASE_HP[2] * 0.29
+	game.attack_time = 0.0
+	game.attack_index = 0
+	_expect(game.studio.boss_frame("binary_tree", false) == tree.frame("desperation", game.clock),
+		"the Tree uses its authored desperation loop below 30 percent health")
+	game._mark_floor("stomp", 390.0, 148.0, 0.70)
+	_expect(game.studio.boss_frame("binary_tree", false) == tree.frame("attack_stomp", 0.0),
+		"Rebalance selects the authored stomp pose")
+	game.floor_marks.clear()
+	game._mark_floor("root", 390.0, 29.0, 0.60)
+	_expect(game.studio.boss_frame("binary_tree", false) == tree.frame("attack_root", 0.0),
+		"Root Traversal selects the authored root pose")
+	game.victory_timer = game.KNOCKOUT_DURATION[2]
+	_expect(game.studio.boss_frame("binary_tree", true) == tree.frame("boss_knockout", 0.0),
+		"Tree knockout starts on the authored collapse")
+	game.victory_timer -= 1.25
+	_expect(game.studio.boss_frame("binary_tree", true) == tree.frame("boss_knockout_dazed", 0.0),
+		"Tree knockout holds a looping dazed pose after the 30-tick collapse")
 	game.start_fight()
 	game.intro = 0.0
 	game.attack_cycle = 1
@@ -1000,6 +1019,8 @@ func _check_tree_sweep_warning(game: Node) -> void:
 	game._update_attack(game.TREE_SWEEP_WINDUP)
 	_expect(game.tree_sweep_warning() == game.TreeSweepTell.WAIT and game.enemies.back().p == game.tree_socket(1),
 		"WAIT persists when the floor seed launches")
+	_expect(game.studio.boss_frame("binary_tree", false) == tree.frame("attack_sweep", game.attack_time - game.TREE_SHOOT[1]),
+		"Branch Sweep releases with its own authored pose")
 	game.enemies.back().p.x = 702.0
 	game.position_in_arena.x = 620.0
 	_expect(game.tree_sweep_warning() == game.TreeSweepTell.JUMP, "an approaching seed prompts JUMP")

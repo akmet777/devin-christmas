@@ -1574,24 +1574,145 @@
             }
           ]
         },
-        "attack_sweep": {
+        "attack_root": {
           "frame_size": [
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 12,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_terrain_attacks.kra",
+          "frames": [
+            {
+              "file": "binary_tree/attack_root_0001.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0002.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0003.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0004.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0005.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0006.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0007.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0008.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0009.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0010.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0011.png",
+              "pose": "attack_root",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_root_0012.png",
+              "pose": "attack_root",
+              "hold": 1
+            }
+          ]
+        },
+        "attack_sweep": {
+          "frame_size": [
+            832,
+            680
+          ],
+          "frame_count": 10,
+          "fps": 24,
+          "pivot": [
+            416,
+            630
+          ],
+          "loop": false,
+          "source": "src/binary_tree_terrain_attacks.kra",
           "frames": [
             {
               "file": "binary_tree/attack_sweep_0001.png",
               "pose": "attack_sweep",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0002.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0003.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0004.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0005.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0006.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0007.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0008.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0009.png",
+              "pose": "attack_sweep",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_sweep_0010.png",
+              "pose": "attack_sweep",
+              "hold": 1
             }
           ]
         },
@@ -1600,19 +1721,84 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 14,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_terrain_attacks.kra",
           "frames": [
             {
               "file": "binary_tree/attack_stomp_0001.png",
               "pose": "attack_stomp",
-              "hold": 2
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0002.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0003.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0004.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0005.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0006.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0007.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0008.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0009.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0010.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0011.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0012.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0013.png",
+              "pose": "attack_stomp",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/attack_stomp_0014.png",
+              "pose": "attack_stomp",
+              "hold": 1
             }
           ]
         },
@@ -1657,19 +1843,54 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 8,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
-          "loop": false,
-          "source": "src/binary_tree.kra",
+          "loop": true,
+          "source": "src/binary_tree_terrain_attacks.kra",
           "frames": [
             {
               "file": "binary_tree/desperation_0001.png",
               "pose": "desperation",
-              "hold": 4
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0002.png",
+              "pose": "desperation",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0003.png",
+              "pose": "desperation",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0004.png",
+              "pose": "desperation",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0005.png",
+              "pose": "desperation",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0006.png",
+              "pose": "desperation",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0007.png",
+              "pose": "desperation",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/desperation_0008.png",
+              "pose": "desperation",
+              "hold": 1
             }
           ]
         },
@@ -1678,24 +1899,210 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 30,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/binary_tree.kra",
+          "source": "src/binary_tree_knockout.kra",
           "frames": [
             {
               "file": "binary_tree/boss_knockout_0001.png",
               "pose": "boss_knockout",
-              "hold": 4
+              "hold": 1
             },
             {
               "file": "binary_tree/boss_knockout_0002.png",
               "pose": "boss_knockout",
-              "hold": 4
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0003.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0004.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0005.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0006.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0007.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0008.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0009.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0010.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0011.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0012.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0013.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0014.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0015.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0016.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0017.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0018.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0019.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0020.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0021.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0022.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0023.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0024.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0025.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0026.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0027.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0028.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0029.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_0030.png",
+              "pose": "boss_knockout",
+              "hold": 1
+            }
+          ]
+        },
+        "boss_knockout_dazed": {
+          "frame_size": [
+            832,
+            680
+          ],
+          "frame_count": 6,
+          "fps": 24,
+          "pivot": [
+            416,
+            630
+          ],
+          "loop": true,
+          "source": "src/binary_tree_knockout.kra",
+          "frames": [
+            {
+              "file": "binary_tree/boss_knockout_dazed_0001.png",
+              "pose": "boss_knockout_dazed",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_dazed_0002.png",
+              "pose": "boss_knockout_dazed",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_dazed_0003.png",
+              "pose": "boss_knockout_dazed",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_dazed_0004.png",
+              "pose": "boss_knockout_dazed",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_dazed_0005.png",
+              "pose": "boss_knockout_dazed",
+              "hold": 1
+            },
+            {
+              "file": "binary_tree/boss_knockout_dazed_0006.png",
+              "pose": "boss_knockout_dazed",
+              "hold": 1
             }
           ]
         }

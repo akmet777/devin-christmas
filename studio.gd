@@ -738,8 +738,8 @@ func fight() -> void:
 	boss()
 	if game.phase == 2 and game.tree_rebalanced and game.state == "fight":
 		var age: float = fposmod(game.attack_time, 4.0)
-		var leaf := Vector2(548.0 + 36.0 * sin(age * TAU), 180.0 + age * 62.0)
-		if not draw_fx("tree_rebalance_leaf", leaf, 0.0, age * 5.0, 0.7):
+		var leaf := Vector2(574.0 - age * 12.0, 180.0 + age * 62.0)
+		if not draw_fx("tree_rebalance_leaf", leaf, 0.0, 0.0, 0.7):
 			oval(leaf, Vector2(5, 3), GREEN.lightened(0.42))
 	if game.phase == 1:
 		for side in [Vector2(game.QUEUE_GATE, 455), Vector2(game.QUEUE_ENTRY.x, 455)]:
@@ -1589,20 +1589,22 @@ func weapon_muzzle(direction: Vector2, crouch: bool, special: bool = false) -> V
 
 func boss_frame(key: String, defeated: bool) -> Dictionary:
 	var clips: RefCounted = boss_reels[key]
-	var pose := "idle"
+	var idle_pose := "desperation" if key == "binary_tree" and game.boss_hp < game.PHASE_HP[2] * 0.3 else "idle"
+	var pose := idle_pose
 	var age: float = game.clock
 	var windup: float = game.attack_windup()
 	var seed_cast: bool = key == "binary_tree" and windup > 0.0 and not game.tree_is_sweep(game.attack_index)
 	var seed_release := -1.0
 	var seed_frames: Array = clips.clips.get("attack_nodes", {}).get("frames", [])
 	if key == "binary_tree" and game.attack_index > 0 and not game.tree_is_sweep(game.attack_index - 1) and seed_frames.size() == 10:
-		seed_release = game.attack_time - game.TREE_SHOOT[game.attack_index - 1] + seed_frames[3].end
+		seed_release = game.attack_time - game.TREE_SHOOT[game.attack_index - 1] + seed_frames[game.TREE_SEED_RELEASE_CEL - 2].end
 	if defeated:
 		pose = "boss_knockout"
 		age = game.KNOCKOUT_DURATION[game.phase] - game.victory_timer
-		if key == "binary_tree" and age >= 1.25 and clips.clips.has("boss_knockout_dazed"):
+		var collapse_duration: float = clips.clips.get("boss_knockout", {}).get("duration", 0.0)
+		if key == "binary_tree" and age >= collapse_duration and clips.clips.has("boss_knockout_dazed"):
 			pose = "boss_knockout_dazed"
-			age -= 1.25
+			age -= collapse_duration
 	elif game.intro > 0.0:
 		pose = "transition" if key == "queue" else "intro"
 		var intro_duration: float = game.EXAM_INTRO_DURATION
@@ -1618,6 +1620,8 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 		age = maxf(0.0, mark.age)
 		if not clips.clips.has(pose):
 			pose = "telegraph"
+		elif mark.kind in ["root", "stomp"]:
+			age *= clips.clips[pose].duration / (mark.tell + 1.0 / 3.0)
 	elif windup > 0.0:
 		pose = "telegraph"
 		if key == "stack":
@@ -1652,7 +1656,7 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 		if key == "queue" and clips.clips.get(pose, {}).get("frames", []).size() >= 12:
 			age += 0.25
 		if release < 0.0 or age > maxf(0.17, clips.clips.get(pose, {}).get("duration", 0.0)):
-			pose = "desperation" if key == "binary_tree" and game.tree_rebalanced else "idle"
+			pose = idle_pose
 			age = game.clock
 	var frame: Dictionary = clips.frame(pose, age)
 	return clips.frame("idle", game.clock) if frame.is_empty() else frame

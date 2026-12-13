@@ -611,6 +611,21 @@
       "parryable": false,
       "source": "src/animate_stack_fx.py",
       "display_scale": 1
+    },
+    "tree_rebalance_leaf": {
+      "file": "sprites/tree_rebalance_leaf.png",
+      "frame_size": [
+        40,
+        32
+      ],
+      "pivot": [
+        20,
+        16
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "source": "src/tree_rebalance_leaf_fx.kra",
+      "display_scale": 1
     }
   },
   "parry_color": "#ff5fa8",
@@ -1993,6 +2008,178 @@
         {
           "file": "sprites/stack_overflow_burst_0008.png",
           "pose": "stack_overflow_burst 08",
+          "hold": 1
+        }
+      ]
+    },
+    "tree_root_crack": {
+      "frame_size": [
+        120,
+        52
+      ],
+      "frame_count": 4,
+      "fps": 24,
+      "pivot": [
+        60,
+        31
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": false,
+      "source": "src/tree_root_crack_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_root_crack_0001.png",
+          "hold": 4
+        },
+        {
+          "file": "sprites/tree_root_crack_0002.png",
+          "hold": 4
+        },
+        {
+          "file": "sprites/tree_root_crack_0003.png",
+          "hold": 3
+        },
+        {
+          "file": "sprites/tree_root_crack_0004.png",
+          "hold": 3
+        }
+      ]
+    },
+    "tree_root_eruption": {
+      "frame_size": [
+        120,
+        132
+      ],
+      "frame_count": 8,
+      "fps": 24,
+      "pivot": [
+        60,
+        114
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": false,
+      "source": "src/tree_root_eruption_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_root_eruption_0001.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0002.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0003.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0004.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0005.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0006.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0007.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_root_eruption_0008.png",
+          "hold": 1
+        }
+      ]
+    },
+    "tree_sweep_trail": {
+      "frame_size": [
+        146,
+        60
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        116,
+        48
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": true,
+      "source": "src/tree_sweep_trail_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_sweep_trail_0001.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_sweep_trail_0002.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_sweep_trail_0003.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_sweep_trail_0004.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_sweep_trail_0005.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_sweep_trail_0006.png",
+          "hold": 1
+        }
+      ]
+    },
+    "tree_stomp_shockwave": {
+      "frame_size": [
+        160,
+        68
+      ],
+      "frame_count": 6,
+      "fps": 24,
+      "pivot": [
+        80,
+        54
+      ],
+      "kind": "effect",
+      "parryable": false,
+      "loop": false,
+      "source": "src/tree_stomp_shockwave_fx.kra",
+      "display_scale": 1,
+      "frames": [
+        {
+          "file": "sprites/tree_stomp_shockwave_0001.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_stomp_shockwave_0002.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_stomp_shockwave_0003.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_stomp_shockwave_0004.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_stomp_shockwave_0005.png",
+          "hold": 1
+        },
+        {
+          "file": "sprites/tree_stomp_shockwave_0006.png",
           "hold": 1
         }
       ]
