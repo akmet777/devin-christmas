@@ -62,11 +62,11 @@ func _ready() -> void:
 func music_for_state(state: String, phase: int) -> void:
 	var next := "menu"
 	match state:
-		"fight", "pause", "quit_confirm":
+		"fight", "pause", "quit_confirm", "boss_knockout":
 			next = TRACKS[phase + 1]
 		"victory", "grade":
 			next = "victory"
-		"timeout", "dead":
+		"timeout", "dying", "dead":
 			next = "defeat"
 	if next == track:
 		return

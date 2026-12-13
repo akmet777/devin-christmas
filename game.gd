@@ -33,6 +33,8 @@ const PARRY_LESSON_TRIES := 2
 const EXAM_DEADLINE := 900.0
 const TIMEOUT_RIBBON_TIME := 1.25
 const DEFEAT_INPUT_DELAY := 0.50
+const DYING_DURATION := 50.0 / 24.0
+const KNOCKOUT_DURATION := [1.5, 1.75, 2.25]
 const MUZZLE_EX_TIME := 0.167
 const PHASES := ["STACK", "QUEUE", "BINARY TREE"]
 const PHASE_HP := [300.0, 425.0, 500.0]
@@ -216,6 +218,8 @@ var super_bar_left := 0.0
 var intro := 0.0
 var victory_timer := 0.0
 var defeat_time := 0.0
+var defeat_released := false
+var death_origin := Vector2.ZERO
 var loadout := [0, 1]
 var selected := 0
 var loadout_focus := 2
@@ -365,6 +369,7 @@ func start_fight() -> void:
 	intro = 1.35
 	victory_timer = 0.0
 	defeat_time = 0.0
+	defeat_released = false
 	selected = 0
 	audio.play_cue("start")
 
@@ -596,17 +601,27 @@ func _physics_process(dt: float) -> void:
 		elif _just_pressed("accept"):
 			choose_loadout_action()
 		return
-	if state == "victory":
+	if state in ["boss_knockout", "victory"]:
 		_decay_feedback(dt)
 		victory_timer -= dt
 		_update_effects(dt)
 		if victory_timer <= 0.0:
-			state = "grade"
-			menu_focus = 1
 			shake = 0.0
+			if state == "victory":
+				state = "grade"
+				menu_focus = 1
+			else:
+				_advance_phase()
+		return
+	if state == "dying":
+		defeat_time += dt
+		if defeat_time + 0.000001 >= DYING_DURATION:
+			_defeat("dead")
 		return
 	if state == "dead":
 		defeat_time += dt
+		if not Input.is_action_pressed("accept"):
+			defeat_released = true
 	if state == "timeout":
 		defeat_time += dt
 		if defeat_time >= TIMEOUT_RIBBON_TIME:
@@ -626,7 +641,7 @@ func _physics_process(dt: float) -> void:
 			if _just_pressed("left") or _just_pressed("right"):
 				menu_focus = 1 - menu_focus
 				audio.play_cue("menu_move")
-			if _just_pressed("accept"):
+			if defeat_released and _just_pressed("accept"):
 				menu_choose(menu_focus)
 			return
 		if _just_pressed("back") and state in ["pause", "quit_confirm"]:
@@ -668,7 +683,7 @@ func _physics_process(dt: float) -> void:
 	_decay_feedback(dt)
 	if intro <= 0.0:
 		_update_super_contact()
-		if intro > 0.0 or state == "victory" or hit_stop > 0.0:
+		if intro > 0.0 or state != "fight" or hit_stop > 0.0:
 			return
 	intro = maxf(0.0, intro - dt)
 	if intro > 0.0:
@@ -688,7 +703,7 @@ func _physics_process(dt: float) -> void:
 	if not _update_parry_lesson(dt):
 		_update_attack(dt)
 	_update_shots(dt)
-	if intro > 0.0 or state == "victory":
+	if intro > 0.0 or state != "fight":
 		return
 	_update_enemies(dt)
 	if state == "fight":
@@ -710,7 +725,7 @@ func _toggle_pause(explicit_resume: bool) -> void:
 
 
 func menu_choose(choice: int) -> void:
-	if state == "dead" and defeat_time < DEFEAT_INPUT_DELAY:
+	if state == "dead" and (defeat_time < DEFEAT_INPUT_DELAY or Input.is_action_pressed("accept") and not defeat_released):
 		return
 	audio.play_cue("page_land")
 	if state == "demo_end":
@@ -1124,7 +1139,7 @@ func _update_shots(dt: float) -> void:
 				spread_hint = 0.0
 				spread_hint_shown = true
 			damage_boss(shot.damage, impact_point, COLORS[shot.weapon], shot.special, shot.weapon, shot.v, mark)
-			if state == "victory" or intro > 0.0:
+			if state != "fight" or intro > 0.0:
 				return
 
 
@@ -1259,21 +1274,26 @@ func damage_boss(amount: float, point: Vector2, color: Color, special: bool = fa
 	muzzle_fx_left = 0.0
 	burst(BOSS, GOLD, 35)
 	kick(9.0, Vector2(-1, -0.3))
-	hit_stop = maxf(hit_stop, 0.066)
-	if phase == PHASES.size() - 1:
-		impacts.clear()
-		victory_timer = 2.25
-		state = "victory"
-		flash = 0.0
-	else:
-		phase += 1
-		boss_hp = PHASE_HP[phase]
-		attack_time = 0.0
-		attack_index = 0
-		attack_cycle = 0
-		attack_charging = false
-		intro = 1.05
-		audio.play_cue("phase")
+	hit_stop = 0.0
+	impacts.clear()
+	victory_timer = KNOCKOUT_DURATION[phase]
+	state = "victory" if phase == PHASES.size() - 1 else "boss_knockout"
+	flash = 0.0
+	super_charge = 0.0
+	super_beam = 0.0
+	_clear_combat_inputs()
+
+
+func _advance_phase() -> void:
+	phase += 1
+	boss_hp = PHASE_HP[phase]
+	attack_time = 0.0
+	attack_index = 0
+	attack_cycle = 0
+	attack_charging = false
+	intro = 1.05
+	state = "fight"
+	audio.play_cue("phase")
 
 
 func attack_windup() -> float:
@@ -1534,7 +1554,7 @@ func _update_enemies(dt: float) -> void:
 		var enemy := enemies[i]
 		if enemy.kind != "practice" and not player_protected() and _enemy_touches(enemy, center):
 			_hurt(enemy.p)
-			if state == "dead":
+			if state != "fight":
 				return
 
 
@@ -1630,15 +1650,35 @@ func _hurt(source: Vector2) -> void:
 	burst(position_in_arena - Vector2(0, 39), RED, 18, motion)
 	audio.play_cue("hurt")
 	if hp == 0:
-		_defeat("dead")
+		death_origin = position_in_arena
+		_defeat("dying")
+
+
+func _clear_combat_inputs() -> void:
+	pending_special = false
+	pending_ultimate = false
+	pending_swap = false
+	pending_jump = false
+	pending_jump_release = false
+	pending_dash = false
+	jump_buffer = 0.0
 
 
 func _defeat(next_state: String) -> void:
 	state = next_state
 	defeat_time = 0.0
+	defeat_released = not Input.is_action_pressed("accept")
 	menu_focus = 0
 	super_charge = 0.0
 	super_beam = 0.0
+	_clear_combat_inputs()
+	if next_state == "dying":
+		enemies.clear()
+		shots.clear()
+		effects.clear()
+		impacts.clear()
+		shake = 0.0
+		audio.music_for_state(state, phase)
 	if next_state == "timeout":
 		audio.play_cue("timeout")
 

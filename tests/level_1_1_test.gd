@@ -185,6 +185,13 @@ func _run() -> void:
 	game.invulnerable = 0.0
 
 	game.damage_boss(game.boss_hp + 25.0, game.BOSS, game.GOLD, true)
+	var knockout_deadline: float = game.exam_remaining
+	var knockout_elapsed: float = game.elapsed
+	_expect(game.state == "boss_knockout" and game.phase == 0 and game.enemies.is_empty(), "Stack keeps its own arena for knockout")
+	game._physics_process(game.KNOCKOUT_DURATION[0] - 0.1)
+	_expect(game.state == "boss_knockout" and game.exam_remaining == knockout_deadline and game.elapsed == knockout_elapsed,
+		"Stack knockout freezes the clocks during the reel")
+	game._physics_process(0.11)
 	_expect(game.phase == 1 and game.enemies.is_empty(), "first clear advances to an empty Queue arena")
 	_expect(game.boss_hp == game.PHASE_HP[1] and game.cards == 0.0, "overkill does not carry into Queue or earn Super cards on EX")
 	game._physics_process(0.5)
@@ -238,6 +245,8 @@ func _run() -> void:
 	_expect(game.enemies[1].p.x < cast_at.x and game.enemies.size() == 3, "the caster resumes walking without firing twice")
 
 	game.damage_boss(game.boss_hp, game.BOSS, game.GOLD, true)
+	_expect(game.state == "boss_knockout" and game.phase == 1, "Queue knockout retains the Queue reel")
+	game._physics_process(game.KNOCKOUT_DURATION[1] + 0.01)
 	_expect(game.phase == 2, "second clear advances to Binary Tree")
 	game.intro = 0.0
 	game.spawn_enemy(Vector2(540, 200), Vector2.LEFT * 100, "seed", false, 16)
@@ -407,6 +416,8 @@ func _check_boss_select(game: Node) -> void:
 			_expect(game.phase == phase, "the route advances through the remaining bosses in order")
 			game.intro = 0.0
 			game.damage_boss(game.boss_hp, game.BOSS, game.GOLD, true)
+			if game.state == "boss_knockout":
+				game._physics_process(game.victory_timer + 0.01)
 		_expect(game.state == "victory" and is_equal_approx(game.progress(), 1.0), "every route reaches victory at full progress")
 		game._physics_process(game.victory_timer + 0.01)
 		_expect(game.state == "grade", "every route shows results")
@@ -831,16 +842,33 @@ func _check_retest(game: Node) -> void:
 	_expect(game.exam_remaining == 717.0, "the defeat panel freezes the deadline to carry into Retry")
 	game.starting_phase = 1
 	game.loadout = [1, 3]
-	game._defeat("dead")
+	game.start_fight()
+	game.hp = 1
+	game.position_in_arena = Vector2(32, 280)
+	game.grounded = false
+	game.pending_jump = true
 	Input.action_press("accept")
+	game._hurt(Vector2(80, 280))
+	_expect(game.state == "dying" and game.studio.death_body_position() == Vector2(32, 280) and not game.pending_jump,
+		"airborne lethal hit begins at the real position and discards buffered movement")
 	game._physics_process(0.25)
-	_expect(game.state == "dead", "a dodge confirm pressed as the player dies cannot retry")
-	game._physics_process(0.27)
+	_expect(game.state == "dying" and game.exam_remaining == 717.0, "lethal presentation hides the panel and freezes the clock")
+	game._physics_process(game.DYING_DURATION - 0.26)
+	_expect(game.state == "dying" and game.studio.death_body_position() == Vector2(32, game.GROUND), "airborne body lands before the soul exits")
+	game._physics_process(0.02)
+	game._physics_process(0.52)
 	_expect(game.state == "dead" and game.exam_remaining == 717.0, "a held dodge does not retry after the defeat delay")
 	Input.action_release("accept")
 	game.menu_choose(0)
 	_expect(game.phase == 1 and game.loadout == [1, 3] and game.exam_remaining == 717.0,
 		"Retry preserves the starting phase, weapons and deadline")
+	game.position_in_arena = Vector2(648, game.GROUND)
+	game.hp = 1
+	game._hurt(Vector2(620, game.GROUND))
+	_expect(game.state == "dying" and game.studio.death_body_position() == Vector2(648, game.GROUND),
+		"grounded lethal hit anchors the body at the right edge")
+	game._physics_process(game.DYING_DURATION + 0.01)
+	game._physics_process(game.DEFEAT_INPUT_DELAY + 0.01)
 	_expect(game.studio.DEFEAT_ACTIONS.size() == 2, "the defeat panel offers only Retry and Return to Title")
 	game.starting_phase = 0
 	game.loadout = [0, 1]

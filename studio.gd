@@ -222,19 +222,20 @@ func update_view() -> void:
 	var cross: Vector2 = game.shake_axis.orthogonal()
 	world.position = (game.shake_axis * cos(game.clock * 143.0) + cross * sin(game.clock * 171.0) * 0.35) * weight
 	world.visible = game.state not in ["title", "story", "boss_select"]
-	if game.state in ["story", "title", "loadout", "pause", "dead", "grade", "quit_confirm", "demo_end"]:
+	if game.state in ["story", "title", "loadout", "pause", "dying", "dead", "grade", "quit_confirm", "demo_end"]:
 		world.position = Vector2.ZERO
 	if painted_arena:
 		var target: float = clampf((game.position_in_arena.x - 320.0) * 0.065, -22, 22)
-		camera_x = lerpf(camera_x, target, 0.13) if world.visible and game.state != "loadout" and not low_detail else 0.0
+		if game.state != "dying":
+			camera_x = lerpf(camera_x, target, 0.13) if world.visible and game.state != "loadout" and not low_detail else 0.0
 		world.position.y += arena_floor_shift
 		if arena_cache == null:
 			arena.position.y = -arena_floor_shift
 			for layer in arena_layers:
 				if not is_zero_approx(layer.node.position.x - -camera_x * layer.parallax):
 					layer.node.position.x = -camera_x * layer.parallax
-	film.visible = game.film_enabled and game.state != "title" and not low_detail
-	if world.visible and (game.state in ["fight", "victory"] or last_world_state != game.state):
+	film.visible = game.film_enabled and game.state not in ["title", "dying"] and not low_detail
+	if world.visible and (game.state in ["fight", "boss_knockout", "victory", "dying"] or last_world_state != game.state):
 		world.queue_redraw()
 	last_world_state = game.state
 	if game.state == "fight":
@@ -335,7 +336,14 @@ func _draw() -> void:
 	if world_view:
 		background()
 		if game.state not in ["title", "story", "boss_select", "loadout"]:
-			fight()
+			if game.state == "dying":
+				boss()
+				draw_rect(Rect2(-32, -32, 1024, 604), Color(0.05, 0.04, 0.08, 0.30))
+				draw_sipu_death()
+			else:
+				fight()
+		return
+	if game.state == "dying":
 		return
 	if game.state == "story":
 		book()
@@ -814,13 +822,50 @@ func draw_fighter_effects() -> void:
 			hero(game.position_in_arena - Vector2(game.dash_dir * 16 * i, 0), game.dash_dir, 1.0, false, 0.22 / i)
 	if game.hurt_stun > 0.0 or game.dash > 0.0 or game.super_charge > 0.0 or game.super_beam > 0.0 or game.state == "dead" or game.invulnerable < 0.22 or int(game.clock * 19) % 2 == 0:
 		hero(game.position_in_arena, game.facing, 1.0, false)
-	if game.state == "dead" and game.defeat_time < 1.3:
-		reel_pose(reel.frame("death", 0.0), game.position_in_arena - Vector2(0, 45 + game.defeat_time * 65),
-			game.facing, Vector2.ONE, 1.0, maxf(0.0, 0.85 - game.defeat_time * 0.55))
 	for i in range(0, game.effects.size(), 4 if low_detail else 1):
 		draw_ink_particle(game.effects[i])
 	if game.super_charge > 0.0 or game.super_beam > 0.0:
 		draw_ultimate()
+
+
+func death_body_position() -> Vector2:
+	var age: float = game.defeat_time * 24.0
+	var fall := smoothstep(2.0, 13.0, age)
+	return Vector2(game.death_origin.x, lerpf(game.death_origin.y, game.GROUND, fall))
+
+
+func draw_sipu_death() -> void:
+	var tick: float = game.defeat_time * 24.0
+	var body := death_body_position()
+	var direction: float = game.facing
+	var frame: Dictionary = reel.frame("defeat", maxf(0.0, tick - 2.0) / 24.0)
+	if reel.clips.get("defeat", {}).get("frames", []).size() < 2 and tick < 13.0:
+		frame = reel.frame("hurt", maxf(0.0, tick - 2.0) / 24.0)
+	reel_pose(frame, body, direction, Vector2.ONE, 1.0, 1.0)
+	if tick < 2.0:
+		star(body - Vector2(-direction * 17.0, 43), 17, CREAM)
+	if tick < 16.0 or tick >= 48.0:
+		return
+	var socket: Vector2 = body + Vector2(3.0 * direction, -50.0) * reel.sprite_scale
+	var travel := smoothstep(22.0, 45.0, tick)
+	var rise := Vector2(lerpf(socket.x, clampf(socket.x, 62.0, 898.0), travel), maxf(75.0, socket.y - 145.0 * travel))
+	var clip := "death" if tick < 22.0 else ("death_rise" if tick < 38.0 else "death_exit")
+	var age := (tick - (16.0 if tick < 22.0 else (22.0 if tick < 38.0 else 38.0))) / 24.0
+	var ghost: Dictionary = reel.frame(clip, age)
+	if clip == "death" and reel.clips.get("death", {}).get("frames", []).size() == 1:
+		ghost = {}
+	if not ghost.is_empty():
+		reel_pose(ghost, rise, direction, Vector2.ONE, 1.0, 1.0)
+	elif tick >= 38.0:
+		var fade := 1.0 - (tick - 38.0) / 10.0
+		star(rise + Vector2(-16, -9) * (2.0 - fade), 12 * fade, Color("#87e3ec", fade))
+		star(rise + Vector2(15, 5) * (2.0 - fade), 8 * fade, Color(CREAM, fade))
+	else:
+		rise.x += sin(tick * 0.52) * 3.0 * travel
+		var fallback: Dictionary = reel.frame("death", 0.0)
+		if not fallback.is_empty():
+			reel_pose(fallback, rise + Vector2(0, 58), direction, Vector2.ONE, 1.0, 1.0)
+		draw_arc(rise - Vector2(0, 22), 15, PI, TAU, 20, CREAM, 2.5, true)
 
 
 ## Pseudo-random 0..1 that changes 12 times a second: the "line boil" of
@@ -1307,7 +1352,7 @@ func draw_jump_ball(p: Vector2, direction: float, size: float) -> void:
 
 func hero_frame() -> Dictionary:
 	if game.state in ["dead", "timeout"]:
-		var defeat: Dictionary = reel.frame("defeat", game.defeat_time)
+		var defeat: Dictionary = reel.frame("defeat", INF)
 		return reel.frame("knockout", 0.0) if defeat.is_empty() else defeat
 	if game.state in ["victory", "grade", "demo_end"]:
 		return reel.frame("victory", 2.25 - game.victory_timer)
@@ -1453,7 +1498,10 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 	var windup: float = game.attack_windup()
 	if defeated:
 		pose = "boss_knockout"
-		age = 2.25 - game.victory_timer
+		age = game.KNOCKOUT_DURATION[game.phase] - game.victory_timer
+		if key == "binary_tree" and age >= 1.25 and clips.clips.has("boss_knockout_dazed"):
+			pose = "boss_knockout_dazed"
+			age -= 1.25
 	elif game.intro > 0.0:
 		pose = "transition" if key == "queue" else "intro"
 		age = 1.35 - game.intro
@@ -1539,8 +1587,9 @@ func boss_impact_point(key: String, point: Vector2) -> Vector2:
 
 func boss() -> void:
 	var p: Vector2 = game.BOSS + Vector2(0, sin(game.clock * 5) * 5)
-	var defeated: bool = game.state in ["victory", "grade", "demo_end"]
-	var slump: float = ease(clampf((2.25 - game.victory_timer) / 0.48, 0.0, 1.0), 0.55) if defeated else 0.0
+	var defeated: bool = game.state in ["boss_knockout", "victory", "grade", "demo_end"]
+	var knockout_age: float = game.KNOCKOUT_DURATION[game.phase] - game.victory_timer
+	var slump: float = ease(clampf(knockout_age / 0.48, 0.0, 1.0), 0.55) if defeated else 0.0
 	p.y += slump * 47
 	var frame := boss_frame(BOSS_KEYS[game.phase], defeated)
 	if not frame.is_empty():
@@ -1548,6 +1597,11 @@ func boss() -> void:
 		oval(feet, Vector2(96, 8), Color(0.08, 0.04, 0.08, 0.45))
 		var texture: Texture2D = frame.texture
 		var rect := boss_sprite_rect(frame)
+		if defeated and boss_reels[BOSS_KEYS[game.phase]].clips.get("boss_knockout", {}).get("frames", []).size() <= 2:
+			rect.position += Vector2(-6.0 * sin(knockout_age * 23.0) * (1.0 - slump), slump * 23.0)
+			if knockout_age < 0.083:
+				draw_texture_rect(texture, rect, false, GOLD)
+				return
 		draw_texture_rect(texture, rect, false)
 		if game.flash > 0.0:
 			draw_texture_rect(texture, rect, false, Color(1.0, 0.87, 0.62, game.flash / 0.083 * 0.5))
