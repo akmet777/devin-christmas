@@ -1058,6 +1058,20 @@ func _check_tree_sweep_warning(game: Node) -> void:
 
 
 func _check_upgraded_attacks(game: Node) -> void:
+	game.starting_phase = 0
+	game.start_fight()
+	game.intro = 0.0
+	game.position_in_arena.x = 150.0
+	var deadline_before_lesson: float = game.exam_remaining
+	var overlapping_jump := false
+	for tick in 310:
+		game._physics_process(1.0 / 60.0)
+		if game.attack_index == 3 and game.attack_windup() > 0.0 and game.enemies.any(func(e: Dictionary) -> bool:
+			return e.get("stack_sprite", "") == "enemy_red_block" and e.p.x >= 150.0 and game._tree_sweep_in_jump_range(e)):
+			overlapping_jump = game.tree_sweep_warning() == game.TreeSweepTell.JUMP
+			break
+	_expect(overlapping_jump, "the approaching Stack tutorial block keeps JUMP during the next binder windup")
+	game.exam_remaining = deadline_before_lesson
 	var deadline: float = game.exam_remaining
 	for phase in [0, 1]:
 		for x in [150.0, 620.0]:

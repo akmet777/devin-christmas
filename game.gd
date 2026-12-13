@@ -1401,6 +1401,12 @@ func tree_is_sweep(index: int) -> bool:
 func tree_sweep_warning() -> TreeSweepTell:
 	if state != "fight":
 		return TreeSweepTell.NONE
+	var sweep_in_flight := false
+	for enemy in enemies:
+		if enemy.get("floor_sweep", false) and enemy.p.x >= position_in_arena.x:
+			if _tree_sweep_in_jump_range(enemy):
+				return TreeSweepTell.JUMP
+			sweep_in_flight = true
 	if phase == 0 and jump_lesson >= 0.0 and jump_lesson < STACK_JUMP_LAUNCH and attack_windup() > 0.0:
 		return _floor_launch_warning(677.0, STACK_JUMP_SPEED, 14.0, STACK_JUMP_LAUNCH - jump_lesson)
 	if phase == 0 and attack_index in [3, 5] and attack_windup() > 0.0:
@@ -1409,10 +1415,7 @@ func tree_sweep_warning() -> TreeSweepTell:
 		return _floor_launch_warning(QUEUE_ENTRY.x, 310.0, 13.0, queue_freight_next - queue_freight_time)
 	if phase == 2 and tree_is_sweep(attack_index) and attack_windup() > 0.0:
 		return TreeSweepTell.WAIT
-	for enemy in enemies:
-		if enemy.get("floor_sweep", false) and enemy.p.x >= position_in_arena.x:
-			return TreeSweepTell.JUMP if _tree_sweep_in_jump_range(enemy) else TreeSweepTell.WAIT
-	return TreeSweepTell.NONE
+	return TreeSweepTell.WAIT if sweep_in_flight else TreeSweepTell.NONE
 
 
 func _floor_launch_warning(x: float, speed: float, radius: float, until_launch: float) -> TreeSweepTell:
