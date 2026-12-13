@@ -1126,6 +1126,13 @@ func _check_upgraded_attacks(game: Node) -> void:
 	game._update_attack(game.TREE_ROOT_TIME + 0.01)
 	_expect(game.floor_marks.size() == 4 and game.floor_marks.all(func(m: Dictionary) -> bool: return m.kind == "root"),
 		"Rebalance only happens once; normal root traversal resumes")
+	for offset in [36.0, 42.0]:
+		game.start_fight()
+		game.intro = 0.0
+		game.position_in_arena = Vector2(390.0 + offset, game.GROUND)
+		game._mark_floor("root", 390.0, game.TREE_ROOT_HALF_WIDTH, game.FLOOR_TELL)
+		game._update_floor_marks(game.FLOOR_TELL)
+		_expect(game.hp == (2 if offset < 41.0 else 3), "the Root Traversal footprint covers 41 pixels on either side")
 	for x in [32.0, 390.0, game.ARENA_END]:
 		game.start_fight()
 		game.intro = 0.0

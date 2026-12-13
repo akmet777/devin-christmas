@@ -813,9 +813,9 @@ func draw_floor_mark(mark: Dictionary) -> void:
 	var age: float = mark.age - mark.tell if active else mark.age
 	var width: float = mark.width + 12.0
 	if not active:
-		if mark.kind != "root":
-			draw_line(p - Vector2(width, 0), p + Vector2(width, 0), INK, 10, true)
-			draw_line(p - Vector2(width, 0), p + Vector2(width, 0), GOLD, 5, true)
+		var footprint := p + Vector2(0, 5.0 if mark.kind == "root" else 0.0)
+		draw_line(footprint - Vector2(width, 0), footprint + Vector2(width, 0), INK, 10, true)
+		draw_line(footprint - Vector2(width, 0), footprint + Vector2(width, 0), GOLD, 5, true)
 		match mark.kind:
 			"overflow":
 				draw_fx("stack_overflow_marker", p)
