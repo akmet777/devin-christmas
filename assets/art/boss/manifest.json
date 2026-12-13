@@ -722,24 +722,94 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 16,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": true,
-          "source": "src/queue.kra",
+          "source": "src/queue_timing.py",
           "frames": [
             {
               "file": "queue/idle_0001.png",
-              "pose": "idle",
-              "hold": 2
+              "pose": "idle 01",
+              "hold": 1
             },
             {
               "file": "queue/idle_0002.png",
-              "pose": "idle",
-              "hold": 2
+              "pose": "idle 02",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0003.png",
+              "pose": "idle 03",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0004.png",
+              "pose": "idle 04",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0005.png",
+              "pose": "idle 05",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0006.png",
+              "pose": "idle 06",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0007.png",
+              "pose": "idle 07",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0008.png",
+              "pose": "idle 08",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0009.png",
+              "pose": "idle 09",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0010.png",
+              "pose": "idle 10",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0011.png",
+              "pose": "idle 11",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0012.png",
+              "pose": "idle 12",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0013.png",
+              "pose": "idle 13",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0014.png",
+              "pose": "idle 14",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0015.png",
+              "pose": "idle 15",
+              "hold": 1
+            },
+            {
+              "file": "queue/idle_0016.png",
+              "pose": "idle 16",
+              "hold": 1
             }
           ]
         },
@@ -779,24 +849,54 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 8,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/queue.kra",
+          "source": "src/queue_timing.py",
           "frames": [
             {
               "file": "queue/telegraph_0001.png",
-              "pose": "telegraph",
-              "hold": 4
+              "pose": "telegraph 01",
+              "hold": 1
             },
             {
               "file": "queue/telegraph_0002.png",
-              "pose": "telegraph",
-              "hold": 4
+              "pose": "telegraph 02",
+              "hold": 1
+            },
+            {
+              "file": "queue/telegraph_0003.png",
+              "pose": "telegraph 03",
+              "hold": 1
+            },
+            {
+              "file": "queue/telegraph_0004.png",
+              "pose": "telegraph 04",
+              "hold": 1
+            },
+            {
+              "file": "queue/telegraph_0005.png",
+              "pose": "telegraph 05",
+              "hold": 1
+            },
+            {
+              "file": "queue/telegraph_0006.png",
+              "pose": "telegraph 06",
+              "hold": 1
+            },
+            {
+              "file": "queue/telegraph_0007.png",
+              "pose": "telegraph 07",
+              "hold": 2
+            },
+            {
+              "file": "queue/telegraph_0008.png",
+              "pose": "telegraph 08",
+              "hold": 6
             }
           ]
         },
@@ -805,24 +905,74 @@
             832,
             680
           ],
-          "frame_count": 2,
+          "frame_count": 12,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/queue.kra",
+          "source": "src/queue_timing.py",
           "frames": [
             {
               "file": "queue/attack_enqueue_0001.png",
-              "pose": "attack_enqueue",
-              "hold": 2
+              "pose": "attack_enqueue 01",
+              "hold": 1
             },
             {
               "file": "queue/attack_enqueue_0002.png",
-              "pose": "attack_enqueue",
-              "hold": 2
+              "pose": "attack_enqueue 02",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0003.png",
+              "pose": "attack_enqueue 03",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0004.png",
+              "pose": "attack_enqueue 04",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0005.png",
+              "pose": "attack_enqueue 05",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0006.png",
+              "pose": "attack_enqueue 06",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0007.png",
+              "pose": "attack_enqueue 07",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0008.png",
+              "pose": "attack_enqueue 08",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0009.png",
+              "pose": "attack_enqueue 09",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0010.png",
+              "pose": "attack_enqueue 10",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0011.png",
+              "pose": "attack_enqueue 11",
+              "hold": 1
+            },
+            {
+              "file": "queue/attack_enqueue_0012.png",
+              "pose": "attack_enqueue 12",
+              "hold": 1
             }
           ]
         },
@@ -852,19 +1002,44 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 6,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/queue.kra",
+          "source": "src/queue_timing.py",
           "frames": [
             {
               "file": "queue/hurt_0001.png",
-              "pose": "hurt",
-              "hold": 2
+              "pose": "hurt 01",
+              "hold": 1
+            },
+            {
+              "file": "queue/hurt_0002.png",
+              "pose": "hurt 02",
+              "hold": 1
+            },
+            {
+              "file": "queue/hurt_0003.png",
+              "pose": "hurt 03",
+              "hold": 1
+            },
+            {
+              "file": "queue/hurt_0004.png",
+              "pose": "hurt 04",
+              "hold": 1
+            },
+            {
+              "file": "queue/hurt_0005.png",
+              "pose": "hurt 05",
+              "hold": 1
+            },
+            {
+              "file": "queue/hurt_0006.png",
+              "pose": "hurt 06",
+              "hold": 1
             }
           ]
         },
@@ -873,19 +1048,74 @@
             832,
             680
           ],
-          "frame_count": 1,
+          "frame_count": 12,
           "fps": 24,
           "pivot": [
             416,
             630
           ],
           "loop": false,
-          "source": "src/queue.kra",
+          "source": "src/queue_timing.py",
           "frames": [
             {
               "file": "queue/transition_0001.png",
-              "pose": "transition",
-              "hold": 4
+              "pose": "transition 01",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0002.png",
+              "pose": "transition 02",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0003.png",
+              "pose": "transition 03",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0004.png",
+              "pose": "transition 04",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0005.png",
+              "pose": "transition 05",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0006.png",
+              "pose": "transition 06",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0007.png",
+              "pose": "transition 07",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0008.png",
+              "pose": "transition 08",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0009.png",
+              "pose": "transition 09",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0010.png",
+              "pose": "transition 10",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0011.png",
+              "pose": "transition 11",
+              "hold": 1
+            },
+            {
+              "file": "queue/transition_0012.png",
+              "pose": "transition 12",
+              "hold": 1
             }
           ]
         },
