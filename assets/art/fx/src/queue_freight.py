@@ -101,16 +101,20 @@ def glove(x, y, angle, back=False):
 
 def porter_body(blink, charge):
     art = path("M31 32 L76 29 87 38 83 91 Q79 96 73 96 L31 101Z", "#813433")
-    art += path("M26 29 Q42 26 53 29 L75 28 Q79 30 78 35 L75 91 Q75 96 70 97 L24 102 Q18 102 19 96 L22 37 Q22 31 26 29Z", RED)
+    art += path("M26 29 C34 25 47 27 53 29 Q64 27 75 28 Q79 30 78 35 C76 51 78 69 75 91 "
+                "Q75 96 70 97 C56 99 37 99 24 102 Q18 102 19 96 Q18 75 22 37 Q22 31 26 29Z", RED, INK, 2.2)
+    art += path("M20 78 Q19 93 23 99 Q37 99 49 98 Q36 101 23 103 Q16 102 20 78Z", INK, "none")
     art += path("M25 91 Q45 94 72 87 L72 95 24 100Z", "#a43935", "none")
-    art += path("M25 38 L27 33 72 32 M81 41 L78 86", "none", "#db7560", 1.4)
+    art += path("M24 44 Q24 33 29 32 Q46 29 72 32 Q46 32 29 34 Q26 36 24 44Z "
+                "M82 39 Q82 70 78 86 Q79 62 82 39Z", "#eb8b70", "none")
     art += path("M31 43 Q48 39 66 43 L65 79 Q48 84 28 78Z", "#ead7a9", INK, 2)
     art += path("M31 46 L62 44 M29 75 Q47 79 63 76", "none", "#a27c52", 1)
     for x in (36, 52):
         if blink:
             art += path(f"M{x-5} 57 q5 -4 10 0", "none", INK, 1.6)
         else:
-            art += ellipse(x, 56, 5.5, 9)
+            art += path(f"M{x} 47 c3 -.5 6 3 5.5 8 q-.2 9 -5.8 10 c-3 0 -5-4 -5-8.5 q-.2-8 5.3-9.5Z",
+                        INK, "none")
             art += path(f"M{x-5} 54 l4 2 -4 4Z", CREAM, "none")
     art += path("M34 68 Q45 72 56 64 Q52 77 44 76 Q38 75 34 68Z", INK, INK, 1.1)
     art += path("M37 69 Q46 71 53 67 L50 71 Q43 74 37 69", "#fff5dd", "none")
@@ -192,6 +196,13 @@ def parcel(i, pink):
     package += path("M37 39 l3 -2 M40 40 l4 -2 M23 27 L27 28 M49 45 L51 44", "none", dark, 1)
     package += path("M21 40 L29 44 53 40 M39 24 L46 30 45 49", "none", "#74483d", 1.5)
     package += ellipse(44.9, 41.6, 2.4, 2.1, "#ffe2a1", INK, 1)
+    if pink:
+        package += path("M37 26 C27 25 19 21 20 14 Q27 9 34 16 L38 22 "
+                        "C40 14 51 7 55 14 Q59 20 43 26 L50 33 44 32 40 35 38 27 "
+                        "L32 33 27 31Z", light, INK, 2)
+        package += path("M24 15 Q29 13 35 22 Q27 20 24 15Z "
+                        "M42 22 Q46 15 52 14 Q50 19 42 22Z", dark, "none")
+        package += ellipse(38.5, 23.5, 4.2, 3.5, CREAM, INK, 1.5)
     return group(package, f"translate(36 36) rotate({60*i-12}) translate(-38 -36)")
 
 

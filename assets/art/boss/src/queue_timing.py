@@ -64,13 +64,15 @@ def snow():
 @lru_cache
 def car(tail, variant):
     art = paint("M-82-99 Q-69-140-33-148 Q4-156 51-137 Q75-128 80-98 "
-                "L75 38 Q74 60 62 69 Q46 79-43 79 Q-77 76-82 48Z", BLUE)
+                "C82-55 76 12 75 38 Q74 60 62 69 C46 81-13 77-43 79 Q-77 76-82 48Z", BLUE)
     art += paint("M-82-92 Q-7-72 79-92 L75 43 Q6 60-80 43Z", PAPER, 4.5)
     art += path("M-80 34 Q3 51 75 35 L75 43 Q4 59-80 43Z", "#d6bfa0", "none")
     art += path("M-74-115 Q-51-145-15-142 Q25-145 57-125 L72-113 "
                 "Q-8-101-74-115Z", LIT, "none")
     art += stroke("M-81-96 Q-7-80 78-97 M-72 57 Q-51 68-21 65", SHADE, 6)
-    art += stroke("M-67-115 Q-54-127-44-129 M44 59 Q64 58 66 50", "#7390a3", 2.4)
+    art += path("M-67-113 Q-57-131-44-130 Q-54-125-67-113Z "
+                "M44 59 Q62 56 67 47 Q66 60 44 59Z", "#7390a3", "none")
+    art += path("M-62 62 Q-35 76 12 74 Q-24 82-53 73Z", SHADE, "none")
     art += stroke("M69-104 Q83-65 74 44 Q72 60 63 68", INK, 5)
     art += stroke("M-75-109 Q-69-93-68-68 L-69 38", "#b2977e", 2.4)
     art += register(snow(), -variant*8, -131, variant*7-4, .95-variant*.075)
@@ -88,13 +90,16 @@ def car(tail, variant):
 
 @lru_cache
 def engine():
-    art = paint("M-67-102 Q-52-174 45-171 Q109-161 176-127 Q201-108 200-73 "
-                "L197 50 Q194 76 170 88 Q113 99 30 87 Q-46 80-71 50Z", BLUE, 6)
+    art = paint("M-67-102 C-58-150-18-176 45-171 Q109-161 176-127 Q201-108 200-73 "
+                "C204-23 194 23 197 50 Q194 76 170 88 C126 104 64 91 30 87 Q-46 80-71 50Z", BLUE, 5)
     art += paint("M-67-90 Q83-66 199-63 L197 55 Q86 65-63 38Z", PAPER)
     art += path("M-24 28 Q102 64 193 42 L193 53 Q96 65-31 42Z", "#d7bf9e", "none")
     art += path("M20-149 Q72-174 174-122 L191-100 Q111-111 38-133Z", LIT, "none")
-    art += stroke("M3-114 Q81-100 191-81 M181-119 Q211-65 187 73", SHADE, 6)
-    art += stroke("M133-133 Q148-131 166-119 M37 70 Q62 77 87 76", "#7390a3", 2.6)
+    art += path("M3-114 Q73-105 191-86 L191-79 Q112-91 3-114Z "
+                "M181-119 C211-89 207 35 187 73 C195 25 205-77 181-119Z", SHADE, "none")
+    art += path("M133-134 Q151-136 170-117 Q150-128 133-134Z "
+                "M37 68 Q60 71 88 76 Q63 81 37 68Z", "#7390a3", "none")
+    art += path("M-49 61 Q7 85 106 90 Q31 92-27 75Z", SHADE, "none")
     art += register(snow(), 116, -149, 13)
     art += paint("M34-60 L137-40 137 46 34 29Z", CREAM, 4.2)
     art += stroke("M42-55 L130-38 M41 26 L128 40", "#ae8d66", 2.1)
@@ -106,7 +111,10 @@ def engine():
 
 
 def eye(x, y, h, w):
-    lid = ellipse(x, y, w, h, INK)
+    lid = path(f"M{x-1} {y-h} c{w*.76} {-h*.12} {w+1} {h*.61} {w+1} {h} "
+               f"c0 {h*.6} {-w*.5} {h*1.04} {-w-2} {h} "
+               f"c{-w*.64} {-h*.05} {-w*.86} {-h*.55} {-w+2} {-h} "
+               f"q0 {-h*.92} {w-1} {-h}Z", INK, "none")
     if h > 9:
         lid += path(f"M{x-w-.5} {y-4} l{w*.71} 6 -{w*.69} 8Z", CREAM, "none")
     return lid
@@ -123,14 +131,26 @@ def blink_eye(x, y, w, h, lid, glance):
 
 
 def face(expression, lid, glance):
-    art = paint("M-73-199 Q-33-211 3-169 Q36-132 29-78 Q22-22-30 6 Q-98 30-128-23 "
-                "Q-154-62-129-107 Q-122-171-73-199Z", PAPER, 5.5)
+    art = paint("M-73-199 C-47-210-20-197 3-169 Q36-132 29-78 Q22-22-30 6 "
+                "C-61 20-105 17-128-23 Q-155-57-129-107 Q-122-171-73-199Z", PAPER, 4.6)
     art += path("M-122-72 Q-127-4-69 6 Q-15 12 11-33 Q29-72 23-102 "
                 "Q24-29-42-8 Q-100 12-122-72Z", "#e6cba3", "none")
-    art += stroke("M-111-125 Q-105-157-82-172 M-25-185 Q-6-176 2-153", CREAM, 4)
-    if expression == "down":
+    art += path("M-136-90 Q-151-45-122-15 Q-99 14-67 14 Q-109 16-132-24 Q-154-61-136-90Z", INK, "none")
+    art += path("M-111-125 Q-109-155-80-174 Q-102-154-111-125Z "
+                "M-27-187 Q-4-183 4-151 Q-9-176-27-187Z", CREAM, "none")
+    if expression == "shock":
+        art += eye(-108, -117, 14, 8) + eye(-57, -125, 16, 11)
+        art += path("M-122-143 Q-114-163-97-153 Q-109-155-122-143Z "
+                    "M-78-155 Q-59-180-38-162 Q-58-170-78-155Z", INK, "none")
+        art += paint("M-104-51 Q-101-76-76-78 Q-50-84-33-66 Q-28-48-46-43 "
+                     "Q-65-46-79-36 Q-102-33-104-51Z", INK, 4)
+        art += path("M-95-63 Q-78-81-51-75 L-52-65 Q-78-65-97-55Z", CREAM, "none")
+    elif expression == "down":
         art += stroke("M-107-138 Q-98-153-83-143 M-55-155 Q-42-172-25-154", INK, 4)
-        art += stroke("M-110-116 L-86-80 M-85-119 L-112-79 M-54-127 L-25-87 M-27-130 L-56-88", INK, 10)
+        art += path("M-114-119 Q-104-120-82-81 L-88-77 Q-103-101-114-119Z "
+                    "M-83-122 Q-92-99-113-76 L-116-81 Q-98-107-83-122Z "
+                    "M-58-130 Q-48-129-21-89 L-28-84 Q-49-112-58-130Z "
+                    "M-24-133 Q-31-111-57-84 L-60-90 Q-42-116-24-133Z", INK, "none")
         art += paint("M-95-42 Q-84-78-56-70 Q-32-65-23-39 Q-32-30-47-39 Q-75-51-95-42Z", INK, 4)
         art += path("M-68-46 Q-57-61-45-56 Q-34-52-31-42 Q-42-37-55-44Z", RED, "none")
     elif expression == "hurt":
@@ -148,7 +168,8 @@ def face(expression, lid, glance):
         art += path("M-115-66 Q-87-52-46-77 L-54-62 Q-81-44-109-52Z", CREAM, "none")
     else:
         art += blink_eye(-107, -119, 11, 29, lid, glance) + blink_eye(-56, -129, 17, 38, lid, glance)
-        art += stroke("M-116-151 Q-106-166-97-151 M-74-170 Q-55-188-35-167", INK, 4.3)
+        art += path("M-118-149 Q-110-170-96-153 Q-107-159-118-149Z "
+                    "M-77-169 Q-58-192-33-166 Q-57-181-77-169Z", INK, "none")
         art += paint("M-120-76 Q-90-46-38-76 Q-22-87-16-66 Q-24-27-70-21 Q-112-20-120-76Z", CREAM, 4.7)
         art += stroke("M-102-62 L-101-37 M-83-60 L-79-24 M-58-64 L-52-27 M-35-72 L-26-45", INK, 3.7)
         art += stroke("M-128-71 Q-128-80-118-80 M-22-80 Q-8-81-10-67", INK, 3.8)
@@ -249,7 +270,7 @@ def idle(i):
                        hands=(140,492,333,535))
 
 
-def active(load, shove=0, tail=0, hit=0, step=0, look=False):
+def active(load, shove=0, tail=0, hit=0, step=0, look=False, grip=0):
     x = 249+19*load-39*shove+24*hit
     y = 430+28*load-8*shove+17*hit
     wagons = [(cx+dx*load-21*shove+14*hit, cy+dy*load-32*tail*(j/2)**2-8*hit*j,
@@ -262,7 +283,7 @@ def active(load, shove=0, tail=0, hit=0, step=0, look=False):
     expression = "hurt" if hit > .18 else "call" if look or shove > .25 or load > .79 else "look" if load > .3 else "grin"
     return paint_train((x,y,14*load-12*shove+12*hit),
                        wagons, feet, expression=expression,
-                       hands=(140+51*load-65*shove+16*hit, 492-94*load+21*shove-35*hit,
+                       hands=(140+51*load-65*shove+16*hit+4*grip, 492-94*load+21*shove-35*hit-7*grip,
                               333+16*load-23*shove, 535-29*load+32*shove-22*hit),
                        front_open=shove > .13 or (look and load > .70))
 
@@ -272,14 +293,18 @@ def telegraph(i):
 
 
 def release(i):
-    if i < 6:
-        return telegraph(i)
-    if i == 6:
+    if i in (0, 6):
         return telegraph(7)
-    cycle = [
-        (.63,.50,.28,.24), (.18,.91,.83,.68), (.02,1,1,1), (0,.52,.65,.46), (0,.10,.20,.06),
-    ]
-    load, shove, tail, step = cycle[i-7]
+    if i < 6:
+        return active(1, look=True, grip=(.24,.65,1,.72,.26)[i-1])
+    if i == 11:
+        return idle(0)
+    load, shove, tail, step = (
+        (.73,.30,.12,.28),
+        (.29,.77,.52,.74),
+        (.04,.60,.76,.57),
+        (0,.20,.32,.20),
+    )[i-7]
     return active(load, shove, tail, step=step, look=i < 10)
 
 
@@ -365,7 +390,7 @@ def knockout(i):
         t = (i-2)/10
         props += group(star(157-22*t,319-19*t,13, "#ffe39a")
                        + star(131-15*t,351+15*t,7, "#efbe71"), alpha=1-t)
-    expression = "hurt" if i < 5 else "look" if i < 10 else "down"
+    expression = "shock" if i < 2 else "down"
     return paint_train(head, wagons, feet, expression=expression, front_open=5 <= i < 20,
                        hands=(ax,ay,bx,by), loose_hat=loose_hat, props=props)
 
