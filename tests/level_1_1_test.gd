@@ -1235,6 +1235,22 @@ func _check_fairness(game: Node) -> void:
 	game._cancel_small_projectiles(Vector2(170, 200), Vector2(230, 200), 13.0)
 	_expect(game.enemies.map(func(enemy: Dictionary) -> String: return enemy.kind) == ["orb", "node"],
 		"EX clears small red projectiles without clearing walkers or consuming pink parries")
+	game.enemies.clear()
+	game.floor_marks.clear()
+	game.spawn_enemy(Vector2(500, 285), Vector2(-200, 100), "seed", true, 12, 1)
+	game.enemies.back().lob_seed = true
+	game.enemies.back().age = game.SPLIT_TIME - 0.01
+	game._update_enemies(1.0 / 60.0)
+	var red_seed: Dictionary = game.enemies.front()
+	var saved_position: Vector2 = game.position_in_arena
+	game.position_in_arena = Vector2(game.floor_marks.front().x, game.GROUND)
+	game._cancel_small_projectiles(red_seed.p - Vector2(1, 0), red_seed.p + Vector2(1, 0), 60.0)
+	var pre_landing_hp: int = game.hp
+	game._update_floor_marks(game.TREE_SEED_LANDING_TIME)
+	_expect(game.enemies.size() == 1 and game.enemies.front().pink and game.floor_marks.size() == 1
+		and game.hp == pre_landing_hp, "EX removes only the canceled seed's landing strike")
+	game.position_in_arena = saved_position
+	game.floor_marks.clear()
 	_expect(game.SUPER_ICON_BOUNDS.has_point(game.super_origin) and game.SUPER_BEAM_OFFSET == 0.0,
 		"Ultimate logo origin is clamped on screen in game space and the beam starts behind its centre")
 	var saved := {}

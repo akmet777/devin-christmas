@@ -1256,8 +1256,18 @@ func _cancel_small_projectiles(from: Vector2, to: Vector2, radius: float) -> voi
 			continue
 		var contact := Geometry2D.get_closest_point_to_segment(enemy.p, from, to)
 		if contact.distance_to(enemy.p) <= radius + enemy.radius:
+			_cancel_seed_landing(enemy)
 			enemies.remove_at(index)
 			burst(enemy.p, GOLD, 5)
+
+
+func _cancel_seed_landing(enemy: Dictionary) -> void:
+	if not enemy.has("landing_mark"):
+		return
+	for i in range(floor_marks.size() - 1, -1, -1):
+		if is_same(floor_marks[i], enemy.landing_mark):
+			floor_marks.remove_at(i)
+			return
 
 
 func damage_boss(amount: float, point: Vector2, color: Color, special: bool = false,
@@ -1608,6 +1618,7 @@ func _update_enemies(dt: float) -> void:
 					if enemy.stage == 1:
 						var landing := origin + velocity * TREE_SEED_LANDING_TIME
 						_mark_floor("seed_landing", landing.x, 11.0, TREE_SEED_LANDING_TIME)
+						enemies.back()["landing_mark"] = floor_marks.back()
 			burst(enemy.p, GOLD, 6)
 			if enemy.get("lob_seed", false):
 				impacts.append({"p": enemy.p, "life": 0.25, "duration": 0.25, "clip": "tree_split_pop"})
@@ -1651,6 +1662,7 @@ func _update_enemies(dt: float) -> void:
 		for i in range(enemies.size() - 1, -1, -1):
 			var enemy := enemies[i]
 			if enemy.pink and _parry_reaches(enemy, center):
+				_cancel_seed_landing(enemy)
 				enemies.remove_at(i)
 				_confirm_parry(enemy.p)
 				break
