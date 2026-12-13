@@ -4,6 +4,12 @@
     1080
   ],
   "sprites": {
+    "loadout_sipu": {
+      "file": "loadout_sipu.png",
+      "frame_size": [1080, 940],
+      "pivot": [540, 856],
+      "source": "src/loadout_sipu.kra"
+    },
     "focus_pointer": {
       "file": "focus_pointer.png",
       "frame_size": [64, 64],

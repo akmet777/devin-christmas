@@ -12,6 +12,7 @@
 - `crouch` and `aim_lock` are held-stance loops. Use `crouch_shoot`, `air_shoot`, `air_shoot_down`, or `shoot_diagonal_down` for the directional shot and recoil. `ex` plays both EX phases; use `ex_windup` and `ex_release` to drive those phases separately.
 - For a vertical shot, use `shoot_down` on the ground and `air_shoot_straight_down` in the air. Both use the shared foot pivot and include a fingertip muzzle on each cel. The shot and recoil are held for one and two ticks, respectively, at 24 fps.
 - Muzzles are pixel coordinates from the top-left of each shooting drawing. To position a shot from the character origin, subtract the pivot and mirror the resulting X offset when facing left. The suggested hurtbox rectangle is relative to the pivot; it excludes accessories and effects, and is not meant to resize per drawing.
+- Sipu's victory reel shows a grade-neutral exam paper; display the awarded grade on the separate results sheet. The 16 loop cels keep the shared foot pivot and one tick per drawing at 24 fps. The editable victory cels are in `hero/src/victory_exam_paper.kra`.
 
 ## Data Structures (boss) and combat sprites
 
@@ -33,6 +34,7 @@
 
 ## UI
 
+- `loadout_sipu` is a static, loadout-only Sipu portrait: 1080 × 940 with a foot pivot at **(540, 856)** and layered source `ui/src/loadout_sipu.kra`. At 1080p, draw the PNG at 1:1 with that pivot at the existing portrait anchor rather than enlarging a gameplay idle cel.
 - `ui/manifest.json` lists the transparent sprite files, sizes, center pivots, and Krita source documents. The title screen combines `title_logo.png`, `name_card_sipu.png`, and the PLAY button.
 - The HUD includes HP.3 through HP.0, five grade cards, and the endterm clock. READY and KNOCKOUT are standalone banners. PAUSED and ENDTERM RESULTS are separate panels; the six grade stamps are separate sprites.
 - The nine buttons have normal, hover, and pressed states on a shared 416 × 224 canvas. START uses three authored drawings. The other hover and pressed states retain the illustration and letterforms of their normal state.

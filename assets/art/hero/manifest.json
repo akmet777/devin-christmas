@@ -851,86 +851,86 @@
         276
       ],
       "loop": true,
-      "source": "src/hero_actions.kra",
+      "source": "src/victory_exam_paper.kra",
       "frames": [
         {
           "file": "cursor/victory_0001.png",
-          "pose": "Victory A+ 01",
+          "pose": "Victory exam paper 01",
           "hold": 1
         },
         {
           "file": "cursor/victory_0002.png",
-          "pose": "Victory A+ 02",
+          "pose": "Victory exam paper 02",
           "hold": 1
         },
         {
           "file": "cursor/victory_0003.png",
-          "pose": "Victory A+ 03",
+          "pose": "Victory exam paper 03",
           "hold": 1
         },
         {
           "file": "cursor/victory_0004.png",
-          "pose": "Victory A+ 04",
+          "pose": "Victory exam paper 04",
           "hold": 1
         },
         {
           "file": "cursor/victory_0005.png",
-          "pose": "Victory A+ 05",
+          "pose": "Victory exam paper 05",
           "hold": 1
         },
         {
           "file": "cursor/victory_0006.png",
-          "pose": "Victory A+ 06",
+          "pose": "Victory exam paper 06",
           "hold": 1
         },
         {
           "file": "cursor/victory_0007.png",
-          "pose": "Victory A+ 07",
+          "pose": "Victory exam paper 07",
           "hold": 1
         },
         {
           "file": "cursor/victory_0008.png",
-          "pose": "Victory A+ 08",
+          "pose": "Victory exam paper 08",
           "hold": 1
         },
         {
           "file": "cursor/victory_0009.png",
-          "pose": "Victory A+ 09",
+          "pose": "Victory exam paper 09",
           "hold": 1
         },
         {
           "file": "cursor/victory_0010.png",
-          "pose": "Victory A+ 10",
+          "pose": "Victory exam paper 10",
           "hold": 1
         },
         {
           "file": "cursor/victory_0011.png",
-          "pose": "Victory A+ 11",
+          "pose": "Victory exam paper 11",
           "hold": 1
         },
         {
           "file": "cursor/victory_0012.png",
-          "pose": "Victory A+ 12",
+          "pose": "Victory exam paper 12",
           "hold": 1
         },
         {
           "file": "cursor/victory_0013.png",
-          "pose": "Victory A+ 13",
+          "pose": "Victory exam paper 13",
           "hold": 1
         },
         {
           "file": "cursor/victory_0014.png",
-          "pose": "Victory A+ 14",
+          "pose": "Victory exam paper 14",
           "hold": 1
         },
         {
           "file": "cursor/victory_0015.png",
-          "pose": "Victory A+ 15",
+          "pose": "Victory exam paper 15",
           "hold": 1
         },
         {
           "file": "cursor/victory_0016.png",
-          "pose": "Victory A+ 16",
+          "pose": "Victory exam paper 16",
           "hold": 1
         }
       ]
