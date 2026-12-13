@@ -57,6 +57,16 @@ func _run() -> void:
 	var stack_knockout: Dictionary = game.studio.boss_reels.stack.clips["boss_knockout"]
 	_expect(stack_knockout.frames.size() == 14 and is_equal_approx(stack_knockout.duration, game.KNOCKOUT_DURATION[0]),
 		"the authored Stack knockout fills its own presentation beat")
+	var stack_fx := {"stack_floor_binder": Vector2i(8, 8), "stack_pink_card": Vector2i(6, 6),
+		"stack_launch_accent": Vector2i(6, 6), "stack_bookend": Vector2i(8, 8),
+		"stack_overflow_burst": Vector2i(8, 8)}
+	for key in stack_fx:
+		var clip: Dictionary = game.studio.fx_reel.clips.get(key, {})
+		var timing: Vector2i = stack_fx[key]
+		_expect(clip.get("frames", []).size() == timing.x and is_equal_approx(clip.get("duration", 0.0), timing.y / 24.0),
+			"%s supplies its authored FX reel" % key)
+	_expect(game.studio.fx.get("stack_overflow_marker", {}).get("pivot") == Vector2(60, 52),
+		"the authored Overflow marker anchors to the floor")
 	var death_clips := {"defeat": Vector4i(12, 14, 276, 0), "death": Vector4i(6, 6, 144, 0),
 		"death_rise": Vector4i(8, 8, 144, 1), "death_exit": Vector4i(8, 10, 144, 0)}
 	for key in death_clips:
