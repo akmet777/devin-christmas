@@ -928,6 +928,18 @@
       ],
       "source": "src/comic_skip_footer.svg"
     },
+    "comic_skip_footer_textless": {
+      "file": "comic_skip_footer_textless.png",
+      "frame_size": [
+        900,
+        50
+      ],
+      "pivot": [
+        450,
+        25
+      ],
+      "source": "src/comic_skip_footer_textless.svg"
+    },
     "title_see_me_after_class": {
       "file": "title_see_me_after_class.png",
       "frame_size": [

@@ -7,11 +7,13 @@
   "frames": [
     {
       "file": "page_1.png",
-      "source": "src/page_1.svg"
+      "source": "src/page_1.svg",
+      "painted_source": "src/page_1.ora"
     },
     {
       "file": "page_2.png",
-      "source": "src/page_2.svg"
+      "source": "src/page_2.svg",
+      "painted_source": "src/page_2.ora"
     }
   ]
 }

@@ -1,9 +1,9 @@
 # Prologue comic: Gemini prompt pack
 
 The prologue is two comic pages with three panels each. Generate **one image per
-panel (panels 1–5)**, with **no text** except where a prompt asks for it. The game
-adds the page frame, the "WINTER TALES" header, the panel numbers and all captions
-on top, so lettering stays sharp and spelled right. Panel 6 is the title card,
+panel (panels 1–5)**, with **no text** except where a prompt asks for it. The
+page frame has one folio, and the compositor adds the panel numbers and all
+captions on top, so lettering stays sharp and spelled right. Panel 6 is the title card,
 built from the game's own logo, so it needs no generation.
 
 ## How to run it

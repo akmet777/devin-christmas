@@ -3,7 +3,7 @@
 
     python3 art_requests/prologue/build_pages.py
 
-Keeps the page frame, header and title card of the current pages, pastes each
+Keeps the page frame, folio and title card of the current pages, pastes each
 panel image (cover-cropped around a focus line) into its bordered slot, then
 letters the captions, panel numbers and sound effects so the text is crisp.
 Writes assets/art/intro/page_1.png and page_2.png (1920x1080).

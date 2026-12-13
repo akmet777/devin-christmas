@@ -42,6 +42,7 @@
 ## Opening comic
 
 - `intro/manifest.json` lists the two 1920 × 1080 PNGs in reading order. Each page has three panels and is shown as a still.
-- `intro/src/` contains the editable SVG illustrations for the PNG exports.
-- The unrevealed-panel overlays are UI sprites, `comic_panel_cover` for half-width panels and `comic_panel_cover_wide` for full-width panels. Draw the selected cover to the exact panel rectangle and fade its opacity as that panel reveals. The page PNGs are unchanged.
-- Page 2 embeds the released `hero/cursor/run_shoot_straight_0001.png` and `boss/stack/intro_0001.png` drawings for Sipu and Stack.
+- `intro/src/` contains the original editable SVG art and the OpenRaster (`.ora`) masters for the current painted pages. Captions, speech, and title lettering are separate layers in the painted masters; lettering on painted props stays with the panel art.
+- The unrevealed-panel overlays are UI sprites, `comic_panel_cover` for half-width panels and `comic_panel_cover_wide` for full-width panels. Draw the selected cover to the exact panel rectangle and fade its opacity as that panel reveals.
+- The original page 2 SVG embeds the released `hero/cursor/run_shoot_straight_0001.png` and `boss/stack/intro_0001.png` drawings for Sipu and Stack.
+- `comic_skip_footer_textless` is a 900 × 50 alternative footer with a clear area for live Next/Skip prompts and a separate hold-progress groove centered at y=41 (x=75–825).
