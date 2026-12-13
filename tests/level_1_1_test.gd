@@ -235,6 +235,10 @@ func _run() -> void:
 	game.phase = 0
 	game.state = "boss_knockout"
 	game.victory_timer = game.KNOCKOUT_DURATION[0]
+	game._process(0.4)
+	_expect(is_equal_approx(game.victory_timer, game.KNOCKOUT_DURATION[0] - 0.4),
+		"rendering slowly does not stretch the authored knockout by capping its frame delta")
+	game.victory_timer = game.KNOCKOUT_DURATION[0]
 	for i in 100:
 		game.studio._prepare_boss_reel()
 		if game.studio.next_boss_ready:

@@ -562,11 +562,14 @@ func _process(delta: float) -> void:
 	var remaining := minf(delta, MAX_FRAME_TIME)
 	stepping_frame = true
 	first_step = true
-	while remaining > 0.0:
-		var step := minf(remaining, MAX_STEP)
-		_physics_process(step)
-		first_step = false
-		remaining -= step
+	if state == "boss_knockout":
+		_physics_process(delta)
+	else:
+		while remaining > 0.0:
+			var step := minf(remaining, MAX_STEP)
+			_physics_process(step)
+			first_step = false
+			remaining -= step
 	first_step = true
 	stepping_frame = false
 
