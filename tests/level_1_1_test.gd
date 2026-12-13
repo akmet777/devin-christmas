@@ -44,12 +44,14 @@ func _run() -> void:
 		var clips: RefCounted = game.studio.boss_reels[key]
 		_expect(not clips.frame("idle", 0.0).is_empty() and not clips.frame("boss_knockout", 0.25).is_empty(),
 			"%s manifest supplies idle and boss defeat poses" % key)
-	for key in ["telegraph_high", "telegraph_low"]:
+	var stack_telegraphs := {"telegraph_high": Vector2i(8, 8), "telegraph_low": Vector2i(10, 14)}
+	for key in stack_telegraphs:
 		var clip: Dictionary = game.studio.boss_reels.stack.clips.get(key, {})
 		var frames: Array = clip.get("frames", [])
 		var exact_frames := frames.all(func(frame: Dictionary) -> bool:
 			return frame.pivot == Vector2(416, 630) and frame.texture.get_size() == Vector2(832, 680))
-		_expect(frames.size() == 2 and is_equal_approx(clip.duration, 8.0 / 24.0) and exact_frames,
+		var timing: Vector2i = stack_telegraphs[key]
+		_expect(frames.size() == timing.x and is_equal_approx(clip.duration, timing.y / 24.0) and exact_frames,
 			"%s uses Bardock's exact frames, pivots and speed" % key)
 	var warning: Dictionary = game.studio.fx.get("lane_warning", {})
 	_expect(not warning.is_empty() and warning.pivot == Vector2(60, 37)
