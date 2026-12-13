@@ -124,6 +124,7 @@ func _run() -> void:
 	_check_fairness(game)
 	_check_combat_draw_order(game)
 	_check_tree_sweep_warning(game)
+	_check_upgraded_attacks(game)
 
 	game.cycle_weapon(0, 1)
 	_expect(game.loadout == [2, 1], "loadout skips the other equipped weapon")
@@ -142,7 +143,7 @@ func _run() -> void:
 	game.position_in_arena.x = 150.0
 	game.intro = 0.0
 	game.position_in_arena.x = game.ARENA_END
-	_advance_attack(game, 1.28)
+	_advance_attack(game, game.STACK_OPEN[0] - 0.08)
 	_expect(game.attack_windup() > 0.56, "the wall contact regression is exercised during Stack's wind-up")
 	game._check_boss_contact()
 	_expect(game.hp == 3, "a Stack wind-up cannot hit Sipu at the arena wall before launch")
@@ -159,7 +160,7 @@ func _run() -> void:
 	_expect(game.hp == 3 and game.grounded and game.position_in_arena.x == game.ARENA_END,
 		"a full tucked jump and landing on the right boundary marker do not hit Stack")
 	game.position_in_arena.x = 150.0
-	_advance_attack(game, game.STACK_OPEN.back() - 1.28 + 0.04)
+	_advance_attack(game, game.STACK_OPEN.back() - game.attack_time + 0.04)
 	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [2, 1, 0], "Stack pops in LIFO order")
 	_expect(game.enemies.size() == 3 and game.enemies[1].pink, "Stack's middle pop is parryable")
 	_expect(game.enemies.all(func(e: Dictionary) -> bool: return e.radius == 14.0),
@@ -205,16 +206,22 @@ func _run() -> void:
 		and game.enemies[0].v == Vector2(-game.QUEUE_OPEN_WALK_SPEED, 0) and not game.queue_opening_warning(),
 		"the first walker enters slowly from the right and clears the arrow")
 	_advance_attack(game, 8.0)
-	_expect(game.enemies.size() == 1 and game.queue_launch_time(1) < 0.0, "the second walker waits while the opener is still on screen")
+	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.kind == "node").size() == 1 and game.queue_launch_time(1) < 0.0,
+		"the second walker waits while the opener is still on screen")
+	_expect(game.enemies.any(func(e: Dictionary) -> bool: return e.kind == "freight"),
+		"Low Freight runs independently of the opener and player x")
 	game.enemies[0].p.x = game.QUEUE_GATE + 1.0
 	game._update_enemies(1.0 / 60.0)
+	game.enemies = game.enemies.filter(func(e: Dictionary) -> bool: return e.kind != "freight")
 	_advance_attack(game, game.QUEUE_WINDUP + 0.04)
-	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [1], "Queue sends walker #2 after #1 exits")
+	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.kind == "node").map(func(e: Dictionary) -> int: return e.stage) == [1],
+		"Queue sends walker #2 after #1 exits")
 	_advance_attack(game, 2.0 * game.QUEUE_WALK_INTERVAL + 0.02)
-	_expect(game.enemies.map(func(e: Dictionary) -> int: return e.stage) == [1, 2, 3], "Queue enters in FIFO order")
+	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.kind == "node").map(func(e: Dictionary) -> int: return e.stage) == [1, 2, 3], "Queue enters in FIFO order")
 	_expect(game.enemies.filter(func(e: Dictionary) -> bool: return e.orb_caster).map(func(e: Dictionary) -> int: return e.stage) == [1],
 		"Queue opens with a plain walker and a single later orb caster")
 	game.enemies.clear()
+	game.queue_freight_time = 0.0
 	game.position_in_arena.x = 400.0
 	game.spawn_enemy(Vector2(550, 432), Vector2.ZERO, "node", false, 15, 0, true)
 	game.spawn_enemy(Vector2(743, 432), Vector2(-172, 0), "node", false, 15, 1, true)
@@ -988,6 +995,66 @@ func _check_tree_sweep_warning(game: Node) -> void:
 	game.starting_phase = 0
 	game.start_fight()
 	game.exam_remaining = deadline
+
+
+func _check_upgraded_attacks(game: Node) -> void:
+	var deadline: float = game.exam_remaining
+	for phase in [0, 1]:
+		for x in [150.0, 620.0]:
+			game.starting_phase = phase
+			game.start_fight()
+			game.intro = 0.0
+			game.lesson_tries = game.PARRY_LESSON_TRIES
+			game.jump_lesson = game.STACK_JUMP_END
+			game.position_in_arena.x = x
+			if phase == 1:
+				game.attack_index = 1
+				game.queue_followup = 40.0
+				game.queue_freight_time = game.QUEUE_FREIGHT_FIRST - game.FLOOR_TELL - 0.02
+			var cue := -1
+			var passed := false
+			for tick in 220:
+				game._physics_process(1.0 / 60.0)
+				if cue < 0 and game.tree_sweep_warning() == game.TreeSweepTell.JUMP:
+					cue = tick
+				if cue >= 0 and tick == cue + 11:
+					Input.action_press("jump")
+					game.pending_jump = true
+				if game.enemies.any(func(e: Dictionary) -> bool: return e.get("floor_sweep", false) and e.p.x < x - 45.0):
+					passed = true
+					break
+			Input.action_release("jump")
+			_expect(cue >= 0 and passed and game.hp == 3, "200 ms jump after the floor cue clears %s at x=%d" % [game.PHASES[phase], x])
+	for kind in ["overflow", "root", "stomp", "seed_landing"]:
+		for evade in [false, true]:
+			game.starting_phase = 0 if kind == "overflow" else 2
+			game.start_fight()
+			game.intro = 0.0
+			game.position_in_arena.x = 390.0
+			game.crouched = true
+			var width := 148.0 if kind == "stomp" else 38.0
+			game._mark_floor(kind, game.position_in_arena.x, width, game.FLOOR_TELL)
+			game._update_floor_marks(0.59)
+			_expect(game.hp == 3 and game.floor_marks.front().age < game.FLOOR_TELL, "%s warns without doing damage" % kind)
+			if evade:
+				game.position_in_arena.x -= width + 20.0
+			game._update_floor_marks(0.02)
+			_expect(game.hp == (3 if evade else 2), "%s only hurts inside its locked floor mark" % kind)
+	game.starting_phase = 2
+	game.start_fight()
+	game.intro = 0.0
+	game.boss_hp = game.PHASE_HP[2] * 0.29
+	game._update_attack(game.TREE_ROOT_TIME + 0.01)
+	_expect(game.tree_rebalanced and game.floor_marks.size() == 1 and game.floor_marks.front().kind == "stomp",
+		"below 30 percent HP, Rebalance replaces a root pass")
+	game.floor_marks.clear()
+	game._next_attack_cycle()
+	game._update_attack(game.TREE_ROOT_TIME + 0.01)
+	_expect(game.floor_marks.size() == 4 and game.floor_marks.all(func(m: Dictionary) -> bool: return m.kind == "root"),
+		"Rebalance only happens once; normal root traversal resumes")
+	game.starting_phase = 0
+	game.exam_remaining = deadline
+	game.start_fight()
 
 
 func _check_fairness(game: Node) -> void:

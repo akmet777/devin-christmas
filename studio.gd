@@ -736,6 +736,11 @@ func fight() -> void:
 		draw_line(mark, mark + Vector2(5, -4), GOLD.darkened(0.31), 2, true)
 	oval(Vector2(game.position_in_arena.x, 451), Vector2(25, 5), Color(0.09, 0.05, 0.1, 0.45))
 	boss()
+	if game.phase == 2 and game.tree_rebalanced and game.state == "fight":
+		var age: float = fposmod(game.attack_time, 4.0)
+		var leaf := Vector2(548.0 + 36.0 * sin(age * TAU), 180.0 + age * 62.0)
+		if not draw_fx("tree_rebalance_leaf", leaf, 0.0, age * 5.0, 0.7):
+			oval(leaf, Vector2(5, 3), GREEN.lightened(0.42))
 	if game.phase == 1:
 		for side in [Vector2(game.QUEUE_GATE, 455), Vector2(game.QUEUE_ENTRY.x, 455)]:
 			draw_line(side - Vector2(20, 0), side + Vector2(20, 0), GOLD, 2, true)
@@ -769,7 +774,7 @@ func draw_combat_layers() -> void:
 	draw_muzzle()
 	draw_feedback()
 	for e in game.enemies:
-		if not e.pink and e.kind not in ["node", "orb", "seed"]:
+		if not e.pink and e.kind not in ["node", "orb", "seed", "freight", "sweep"] and not e.get("floor_sweep", false):
 			draw_enemy(e)
 	draw_fight_tells()
 	draw_fighter_effects()
@@ -779,12 +784,13 @@ func draw_combat_layers() -> void:
 			draw_enemy(e)
 			if e.orb_caster and not e.fired:
 				queue_orb_tell(e)
-		elif e.kind in ["orb", "seed"] and not e.pink:
+		elif (e.kind in ["orb", "seed", "freight", "sweep"] or e.get("floor_sweep", false)) and not e.pink:
 			draw_enemy(e)
 	if game.queue_opening_warning():
 		queue_entry_tell()
-	if game.queue_floor_tell:
-		draw_lane_arrow(game.QUEUE_ENTRY - Vector2(75, 0))
+	for mark in game.floor_marks:
+		if mark.age >= 0.0:
+			draw_floor_mark(mark)
 	draw_stack_tower(true)
 	for e in game.enemies:
 		if e.pink:
@@ -801,13 +807,49 @@ func draw_tree_sweep_tell() -> void:
 		draw_lane_action(badge, "JUMP" if jump_now else "WAIT", paper)
 
 
+func draw_floor_mark(mark: Dictionary) -> void:
+	var p := Vector2(mark.x, game.GROUND)
+	var active: bool = mark.age >= mark.tell
+	var age: float = mark.age - mark.tell if active else mark.age
+	var width: float = mark.width + 12.0
+	if not active:
+		draw_line(p - Vector2(width, 0), p + Vector2(width, 0), INK, 10, true)
+		draw_line(p - Vector2(width, 0), p + Vector2(width, 0), GOLD, 5, true)
+		match mark.kind:
+			"overflow":
+				draw_fx("stack_overflow_marker", p)
+				var drop := p - Vector2(0, 80.0 + (1.0 - age / mark.tell) * 120.0)
+				if not draw_projectile("", drop, age * 5.0, "stack_bookend", age):
+					plate(Rect2(drop - Vector2(18, 24), Vector2(36, 48)), RED, 4)
+					draw_line(drop + Vector2(-9, 10), drop + Vector2(8, -12), GOLD, 4, true)
+			"root":
+				draw_projectile("", p, 0.0, "tree_root_crack", age)
+			"stomp":
+				draw_rect(Rect2(p - Vector2(width, 30), Vector2(width * 2.0, 30)), Color(RED, 0.28))
+		if mark.kind != "seed_landing":
+			var label_pos := Vector2(clampf(p.x, 35.0, 925.0), p.y + 12.0)
+			draw_lane_action(label_pos, "MOVE")
+		return
+	var inked := false
+	match mark.kind:
+		"overflow":
+			inked = draw_projectile("", p, 0.0, "stack_overflow_burst", age)
+		"root":
+			inked = draw_projectile("", p, 0.0, "tree_root_eruption", age)
+		"stomp":
+			inked = draw_projectile("", p, 0.0, "tree_stomp_shockwave", age)
+	if not inked:
+		var lift := sin(clampf(age * 3.0, 0.0, 1.0) * PI)
+		var height := (58.0 if mark.kind == "root" else 24.0) * lift
+		draw_colored_polygon(PackedVector2Array([p - Vector2(width, 0), p - Vector2(width * 0.35, height * 0.7), p - Vector2(0, height), p + Vector2(width, 0)]), RED)
+		draw_line(p - Vector2(width, 0), p + Vector2(width, 0), INK, 4, true)
+
+
 func draw_fight_tells() -> void:
 	if game.phase == 0 and game.attack_windup() > 0.0:
-		if game.jump_lesson >= 0.0 and game.jump_lesson < game.STACK_JUMP_LAUNCH:
-			stack_lane_tell({"tier": 2, "pink": false})
-		elif not game.tower.is_empty():
+		if not game.tower.is_empty():
 			var top: Dictionary = game.tower.back()
-			if not top.get("parried", false):
+			if top.pink and not top.get("parried", false):
 				stack_lane_tell(top)
 	if game.phase == 2:
 		for e in game.enemies:
@@ -927,7 +969,14 @@ func draw_enemy(e: Dictionary) -> void:
 		draw_arc(e.p, outline, 0, TAU, 24, INK, 6, true)
 		draw_arc(e.p, outline, 0, TAU, 24, PINK.lightened(0.5) if e.pink else GOLD, 3, true)
 	if e.kind in ["block", "practice"]:
-		draw_stack_block(e.get("stack_sprite", "stack_throw_block"), e.p, e.stage, e.pink)
+		var clip := "stack_pink_card" if e.pink else "stack_floor_binder"
+		var origin: Vector2 = e.p if e.pink else Vector2(e.p.x, game.GROUND)
+		if e.kind == "practice" or e.has("stack_sprite") or not draw_projectile("", origin, 0.0, clip, e.age):
+			draw_stack_block(e.get("stack_sprite", "stack_throw_block"), e.p, e.stage, e.pink)
+		else:
+			center(str(e.stage + 1), e.p + Vector2(0, 4), 12, CREAM, true)
+		if e.age < 0.25 and e.kind != "practice":
+			draw_projectile("", e.p, 0.0, "stack_launch_accent", e.age)
 		if e.kind == "practice":
 			draw_arc(e.p, 21 + sin(game.clock * 9.0) * 3.0, 0, TAU, 28, PINK, 2.5, true)
 	elif e.kind == "node":
@@ -945,19 +994,31 @@ func draw_enemy(e: Dictionary) -> void:
 			var charge := inverse_lerp(game.QUEUE_ORB_CHARGE_AGE, game.QUEUE_ORB_FIRE_AGE, e.age)
 			draw_circle(e.p, e.radius + 7.0 + charge * 5.0, Color(GOLD, 0.30 + charge * 0.35), true, -1.0, true)
 		var half := Vector2(e.radius, e.radius)
-		if not draw_fx("queue_red_box", e.p, e.radius * 2.5):
+		var clip := "queue_porter_walk"
+		var age: float = e.age
+		if charging:
+			clip = "queue_porter_charge"
+			age -= game.QUEUE_ORB_CHARGE_AGE
+		elif e.fired and e.age < game.QUEUE_ORB_FIRE_AGE + game.QUEUE_ORB_RECOVERY:
+			clip = "queue_porter_recoil"
+			age -= game.QUEUE_ORB_FIRE_AGE
+		var drawn := draw_projectile("", Vector2(e.p.x, game.GROUND), 0.0, clip, age)
+		if not drawn and not draw_fx("queue_red_box", e.p, e.radius * 2.5):
 			plate(Rect2(e.p - half, half * 2), c, 3)
 		var badge: Vector2 = e.p + Vector2(0, 1)
 		var leaving: bool = e.p.x - game.QUEUE_GATE < 44.0
 		draw_circle(badge, 11, GOLD if leaving or e.orb_caster else CREAM, true, -1, true)
 		draw_circle(badge, 9, INK, true, -1, true)
 		center(str(e.stage + 1), badge + Vector2(0, 5), 16, GOLD if leaving or e.orb_caster else CREAM, true)
-		for k in [-1, 1]:
-			var tilt: float = sin(e.age * 19 + k) * 7
-			draw_line(e.p + Vector2(k * 8, 15), e.p + Vector2(k * 8 + tilt, 24), INK, 4, true)
+		if not drawn:
+			for k in [-1, 1]:
+				var tilt: float = sin(e.age * 19 + k) * 7
+				draw_line(e.p + Vector2(k * 8, 15), e.p + Vector2(k * 8 + tilt, 24), INK, 4, true)
 	elif e.kind == "seed":
 		var sprite := "tree_parry_node" if e.pink else "tree_red_node"
-		if not draw_fx(sprite, e.p, 0.0, e.v.angle(), 1.0, e.pink):
+		var drawn := draw_projectile("", e.p, e.v.angle(), "tree_seed_spin_pink" if e.pink else "tree_seed_spin", e.age, 1.0, 2.0) if e.stage == 0 else \
+			draw_fx("tree_child_seed_pink" if e.pink else "tree_child_seed", e.p, 0.0, e.v.angle(), 1.0, e.pink)
+		if not drawn and not draw_fx(sprite, e.p, 0.0, e.v.angle(), 1.0, e.pink):
 			draw_line(e.p, e.p - e.v.normalized() * 21.0, c.darkened(0.2), 7, true)
 			token(e.p, e.radius + 2.0, GOLD)
 			token(e.p, e.radius, c)
@@ -968,9 +1029,25 @@ func draw_enemy(e: Dictionary) -> void:
 		var warm := PINK if e.pink else Color("#e96a37")
 		draw_line(tail, e.p, INK, 8, true)
 		draw_line(tail, e.p, warm, 4, true)
-		if not e.pink or not draw_fx("queue_parry_box", e.p, e.radius * 2.45, 0.0, 1.0, true):
+		var parcel := "queue_priority_parcel_pink" if e.pink else "queue_priority_parcel"
+		var drawn := draw_projectile("", e.p, 0.0, parcel, e.age)
+		if not drawn and (not e.pink or not draw_fx("queue_parry_box", e.p, e.radius * 2.45, 0.0, 1.0, true)):
 			token(e.p, e.radius, warm)
 			draw_circle(e.p, e.radius * 0.48, CREAM, true, -1, true)
+	elif e.kind == "freight" or e.kind == "sweep":
+		var p := Vector2(e.p.x, game.GROUND)
+		var clip := "queue_low_freight" if e.kind == "freight" else "tree_sweep_trail"
+		if not draw_projectile("", p, 0.0, clip, e.age):
+			if e.kind == "freight":
+				plate(Rect2(p - Vector2(27, 31), Vector2(54, 29)), RED, 5)
+				for x in [-13, 13]:
+					draw_line(p + Vector2(x, -29), p + Vector2(x, -3), GOLD, 4, true)
+			else:
+				for i in 3:
+					var q := p + Vector2(i * 18, -10 - i * 6)
+					draw_line(p - Vector2(23, 11), q, INK, 12 - i * 2, true)
+					draw_line(p - Vector2(23, 11), q, GREEN.lightened(0.35), 7 - i, true)
+				token(p - Vector2(19, 13), 10, GOLD)
 
 
 func draw_stack_block(key: String, p: Vector2, tier: int, pink: bool) -> void:
@@ -1006,7 +1083,7 @@ func stack_lane_tell(item: Dictionary) -> void:
 	draw_fx("lane_warning", badge + Vector2(54, 0), 60.0)
 	plate(Rect2(badge - Vector2(19, 18), Vector2(38, 36)), color, 4)
 	center("#" + str(item.tier + 1), badge + Vector2(0, 7), 20, INK, true)
-	draw_lane_action(badge, "DUCK" if lane.y < 410.0 else "JUMP")
+	draw_lane_action(badge, "DUCK" if lane.y < 410.0 else ("JUMP" if game.jump_lesson >= 0.0 and game.jump_lesson < game.STACK_JUMP_LAUNCH else "WAIT"))
 
 
 func draw_lane_action(badge: Vector2, action: String, paper: Color = CREAM) -> void:
@@ -1016,9 +1093,9 @@ func draw_lane_action(badge: Vector2, action: String, paper: Color = CREAM) -> v
 
 func tree_split_tell(e: Dictionary) -> void:
 	var ticks := ceilf(maxf(0.0, e.split_after - e.age) * Engine.physics_ticks_per_second - 0.0001)
-	var split: Vector2 = e.p + e.v * ticks / Engine.physics_ticks_per_second
+	var split: Vector2 = game.tree_seed_split_point(e) if e.get("lob_seed", false) else e.p + e.v * ticks / Engine.physics_ticks_per_second
 	for branch in [-1, 1]:
-		var velocity: Vector2 = game.tree_branch_velocity(e.v, e.stage, branch)
+		var velocity: Vector2 = game.tree_seed_child_velocity(e, branch)
 		var origin: Vector2 = game.tree_branch_origin(e, split, branch)
 		var end := origin + velocity.normalized() * 69.0
 		var color := PINK if e.pink and branch == 1 else GOLD
@@ -1070,6 +1147,7 @@ func queue_orb_tell(e: Dictionary) -> void:
 	var socket: Vector2 = e.p - game.QUEUE_ORB_OFFSET
 	draw_line(e.p - Vector2(8, 12), socket, Color(GOLD, 0.65), 3, true)
 	var lane := PINK if e.stage % 2 == 1 else GOLD
+	draw_lane_action(socket - Vector2(54, 0), "PARRY" if e.stage % 2 == 1 else "DUCK", lane)
 	for i in 3:
 		var tip := socket - Vector2(27 + i * 16, 0)
 		for side in [-1, 1]:
@@ -1096,6 +1174,9 @@ func draw_feedback() -> void:
 		if not draw_fx("parry_burst", game.parry_point, 37.0 + 24.0 * t, 0.0, 1.0 - t):
 			star(game.parry_point, 25 * (1.0 - t) + 4, Color(CREAM, 1.0 - t * 0.7))
 	for impact in game.impacts:
+		if impact.has("clip"):
+			draw_projectile("", impact.p, 0.0, impact.clip, impact.duration - impact.life)
+			continue
 		var t: float = 1.0 - impact.life / impact.duration
 		var p: Vector2 = impact.p
 		if impact.has("caption"):
@@ -1505,6 +1586,12 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 	elif game.intro > 0.0:
 		pose = "transition" if key == "queue" else "intro"
 		age = 1.35 - game.intro
+	elif not game.floor_marks.is_empty() and game.floor_marks[0].kind != "seed_landing":
+		var mark: Dictionary = game.floor_marks[0]
+		pose = {"overflow": "attack_overflow", "root": "attack_root", "stomp": "attack_stomp"}[mark.kind]
+		age = maxf(0.0, mark.age)
+		if not clips.clips.has(pose):
+			pose = "telegraph"
 	elif windup > 0.0:
 		pose = "telegraph"
 		if key == "stack":
@@ -1513,7 +1600,7 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 			var lane_pose := "telegraph_high" if game.stack_lane_is_high(lane.y) else "telegraph_low"
 			if clips.clips.has(lane_pose):
 				pose = lane_pose
-		age = windup * (game.QUEUE_WINDUP if key == "queue" else game.WINDUP)
+		age = windup * clips.clips.get(pose, {}).get("duration", game.WINDUP)
 	elif game.flash > 0.0:
 		pose = "hurt"
 		age = 0.083 - game.flash
@@ -1524,18 +1611,22 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 				if game.attack_index <= 3:
 					pose = "attack_push"
 					release = 0.16 + (game.attack_index - 1) * 0.25
-				if game.attack_index >= 4:
-					pose = "attack_throw"
+				if game.attack_index in [4, 5, 6]:
+					pose = "attack_throw_high" if game.attack_index == 5 else "attack_throw_low"
+					if not clips.clips.has(pose):
+						pose = "attack_throw"
 					release = game.stack_pop_times()[game.attack_index - 4]
 			"queue":
 				pose = "attack_enqueue"
 				release = game.queue_launch_time(game.attack_index - 1)
 			"binary_tree":
-				pose = "attack_nodes"
+				pose = "attack_sweep" if game.tree_is_sweep(game.attack_index - 1) else "attack_nodes"
 				release = game.TREE_SHOOT[game.attack_index - 1]
 		age = game.attack_time - release
-		if age > 0.17:
-			pose = "idle"
+		if key == "queue" and clips.clips.get(pose, {}).get("frames", []).size() >= 12:
+			age += 0.25
+		if release < 0.0 or age > maxf(0.17, clips.clips.get(pose, {}).get("duration", 0.0)):
+			pose = "desperation" if key == "binary_tree" and game.tree_rebalanced else "idle"
 			age = game.clock
 	var frame: Dictionary = clips.frame(pose, age)
 	return clips.frame("idle", game.clock) if frame.is_empty() else frame

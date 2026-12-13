@@ -28,9 +28,9 @@ Level 1-1 is a three-phase fight against Data Structures:
 
 | Phase | Boss HP | Attacks |
 | --- | --- | --- |
-| Stack | 300 | High and low block throws, a pink block to parry |
-| Queue | 425 | Walkers that march in from the right, timed orbs |
-| Binary Tree | 500 | Seeds that split in two, floor sweeps to jump |
+| Stack | 300 | LIFO floor binders and a high pink card; move out of the marked Overflow drop |
+| Queue | 425 | FIFO porters, duckable Priority Parcels, and Low Freight to jump |
+| Binary Tree | 500 | Seeds that split into two, then four; root bursts, a Branch Sweep, and a half-arena Rebalance stomp |
 
 After PLAY you choose where to start (Stack, Queue or Binary Tree) and pick two
 weapons on the loadout screen. Each weapon card shows its real projectile

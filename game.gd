@@ -29,7 +29,7 @@ const PARRY_INVULNERABLE := 0.45
 const NEED_CARD_HINT_TIME := 1.6
 const CARDS_PER_DAMAGE := 0.0015
 const PARRY_LESSON_TIME := 2.25
-const PARRY_LESSON_TRIES := 2
+const PARRY_LESSON_TRIES := 1
 const EXAM_DEADLINE := 900.0
 const TIMEOUT_RIBBON_TIME := 1.25
 const DEFEAT_INPUT_DELAY := 0.50
@@ -42,12 +42,13 @@ const EX_DAMAGE := [46.0, 6.5, 15.0, 48.0]
 const STACK_FOOT_INK_X := 739.0
 const SUPER_BAR_HOLD := 0.20
 const SUPER_BAR_DRAIN := 0.40
-const STACK_POP := [1.22, 1.83, 2.44]
-const STACK_OPEN := [1.36, 3.80, 4.71]
+const STACK_POP := [0.98, 2.56, 3.97]
+const STACK_OPEN := [0.98, 3.04, 3.97]
 const STACK_BLOCK_SPEED := 320.0
+const STACK_BINDER_SPEED := 410.0
 const STACK_JUMP_SPEED := 250.0
 const STACK_JUMP_LAUNCH := 0.90
-const STACK_JUMP_END := 3.55
+const STACK_JUMP_END := 2.10
 const STACK_PINK_TIER := 1
 const QUEUE_SPAWN := [0.54, 1.99, 3.44, 4.89]
 const QUEUE_OPEN := 2.0
@@ -61,8 +62,11 @@ const QUEUE_WALK_HP := 26.0
 const QUEUE_WALK_TICKET := Rect2(-18, -60, 36, 75)
 const QUEUE_WALK_CORE := Rect2(-11, -9, 22, 19)
 const QUEUE_WALK_FLASH := 0.085
-const CAMP_LANE_X := 136.0
-const QUEUE_FLOOR_ORB_TIME := 2.45
+const QUEUE_FREIGHT_FIRST := 3.5
+const QUEUE_FREIGHT_INTERVAL := 5.4
+const FLOOR_TELL := 0.60
+const TREE_ROOT_TIME := 1.17
+const TREE_CYCLE := 7.50
 const TREE_SHOOT := [0.90, 2.85]
 const TREE_SEED_SPEED := 206.0
 const TREE_SWEEP_SPEED := 160.0
@@ -175,8 +179,13 @@ var attack_index := 0
 var attack_cycle := 0
 var attack_charging := false
 var queue_followup := -1.0
-var queue_floor_orb := false
-var queue_floor_tell := false
+var queue_freight_next := QUEUE_FREIGHT_FIRST
+var queue_freight_tell := false
+var queue_freight_time := 0.0
+var queue_parcel_slot := false
+var floor_marks: Array[Dictionary] = []
+var tree_rebalanced := false
+var jump_cue_live := false
 var tower: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var shots: Array[Dictionary] = []
@@ -338,14 +347,19 @@ func start_fight() -> void:
 	boss_hp = PHASE_HP[phase]
 	attack_time = 0.0
 	queue_followup = -1.0
-	queue_floor_orb = false
-	queue_floor_tell = false
+	queue_freight_next = QUEUE_FREIGHT_FIRST
+	queue_freight_tell = false
+	queue_freight_time = 0.0
+	queue_parcel_slot = false
+	tree_rebalanced = false
+	jump_cue_live = false
 	attack_index = 0
 	attack_cycle = 0
 	attack_charging = false
 	tower.clear()
 	enemies.clear()
 	shots.clear()
+	floor_marks.clear()
 	effects.clear()
 	impacts.clear()
 	cooldowns = [0.0, 0.0]
@@ -616,6 +630,7 @@ func _physics_process(dt: float) -> void:
 	if state == "dying":
 		defeat_time += dt
 		if defeat_time + 0.000001 >= DYING_DURATION:
+			position_in_arena.y = GROUND
 			_defeat("dead")
 		return
 	if state == "dead":
@@ -707,6 +722,10 @@ func _physics_process(dt: float) -> void:
 		return
 	_update_enemies(dt)
 	if state == "fight":
+		var jump_now := tree_sweep_warning() == TreeSweepTell.JUMP
+		if jump_now and not jump_cue_live:
+			audio.play_cue(["stack_tell", "queue_tell", "tree_tell"][phase])
+		jump_cue_live = jump_now
 		_check_boss_contact()
 	_update_effects(dt)
 
@@ -1270,6 +1289,7 @@ func damage_boss(amount: float, point: Vector2, color: Color, special: bool = fa
 	tower.clear()
 	enemies.clear()
 	shots.clear()
+	floor_marks.clear()
 	muzzle = 0.0
 	muzzle_fx_left = 0.0
 	burst(BOSS, GOLD, 35)
@@ -1318,6 +1338,8 @@ func attack_windup() -> float:
 				launch = TREE_SHOOT[attack_index]
 	var until := launch - attack_time
 	var duration := QUEUE_WINDUP if phase == 1 else WINDUP
+	if phase == 0 and not tower.is_empty() and not tower.back().pink:
+		duration = FLOOR_TELL
 	if phase == 2 and tree_is_sweep(attack_index):
 		duration = TREE_SWEEP_WINDUP
 	return 1.0 - until / duration if launch >= 0.0 and until >= 0.0 and until < duration else 0.0
@@ -1340,9 +1362,7 @@ func queue_launch_time(index: int) -> float:
 
 
 func stack_lane(tier: int) -> Vector2:
-	var alternate := attack_cycle >= 2 and attack_cycle % 2 == 1
-	var heights := [399, 377, 426] if alternate else [423, 364, 423]
-	return Vector2(677, heights[tier])
+	return Vector2(677, 374 if tier == STACK_PINK_TIER else QUEUE_ENTRY.y)
 
 
 func stack_lane_is_high(height: float) -> bool:
@@ -1358,8 +1378,6 @@ func _next_attack_cycle() -> void:
 	attack_time = 0.0
 	attack_index = 0
 	attack_cycle += 1
-	queue_floor_orb = false
-	queue_floor_tell = false
 
 
 func tree_socket(index: int) -> Vector2:
@@ -1373,14 +1391,25 @@ func tree_is_sweep(index: int) -> bool:
 
 
 func tree_sweep_warning() -> TreeSweepTell:
-	if phase != 2 or state != "fight":
+	if state != "fight":
 		return TreeSweepTell.NONE
-	if tree_is_sweep(attack_index) and attack_windup() > 0.0:
+	if phase == 0 and jump_lesson >= 0.0 and jump_lesson < STACK_JUMP_LAUNCH and attack_windup() > 0.0:
+		return _floor_launch_warning(677.0, STACK_JUMP_SPEED, 14.0, STACK_JUMP_LAUNCH - jump_lesson)
+	if phase == 0 and attack_index in [3, 5] and attack_windup() > 0.0:
+		return _floor_launch_warning(677.0, STACK_BINDER_SPEED, 14.0, stack_pop_times()[attack_index - 3] - attack_time)
+	if phase == 1 and queue_freight_tell:
+		return _floor_launch_warning(QUEUE_ENTRY.x, 310.0, 13.0, queue_freight_next - queue_freight_time)
+	if phase == 2 and tree_is_sweep(attack_index) and attack_windup() > 0.0:
 		return TreeSweepTell.WAIT
 	for enemy in enemies:
 		if enemy.get("floor_sweep", false) and enemy.p.x >= position_in_arena.x:
 			return TreeSweepTell.JUMP if _tree_sweep_in_jump_range(enemy) else TreeSweepTell.WAIT
 	return TreeSweepTell.NONE
+
+
+func _floor_launch_warning(x: float, speed: float, radius: float, until_launch: float) -> TreeSweepTell:
+	var travel := maxf(0.0, (x - position_in_arena.x - HERO_HALF_WIDTH - radius) / speed)
+	return TreeSweepTell.JUMP if until_launch + travel <= TREE_SWEEP_JUMP_LEAD else TreeSweepTell.WAIT
 
 
 func _tree_sweep_in_jump_range(enemy: Dictionary) -> bool:
@@ -1389,6 +1418,7 @@ func _tree_sweep_in_jump_range(enemy: Dictionary) -> bool:
 
 
 func _update_attack(dt: float) -> void:
+	var before := attack_time
 	attack_time += dt
 	if phase == 1 and attack_cycle == 0 and attack_index == 1 and queue_followup < 0.0:
 		if not enemies.any(func(e: Dictionary) -> bool: return e.kind == "node" and e.stage == 0):
@@ -1407,19 +1437,27 @@ func _update_attack(dt: float) -> void:
 			elif attack_index < 6 and attack_time >= stack_pop_times()[attack_index - 3]:
 				var block: Dictionary = tower.pop_back()
 				if not block.get("parried", false):
-					_spawn_stack_block(block.tier, "block", block.pink)
+					_spawn_stack_block(block.tier, "block", block.pink, STACK_BLOCK_SPEED if block.pink else STACK_BINDER_SPEED)
+					if not block.pink:
+						enemies.back()["floor_sweep"] = true
 				attack_index += 1
 				audio.play_cue("spawn")
-			elif attack_time >= stack_pop_times().back() + (1.12 if attack_cycle == 0 else 1.21):
+			elif attack_index == 6 and attack_time >= 5.85 and not enemies.any(func(e: Dictionary) -> bool: return e.get("floor_sweep", false)):
+				_mark_floor("overflow", position_in_arena.x, 38.0, 0.65)
+				attack_index += 1
+			elif attack_index == 7 and floor_marks.is_empty():
 				_next_attack_cycle()
 		1:
-			if attack_cycle > 0 and not queue_floor_orb and not queue_floor_tell and attack_time >= QUEUE_FLOOR_ORB_TIME - QUEUE_WINDUP and position_in_arena.x < CAMP_LANE_X:
-				queue_floor_tell = true
+			queue_freight_time += dt
+			if not queue_freight_tell and queue_freight_time >= queue_freight_next - FLOOR_TELL:
+				queue_freight_tell = true
 				audio.play_cue("queue_tell")
-			if queue_floor_tell and attack_time >= QUEUE_FLOOR_ORB_TIME:
-				queue_floor_orb = true
-				queue_floor_tell = false
-				spawn_enemy(QUEUE_ENTRY, Vector2(-295.0, 0.0), "orb", false, 10)
+			if queue_freight_tell and queue_freight_time >= queue_freight_next:
+				queue_freight_next += QUEUE_FREIGHT_INTERVAL
+				queue_freight_tell = false
+				queue_parcel_slot = true
+				spawn_enemy(QUEUE_ENTRY, Vector2(-310.0, 0.0), "freight", false, 13)
+				enemies.back()["floor_sweep"] = true
 			var launch := queue_launch_time(mini(attack_index, QUEUE_SPAWN.size() - 1))
 			if launch >= 0.0 and attack_index < QUEUE_SPAWN.size() and attack_time >= launch:
 				var orb_caster := attack_index == (2 if attack_cycle > 0 and attack_cycle % 2 == 0 else 1)
@@ -1430,20 +1468,58 @@ func _update_attack(dt: float) -> void:
 			elif attack_index == QUEUE_SPAWN.size() and attack_time >= launch + QUEUE_WALK_INTERVAL:
 				_next_attack_cycle()
 		2:
+			if before < TREE_ROOT_TIME and attack_time >= TREE_ROOT_TIME:
+				if boss_hp <= PHASE_HP[2] * 0.3 and not tree_rebalanced:
+					tree_rebalanced = true
+					_mark_floor("stomp", 178.0 if position_in_arena.x <= 326.0 else 474.0, 148.0, 0.70)
+				else:
+					var start := clampf(position_in_arena.x, 32.0, ARENA_END)
+					var first := clampf(start, 32.0, ARENA_END - 3.0 * 72.0)
+					if start > first:
+						first = start - 216.0
+					for i in 4:
+						var mark_x := first + i * 72.0
+						_mark_floor("root", mark_x, 29.0, FLOOR_TELL, i * 0.26)
 			if attack_index < TREE_SHOOT.size() and attack_time >= TREE_SHOOT[attack_index]:
 				var origin := tree_socket(attack_index)
 				var sweep := tree_is_sweep(attack_index)
 				var target := Vector2(minf(position_in_arena.x, origin.x - TREE_SEED_SPEED * SPLIT_TIME),
 					385 if attack_cycle % 2 == 0 else 358)
 				var velocity := Vector2.LEFT * TREE_SWEEP_SPEED if sweep else origin.direction_to(target) * TREE_SEED_SPEED
-				spawn_enemy(origin, velocity, "seed", attack_index == 1 and not sweep, 16, 0)
+				spawn_enemy(origin, velocity, "sweep" if sweep else "seed", attack_index == 1 and not sweep, 16, 0)
 				if sweep:
-					enemies.back().split_after = 4.55
 					enemies.back().floor_sweep = true
+				else:
+					enemies.back()["lob_seed"] = true
 				attack_index += 1
 				audio.play_cue("spawn")
-			elif attack_time >= 4.95:
+			elif attack_time >= TREE_CYCLE:
 				_next_attack_cycle()
+
+
+func _mark_floor(kind: String, x: float, half_width: float, tell: float, delay: float = 0.0) -> void:
+	floor_marks.append({"kind": kind, "x": x, "width": half_width, "age": -delay, "tell": tell})
+	if delay == 0.0:
+		audio.play_cue("stack_tell" if phase == 0 else "tree_tell")
+
+
+func _update_floor_marks(dt: float) -> void:
+	for i in range(floor_marks.size() - 1, -1, -1):
+		var mark := floor_marks[i]
+		var before: float = mark.age
+		mark.age += dt
+		if before < 0.0 and mark.age >= 0.0:
+			audio.play_cue("tree_tell")
+		if before < mark.tell and mark.age >= mark.tell:
+			burst(Vector2(mark.x, GROUND - 15.0), GOLD, 12, Vector2.UP)
+			audio.play_cue("spawn")
+			if not player_protected() and absf(position_in_arena.x - mark.x) < mark.width + 12.0 \
+					and position_in_arena.y > GROUND - (60.0 if mark.kind == "root" else 48.0):
+				_hurt(Vector2(mark.x, GROUND))
+				if state != "fight":
+					return
+		if mark.age >= mark.tell + (1.0 / 3.0):
+			floor_marks.remove_at(i)
 
 
 func spawn_enemy(point: Vector2, velocity: Vector2, kind: String, pink: bool, radius: float,
@@ -1476,6 +1552,7 @@ func _update_parry_lesson(dt: float) -> bool:
 		if before < STACK_JUMP_LAUNCH and jump_lesson >= STACK_JUMP_LAUNCH:
 			_spawn_stack_block(2, "block", false, STACK_JUMP_SPEED)
 			enemies.back()["stack_sprite"] = "enemy_red_block"
+			enemies.back()["floor_sweep"] = true
 			audio.play_cue("spawn")
 		return true
 	if lesson_time <= 0.0:
@@ -1504,20 +1581,26 @@ func _update_enemies(dt: float) -> void:
 		enemy.age += dt
 		if enemy.kind != "node" or not enemy.charged or before >= QUEUE_ORB_FIRE_AGE + QUEUE_ORB_RECOVERY:
 			enemy.p += enemy.v * dt
-		if enemy.get("floor_sweep", false) and not enemy.get("jump_cued", false) \
-				and enemy.p.x >= position_in_arena.x and _tree_sweep_in_jump_range(enemy):
-			enemy.jump_cued = true
-			audio.play_cue("tree_tell")
+			if enemy.get("lob_seed", false) and enemy.stage < 2:
+				enemy.p.y += 130.0 * (enemy.age * enemy.age - before * before) - 83.0 * dt
 		var split_after: float = enemy.get("split_after", INF)
 		if enemy.stage < 2 and before < split_after - WINDUP and enemy.age >= split_after - WINDUP:
 			audio.play_cue("tree_tell")
 		if enemy.stage < 2 and enemy.age >= split_after:
 			enemies.remove_at(i)
 			for branch in [-1, 1]:
-				var velocity := tree_branch_velocity(enemy.v, enemy.stage, branch)
-				spawn_enemy(tree_branch_origin(enemy, enemy.p, branch), velocity,
+				var velocity := tree_seed_child_velocity(enemy, branch)
+				var origin := tree_branch_origin(enemy, enemy.p, branch)
+				spawn_enemy(origin, velocity,
 					"seed", enemy.pink and branch == 1, enemy.radius * 0.77, enemy.stage + 1)
+				if enemy.get("lob_seed", false):
+					enemies.back()["lob_seed"] = true
+					if enemy.stage == 1:
+						var landing := origin + velocity * 0.65
+						_mark_floor("seed_landing", landing.x, 11.0, 0.65)
 			burst(enemy.p, GOLD, 6)
+			if enemy.get("lob_seed", false):
+				impacts.append({"p": enemy.p, "life": 0.25, "duration": 0.25, "clip": "tree_split_pop"})
 			audio.play_cue("split")
 			continue
 		if enemy.kind == "node":
@@ -1528,6 +1611,14 @@ func _update_enemies(dt: float) -> void:
 				continue
 			if enemy.orb_caster and enemy.age >= QUEUE_ORB_CHARGE_AGE and not enemy.charged:
 				enemy.orb_caster = enemy.p.x - position_in_arena.x >= QUEUE_ORB_CLEARANCE
+				if enemy.orb_caster and queue_freight_time > 0.0:
+					var parcel_pass: float = queue_freight_time + QUEUE_WINDUP + (enemy.p.x - position_in_arena.x) / 312.0
+					var freight_travel := maxf(0.0, QUEUE_ENTRY.x - position_in_arena.x) / 310.0
+					var next_pass := queue_freight_next + freight_travel
+					var prior_pass := next_pass - QUEUE_FREIGHT_INTERVAL
+					enemy.orb_caster = queue_parcel_slot and parcel_pass - prior_pass >= 0.75 and next_pass - parcel_pass >= 0.75
+					if enemy.orb_caster:
+						queue_parcel_slot = false
 				if enemy.orb_caster:
 					enemy.charged = true
 					audio.play_cue("queue_tell")
@@ -1538,6 +1629,9 @@ func _update_enemies(dt: float) -> void:
 				spawn_enemy(enemy.p - QUEUE_ORB_OFFSET, Vector2(-312, 0), "orb", enemy.stage % 2 == 1, 10)
 				audio.play_cue("tick")
 		if not Rect2(-80, -80, 1120, 640).has_point(enemy.p):
+			enemies.remove_at(i)
+			continue
+		if enemy.get("lob_seed", false) and enemy.stage == 2 and enemy.age >= 0.65:
 			enemies.remove_at(i)
 			continue
 	# Parries resolve before any damage this frame, so a pink shot that reaches the
@@ -1552,10 +1646,12 @@ func _update_enemies(dt: float) -> void:
 				break
 	for i in range(enemies.size() - 1, -1, -1):
 		var enemy := enemies[i]
-		if enemy.kind != "practice" and not player_protected() and _enemy_touches(enemy, center):
+		if enemy.kind != "practice" and not (enemy.get("lob_seed", false) and enemy.stage == 2) \
+				and not player_protected() and _enemy_touches(enemy, center):
 			_hurt(enemy.p)
 			if state != "fight":
 				return
+	_update_floor_marks(dt)
 
 
 func _enemy_touches(enemy: Dictionary, center: Vector2, reach: float = 0.0) -> bool:
@@ -1629,6 +1725,22 @@ func tree_branch_velocity(velocity: Vector2, stage: int, branch: int) -> Vector2
 	return Vector2.LEFT.rotated(angle) * velocity.length() * (1.04 if stage == 0 else 0.82)
 
 
+func tree_seed_split_point(enemy: Dictionary) -> Vector2:
+	var remaining: float = maxf(0.0, enemy.split_after - enemy.age)
+	var result: Vector2 = enemy.p + enemy.v * remaining
+	if enemy.get("lob_seed", false):
+		result.y += 130.0 * (enemy.split_after * enemy.split_after - enemy.age * enemy.age) - 83.0 * remaining
+	return result
+
+
+func tree_seed_child_velocity(enemy: Dictionary, branch: int) -> Vector2:
+	if enemy.get("lob_seed", false) and enemy.stage == 1:
+		var split: Vector2 = tree_seed_split_point(enemy) if enemy.age < enemy.split_after else enemy.p
+		var origin := tree_branch_origin(enemy, split, branch)
+		return Vector2((branch * 38.0 - 70.0) / 0.65, (GROUND - origin.y) / 0.65)
+	return tree_branch_velocity(enemy.v, enemy.stage, branch)
+
+
 func tree_branch_origin(enemy: Dictionary, split: Vector2, branch: int) -> Vector2:
 	var side: Vector2 = enemy.v.normalized().orthogonal() * (enemy.radius * 0.83 + 2.0) * branch
 	var origin := split + side
@@ -1675,6 +1787,7 @@ func _defeat(next_state: String) -> void:
 	if next_state == "dying":
 		enemies.clear()
 		shots.clear()
+		floor_marks.clear()
 		effects.clear()
 		impacts.clear()
 		shake = 0.0
