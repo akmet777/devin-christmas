@@ -1269,6 +1269,168 @@
         136
       ],
       "source": "src/loadout_weapon_card_focused.svg"
+    },
+    "blank_panel": {
+      "file": "blank_panel.png",
+      "frame_size": [
+        944,
+        676
+      ],
+      "pivot": [
+        472,
+        338
+      ],
+      "source": "src/blank_panel.svg",
+      "nine_slice": {
+        "left": 104,
+        "top": 104,
+        "right": 104,
+        "bottom": 104
+      }
+    },
+    "modal_slider_track_normal": {
+      "file": "modal_slider_track_normal.png",
+      "frame_size": [
+        302,
+        16
+      ],
+      "pivot": [
+        151,
+        8
+      ],
+      "source": "src/modal_slider_track_normal.svg"
+    },
+    "modal_slider_fill_normal": {
+      "file": "modal_slider_fill_normal.png",
+      "frame_size": [
+        302,
+        16
+      ],
+      "pivot": [
+        151,
+        8
+      ],
+      "source": "src/modal_slider_fill_normal.svg"
+    },
+    "modal_slider_thumb_normal": {
+      "file": "modal_slider_thumb_normal.png",
+      "frame_size": [
+        24,
+        24
+      ],
+      "pivot": [
+        12,
+        12
+      ],
+      "source": "src/modal_slider_thumb_normal.svg"
+    },
+    "modal_slider_track_focus": {
+      "file": "modal_slider_track_focus.png",
+      "frame_size": [
+        302,
+        16
+      ],
+      "pivot": [
+        151,
+        8
+      ],
+      "source": "src/modal_slider_track_focus.svg"
+    },
+    "modal_slider_fill_focus": {
+      "file": "modal_slider_fill_focus.png",
+      "frame_size": [
+        302,
+        16
+      ],
+      "pivot": [
+        151,
+        8
+      ],
+      "source": "src/modal_slider_fill_focus.svg"
+    },
+    "modal_slider_thumb_focus": {
+      "file": "modal_slider_thumb_focus.png",
+      "frame_size": [
+        24,
+        24
+      ],
+      "pivot": [
+        12,
+        12
+      ],
+      "source": "src/modal_slider_thumb_focus.svg"
+    },
+    "defeat_button_frame_normal": {
+      "file": "defeat_button_frame_normal.png",
+      "frame_size": [
+        264,
+        134
+      ],
+      "pivot": [
+        132,
+        67
+      ],
+      "source": "src/defeat_button_frame_normal.svg"
+    },
+    "defeat_button_frame_hover": {
+      "file": "defeat_button_frame_hover.png",
+      "frame_size": [
+        264,
+        134
+      ],
+      "pivot": [
+        132,
+        67
+      ],
+      "source": "src/defeat_button_frame_hover.svg"
+    },
+    "defeat_button_frame_pressed": {
+      "file": "defeat_button_frame_pressed.png",
+      "frame_size": [
+        264,
+        134
+      ],
+      "pivot": [
+        132,
+        67
+      ],
+      "source": "src/defeat_button_frame_pressed.svg"
+    },
+    "modal_button_frame_normal": {
+      "file": "modal_button_frame_normal.png",
+      "frame_size": [
+        384,
+        144
+      ],
+      "pivot": [
+        192,
+        72
+      ],
+      "source": "src/modal_button_frame_normal.svg"
+    },
+    "modal_button_frame_hover": {
+      "file": "modal_button_frame_hover.png",
+      "frame_size": [
+        384,
+        144
+      ],
+      "pivot": [
+        192,
+        72
+      ],
+      "source": "src/modal_button_frame_hover.svg"
+    },
+    "modal_button_frame_pressed": {
+      "file": "modal_button_frame_pressed.png",
+      "frame_size": [
+        384,
+        144
+      ],
+      "pivot": [
+        192,
+        72
+      ],
+      "source": "src/modal_button_frame_pressed.svg"
     }
   },
   "buttons": {
