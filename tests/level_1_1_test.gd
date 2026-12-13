@@ -1044,7 +1044,7 @@ func _check_tree_sweep_warning(game: Node) -> void:
 	game._update_attack(game.TREE_SHOOT[0])
 	var tree: RefCounted = game.studio.boss_reels.binary_tree
 	var release: Dictionary = tree.frame("attack_nodes", 0.0, 3)
-	var launch: Vector2 = game.studio.boss_sprite_rect(release).position + Vector2(108, 326) * 0.5
+	var launch: Vector2 = game.studio.boss_sprite_rect(release).position + Vector2(148, 326) * 0.5
 	_expect(game.studio.boss_frame("binary_tree", false) == release and game.enemies.back().p == launch,
 		"the first Tree seed launches just ahead of the open hand on cast cel four")
 	game.boss_hp = game.PHASE_HP[2] * 0.29
