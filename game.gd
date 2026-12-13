@@ -250,6 +250,7 @@ var menu_focus := 0
 var active_pad := -1
 var browser_focus_callback: JavaScriptObject
 var first_step := true
+var stepping_frame := false
 const MAX_STEP := 1.0 / 60.0
 const MAX_FRAME_TIME := 0.1
 
@@ -557,6 +558,7 @@ func _just_released(action: String) -> bool:
 
 func _process(delta: float) -> void:
 	var remaining := minf(delta, MAX_FRAME_TIME)
+	stepping_frame = true
 	first_step = true
 	while remaining > 0.0:
 		var step := minf(remaining, MAX_STEP)
@@ -564,6 +566,7 @@ func _process(delta: float) -> void:
 		first_step = false
 		remaining -= step
 	first_step = true
+	stepping_frame = false
 
 
 func _physics_process(dt: float) -> void:
@@ -632,14 +635,14 @@ func _physics_process(dt: float) -> void:
 		return
 	if state in ["boss_knockout", "victory"]:
 		_decay_feedback(dt)
-		victory_timer -= dt
+		victory_timer = maxf(0.0, victory_timer - dt)
 		_update_effects(dt)
 		if victory_timer <= 0.0:
 			shake = 0.0
 			if state == "victory":
 				state = "grade"
 				menu_focus = 1
-			else:
+			elif not stepping_frame or studio.boss_reel_ready(phase + 1):
 				_advance_phase()
 		return
 	if state == "dying":
@@ -696,6 +699,8 @@ func _physics_process(dt: float) -> void:
 			audio.play_cue("menu_move")
 		if _just_pressed("accept") and menu_focus < 2:
 			menu_choose(menu_focus)
+		return
+	if stepping_frame and intro > 0.0 and not studio.boss_reel_ready(phase):
 		return
 	if intro <= 0.0:
 		exam_remaining = maxf(0.0, exam_remaining - dt)

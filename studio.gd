@@ -265,6 +265,10 @@ func _prepare_boss_reel() -> void:
 			boss_reels.clear()
 			if game.state == "loadout":
 				upcoming = BOSS_KEYS[game.starting_phase]
+		"fight":
+			upcoming = BOSS_KEYS[game.phase]
+			if boss_reels.has(upcoming):
+				return
 		"boss_knockout":
 			upcoming = BOSS_KEYS[game.phase + 1]
 			var outgoing: RefCounted = boss_reels.get(BOSS_KEYS[game.phase])
@@ -279,7 +283,14 @@ func _prepare_boss_reel() -> void:
 		next_boss_ready = false
 		next_boss_reel = Reel.new(BOSS_MANIFEST, upcoming, true) if not upcoming.is_empty() else null
 	if next_boss_reel != null and not next_boss_ready:
-		next_boss_ready = next_boss_reel.load_frames(3500)
+		next_boss_ready = next_boss_reel.load_frames(4000)
+
+
+func boss_reel_ready(phase: int) -> bool:
+	if world_view:
+		return game.studio.boss_reel_ready(phase)
+	var key: String = BOSS_KEYS[phase]
+	return boss_reels.has(key) or (key == next_boss_key and next_boss_ready)
 
 
 func boss_reel(key: String) -> RefCounted:
@@ -1845,6 +1856,8 @@ func boss_impact_point(key: String, point: Vector2) -> Vector2:
 
 
 func boss() -> void:
+	if game.intro > 0.0 and not boss_reel_ready(game.phase):
+		return
 	var defeated: bool = game.state in ["boss_knockout", "victory", "grade", "demo_end"]
 	var knockout_age: float = game.KNOCKOUT_DURATION[game.phase] - game.victory_timer
 	var frame := boss_frame(BOSS_KEYS[game.phase], defeated)

@@ -222,6 +222,11 @@ func _run() -> void:
 	var knockout_elapsed: float = game.elapsed
 	_expect(game.state == "boss_knockout" and game.phase == 0 and game.enemies.is_empty(), "Stack keeps its own arena for knockout")
 	game.studio.boss_reel("stack")
+	game.victory_timer = 0.01
+	game._process(0.02)
+	_expect(game.state == "boss_knockout" and game.victory_timer == 0.0 and game.phase == 0,
+		"an unfinished reel holds the final knockout cel instead of starting arrival")
+	game.victory_timer = game.KNOCKOUT_DURATION[0]
 	for i in 100:
 		game.studio._prepare_boss_reel()
 		if game.studio.next_boss_ready:
@@ -230,10 +235,10 @@ func _run() -> void:
 	_expect(game.studio.next_boss_ready and game.studio.boss_reels.stack.clips.keys().all(
 		func(key: String) -> bool: return key in ["idle", "boss_knockout"]),
 		"the knockout keeps its visible cels and preloads the next boss")
-	game._physics_process(game.KNOCKOUT_DURATION[0] - 0.1)
+	game._physics_process(game.KNOCKOUT_DURATION[0] - 0.09)
 	_expect(game.state == "boss_knockout" and game.exam_remaining == knockout_deadline and game.elapsed == knockout_elapsed,
 		"Stack knockout freezes the clocks during the reel")
-	game._physics_process(0.11)
+	game._process(0.1)
 	_expect(game.phase == 1 and game.enemies.is_empty(), "first clear advances to an empty Queue arena")
 	var queue_reel: RefCounted = game.studio.boss_reel("queue")
 	_expect(queue_reel == preloaded and game.studio.boss_reels.keys() == ["queue"],
@@ -469,6 +474,13 @@ func _check_boss_select(game: Node) -> void:
 		game.choose_loadout_action()
 		_expect(game.phase == index and game.boss_hp == game.PHASE_HP[index] and is_zero_approx(game.progress()),
 			"the selected boss starts at full HP with zero route progress")
+		game.studio.boss_reels.clear()
+		game._process(0.1)
+		_expect(game.intro == game.EXAM_INTRO_DURATION, "READY holds while the selected reel is unavailable")
+		while not game.studio.boss_reel_ready(index):
+			game.studio._prepare_boss_reel()
+		game._process(0.1)
+		_expect(game.intro < game.EXAM_INTRO_DURATION, "READY resumes after the selected reel finishes loading")
 		for phase in range(index, game.PHASES.size()):
 			_expect(game.phase == phase, "the route advances through the remaining bosses in order")
 			game.intro = 0.0
