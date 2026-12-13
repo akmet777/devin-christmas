@@ -40,21 +40,27 @@ func _run() -> void:
 	game.set_physics_process(false)
 	game.audio.toggle_mute()
 
+	_expect(game.studio.boss_reels.is_empty(), "no boss textures are resident on the title or prologue")
 	for key in game.studio.BOSS_KEYS:
-		var clips: RefCounted = game.studio.boss_reels[key]
+		var clips: RefCounted = game.studio.boss_reel(key)
 		_expect(not clips.frame("idle", 0.0).is_empty() and not clips.frame("boss_knockout", 0.25).is_empty(),
 			"%s manifest supplies idle and boss defeat poses" % key)
+		_expect(game.studio.boss_reels.keys() == [key], "only the requested boss reel is resident")
 	var stack_telegraphs := {"telegraph_high": Vector2i(8, 8), "telegraph_low": Vector2i(10, 14)}
+	var stack_reel: RefCounted = game.studio.boss_reel("stack")
 	for key in stack_telegraphs:
-		var clip: Dictionary = game.studio.boss_reels.stack.clips.get(key, {})
+		var clip: Dictionary = stack_reel.clips.get(key, {})
 		var frames: Array = clip.get("frames", [])
 		var exact_frames := frames.all(func(frame: Dictionary) -> bool:
 			return frame.pivot == Vector2(416, 630) and frame.texture.get_size() == Vector2(832, 680))
 		var timing: Vector2i = stack_telegraphs[key]
 		_expect(frames.size() == timing.x and is_equal_approx(clip.duration, timing.y / 24.0) and exact_frames,
 			"%s uses Bardock's exact frames, pivots and speed" % key)
+	var stack_cel: Texture2D = stack_reel.frame("boss_knockout", 0.0, 6).texture
+	_expect(stack_cel is AtlasTexture and stack_cel.atlas.get_width() < stack_cel.get_width(),
+		"the Stack cel retains its drawing canvas without allocating the transparent pixels")
 	var warning: Dictionary = game.studio.fx.get("lane_warning", {})
-	var stack_knockout: Dictionary = game.studio.boss_reels.stack.clips["boss_knockout"]
+	var stack_knockout: Dictionary = stack_reel.clips["boss_knockout"]
 	_expect(stack_knockout.frames.size() == 14 and is_equal_approx(stack_knockout.duration, game.KNOCKOUT_DURATION[0]),
 		"the authored Stack knockout fills its own presentation beat")
 	var stack_fx := {"stack_floor_binder": Vector2i(8, 8), "stack_pink_card": Vector2i(6, 6),
@@ -215,12 +221,23 @@ func _run() -> void:
 	var knockout_deadline: float = game.exam_remaining
 	var knockout_elapsed: float = game.elapsed
 	_expect(game.state == "boss_knockout" and game.phase == 0 and game.enemies.is_empty(), "Stack keeps its own arena for knockout")
+	game.studio.boss_reel("stack")
+	for i in 100:
+		game.studio._prepare_boss_reel()
+		if game.studio.next_boss_ready:
+			break
+	var preloaded: RefCounted = game.studio.next_boss_reel
+	_expect(game.studio.next_boss_ready and game.studio.boss_reels.stack.clips.keys().all(
+		func(key: String) -> bool: return key in ["idle", "boss_knockout"]),
+		"the knockout keeps its visible cels and preloads the next boss")
 	game._physics_process(game.KNOCKOUT_DURATION[0] - 0.1)
 	_expect(game.state == "boss_knockout" and game.exam_remaining == knockout_deadline and game.elapsed == knockout_elapsed,
 		"Stack knockout freezes the clocks during the reel")
 	game._physics_process(0.11)
 	_expect(game.phase == 1 and game.enemies.is_empty(), "first clear advances to an empty Queue arena")
-	var queue_reel: RefCounted = game.studio.boss_reels.queue
+	var queue_reel: RefCounted = game.studio.boss_reel("queue")
+	_expect(queue_reel == preloaded and game.studio.boss_reels.keys() == ["queue"],
+		"Queue arrival uses the preloaded reel and releases Stack")
 	var transition: Dictionary = queue_reel.clips["transition"]
 	_expect(transition.frames.size() == 12 and game.studio.boss_frame("queue", false) == transition.frames.front(),
 		"Queue arrival starts with cel one after Stack's knockout")
@@ -999,7 +1016,7 @@ func _check_authored_release_timing(game: Node) -> void:
 		var launch: float = game.stack_pop_times()[row[1] - 3] if row[0] == 0 else (
 			game.queue_launch_time(row[1]) if row[0] == 1 else game.TREE_SHOOT[row[1]])
 		var key: String = game.studio.BOSS_KEYS[row[0]]
-		var reel: RefCounted = game.studio.boss_reels[key]
+		var reel: RefCounted = game.studio.boss_reel(key)
 		var release: Dictionary = reel.frame(row[3], 0.0, row[4] - 1)
 		game.attack_time = launch - 0.001
 		_expect(game.enemies.is_empty() and game.studio.boss_frame(key, false) != release,
@@ -1015,7 +1032,7 @@ func _check_authored_release_timing(game: Node) -> void:
 	game.starting_phase = 0
 	game.start_fight()
 	game.intro = 0.0
-	var stack: RefCounted = game.studio.boss_reels.stack
+	var stack: RefCounted = game.studio.boss_reel("stack")
 	for i in range(stack.clips.telegraph_low.frames.size()):
 		var age: float = game.studio._cel_start(stack, "telegraph_low", i + 1) + 0.001
 		game.attack_time = game.stack_pop_times()[0] - stack.clips.telegraph_low.duration + age
@@ -1027,7 +1044,7 @@ func _check_authored_release_timing(game: Node) -> void:
 	var mark := {"kind": "overflow", "age": drop + 0.001, "tell": game.STACK_OVERFLOW_TELL}
 	_expect(game.studio._floor_attack_frame(stack, mark) == stack.frame("attack_overflow", 0.0, 9),
 		"Overflow drops the bookend on the authored fling cel")
-	var tree: RefCounted = game.studio.boss_reels.binary_tree
+	var tree: RefCounted = game.studio.boss_reel("binary_tree")
 	for row in [["root", "attack_root", 5, 0.60], ["stomp", "attack_stomp", 8, 0.70]]:
 		mark = {"kind": row[0], "age": row[3], "tell": row[3]}
 		_expect(game.studio._floor_attack_frame(tree, mark) == tree.frame(row[1], 0.0, row[2] - 1),
@@ -1042,7 +1059,7 @@ func _check_tree_sweep_warning(game: Node) -> void:
 	game.start_fight()
 	game.intro = 0.0
 	game._update_attack(game.TREE_SHOOT[0])
-	var tree: RefCounted = game.studio.boss_reels.binary_tree
+	var tree: RefCounted = game.studio.boss_reel("binary_tree")
 	var release: Dictionary = tree.frame("attack_nodes", 0.0, 3)
 	var launch: Vector2 = game.studio.boss_sprite_rect(release).position + Vector2(148, 326) * 0.5
 	_expect(game.studio.boss_frame("binary_tree", false) == release and game.enemies.back().p == launch,
@@ -1207,7 +1224,7 @@ func _check_upgraded_attacks(game: Node) -> void:
 				"adjacent root footprints leave a dry gap with separate 600 ms tells")
 	game.attack_time = game.TREE_SHOOT[1] - 0.59
 	var windup: float = game.attack_windup()
-	var tree: RefCounted = game.studio.boss_reels.binary_tree
+	var tree: RefCounted = game.studio.boss_reel("binary_tree")
 	var tell: Dictionary = tree.frame("telegraph", windup * tree.clips.telegraph.duration)
 	_expect(windup > 0.0 and game.studio.boss_frame("binary_tree", false) == tell,
 		"the second seed cast warns at least 590 ms before release even while root marks remain")

@@ -7,9 +7,13 @@ var clips: Dictionary = {}
 var body := Rect2(-12.5, -66.5, 25, 66.5)
 var ball_body := Rect2()
 var sprite_scale := ART_SCALE
+var _folder := ""
+var _trim := {}
+var _pending: Array[Dictionary] = []
+var _next_frame := 0
 
 
-func _init(manifest: String = HERO.manifest, phase: String = "") -> void:
+func _init(manifest: String = HERO.manifest, phase: String = "", defer_frames: bool = false) -> void:
 	var data := read_manifest(manifest)
 	if not phase.is_empty():
 		data = data.get("phases", {}).get(phase, {})
@@ -17,7 +21,8 @@ func _init(manifest: String = HERO.manifest, phase: String = "") -> void:
 	if not box.is_empty():
 		body = Rect2(box.x, box.y, box.width, box.height)
 		body = Rect2(body.position * ART_SCALE, body.size * ART_SCALE)
-	var folder := manifest.get_base_dir()
+	_folder = manifest.get_base_dir()
+	_trim = read_manifest(_folder.path_join("trim.json"))
 	var default_pivot := _vec(data.get("pivot", [128, 204]))
 	for key in data.get("animations", {}):
 		var clip: Dictionary = data.animations[key]
@@ -26,19 +31,44 @@ func _init(manifest: String = HERO.manifest, phase: String = "") -> void:
 			ball_body = Rect2(Vector2(hitbox.x, hitbox.y) * ART_SCALE,
 				Vector2(hitbox.width, hitbox.height) * ART_SCALE)
 		var pivot := _vec(clip.get("pivot", [default_pivot.x, default_pivot.y]))
-		var frames: Array[Dictionary] = []
-		var duration := 0.0
+		var sequence := {"frames": [] as Array[Dictionary], "duration": 0.0, "loop": clip.get("loop", false)}
+		clips[key] = sequence
+		var fps := float(clip.get("fps", data.get("fps", 24)))
 		for entry in clip.frames:
-			var filename: String = folder.path_join(entry.file)
-			if not ResourceLoader.exists(filename, "Texture2D"):
-				continue
+			_pending.append({"entry": entry, "clip": sequence, "pivot": pivot, "fps": fps})
+	if not defer_frames:
+		load_frames()
+
+
+func load_frames(budget_usec: int = -1) -> bool:
+	var start := Time.get_ticks_usec()
+	while _next_frame < _pending.size():
+		var job := _pending[_next_frame]
+		_next_frame += 1
+		var entry: Dictionary = job.entry
+		var filename := _folder.path_join(entry.file)
+		if ResourceLoader.exists(filename, "Texture2D"):
 			var texture: Texture2D = load(filename)
-			var hold := float(entry.get("hold", 1)) / float(clip.get("fps", data.get("fps", 24)))
-			duration += hold
-			frames.append({"texture": texture, "pivot": pivot, "end": duration,
+			var crop: Array = _trim.get(entry.file, [])
+			if not crop.is_empty() and texture.get_size() == Vector2(crop[2], crop[3]):
+				var padded := AtlasTexture.new()
+				padded.atlas = texture
+				padded.region = Rect2(0, 0, crop[2], crop[3])
+				padded.margin = Rect2(crop[0], crop[1], crop[4] - crop[2], crop[5] - crop[3])
+				texture = padded
+			var clip: Dictionary = job.clip
+			clip.duration += float(entry.get("hold", 1)) / job.fps
+			clip.frames.append({"texture": texture, "pivot": job.pivot, "end": clip.duration,
 				"muzzle": _vec(entry.muzzle) if entry.has("muzzle") else Vector2.INF})
-		if not frames.is_empty():
-			clips[key] = {"frames": frames, "duration": duration, "loop": clip.get("loop", false)}
+		if budget_usec >= 0 and Time.get_ticks_usec() - start >= budget_usec:
+			return false
+	for key in clips.keys():
+		if clips[key].frames.is_empty():
+			clips.erase(key)
+	_pending.clear()
+	_trim.clear()
+	_next_frame = 0
+	return true
 
 
 static func read_manifest(path: String) -> Dictionary:

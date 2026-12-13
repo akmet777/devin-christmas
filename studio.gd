@@ -58,6 +58,9 @@ var art := {}
 var snow := PackedVector2Array()
 var reel: RefCounted
 var boss_reels := {}
+var next_boss_key := ""
+var next_boss_reel: RefCounted
+var next_boss_ready := false
 var fx := {}
 var fx_reel: RefCounted
 var button_ink_left: Dictionary = {}
@@ -93,10 +96,6 @@ func _ready() -> void:
 	scale = Vector2(2, 2)
 	reel = Reel.new()
 	fx_reel = Reel.new(FX_MANIFEST)
-	for key in BOSS_KEYS:
-		boss_reels[key] = Reel.new(BOSS_MANIFEST, key)
-	_cache_boss_edges("stack")
-	_cache_boss_edges("binary_tree")
 	var sprites: Dictionary = Reel.read_manifest(FX_MANIFEST).get("sprites", {})
 	for key in sprites:
 		var entry: Dictionary = sprites[key]
@@ -252,9 +251,52 @@ func update_view() -> void:
 
 
 func _process(dt: float) -> void:
-	if world_view or low_detail:
+	if world_view:
 		return
-	_update_render_budget(dt, Engine.get_frames_per_second())
+	_prepare_boss_reel()
+	if not low_detail:
+		_update_render_budget(dt, Engine.get_frames_per_second())
+
+
+func _prepare_boss_reel() -> void:
+	var upcoming := ""
+	match game.state:
+		"title", "story", "boss_select", "loadout":
+			boss_reels.clear()
+			if game.state == "loadout":
+				upcoming = BOSS_KEYS[game.starting_phase]
+		"boss_knockout":
+			upcoming = BOSS_KEYS[game.phase + 1]
+			var outgoing: RefCounted = boss_reels.get(BOSS_KEYS[game.phase])
+			if outgoing != null:
+				for key in outgoing.clips.keys():
+					if key not in ["idle", "boss_knockout"]:
+						outgoing.clips.erase(key)
+		_:
+			return
+	if upcoming != next_boss_key:
+		next_boss_key = upcoming
+		next_boss_ready = false
+		next_boss_reel = Reel.new(BOSS_MANIFEST, upcoming, true) if not upcoming.is_empty() else null
+	if next_boss_reel != null and not next_boss_ready:
+		next_boss_ready = next_boss_reel.load_frames(3500)
+
+
+func boss_reel(key: String) -> RefCounted:
+	if world_view:
+		return game.studio.boss_reel(key)
+	if not boss_reels.has(key):
+		boss_reels.clear()
+		if key == next_boss_key and next_boss_reel != null:
+			if not next_boss_ready:
+				next_boss_reel.load_frames()
+			boss_reels[key] = next_boss_reel
+		else:
+			boss_reels[key] = Reel.new(BOSS_MANIFEST, key)
+		next_boss_key = ""
+		next_boss_reel = null
+		next_boss_ready = false
+	return boss_reels[key]
 
 
 func _update_render_budget(dt: float, fps: float) -> void:
@@ -1595,7 +1637,7 @@ func _cel_start(clips: RefCounted, pose: String, cel: int) -> float:
 
 
 func overflow_release_age(tell: float) -> float:
-	var clips: RefCounted = boss_reels.stack
+	var clips := boss_reel("stack")
 	var duration: float = clips.clips.get("attack_overflow", {}).get("duration", 0.0)
 	return tell * _cel_start(clips, "attack_overflow", 10) / duration if duration > 0.0 else 0.0
 
@@ -1710,7 +1752,7 @@ func _boss_attack_frame(key: String, clips: RefCounted) -> Dictionary:
 
 
 func boss_frame(key: String, defeated: bool) -> Dictionary:
-	var clips: RefCounted = boss_reels[key]
+	var clips := boss_reel(key)
 	var idle_pose := "desperation" if key == "binary_tree" and game.boss_hp < game.PHASE_HP[2] * 0.3 else "idle"
 	var pose := idle_pose
 	var age: float = game.clock
@@ -1738,30 +1780,33 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 	return clips.frame("idle", game.clock) if frame.is_empty() else frame
 
 
-func _cache_boss_edges(key: String) -> void:
-	var cached := {}
-	for clip in boss_reels[key].clips.values():
-		for frame in clip.frames:
-			var texture: Texture2D = frame.texture
-			if not cached.has(texture):
-				var pixels := texture.get_image()
-				if pixels == null or (pixels.is_compressed() and pixels.decompress() != OK):
-					continue
-				pixels.convert(Image.FORMAT_RGBA8)
-				var rgba := pixels.get_data()
-				var width := pixels.get_width()
-				var bounds := pixels.get_used_rect()
-				var edges := PackedInt32Array()
-				edges.resize(pixels.get_height())
-				edges.fill(-1)
-				for y in range(bounds.position.y, bounds.end.y):
-					var row := y * width * 4 + 3
-					for x in range(bounds.position.x, bounds.end.x):
-						if rgba[row + x * 4] >= 128:
-							edges[y] = x
-							break
-				cached[texture] = edges
-			frame["left_edges"] = cached[texture]
+func _boss_edges(frame: Dictionary) -> PackedInt32Array:
+	if frame.has("left_edges"):
+		return frame.left_edges
+	var edges := PackedInt32Array()
+	var texture: Texture2D = frame.texture
+	var offset := Vector2i.ZERO
+	var pixels: Image
+	if texture is AtlasTexture:
+		offset = Vector2i(texture.margin.position)
+		pixels = texture.atlas.get_image()
+	else:
+		pixels = texture.get_image()
+	if pixels != null and (not pixels.is_compressed() or pixels.decompress() == OK):
+		pixels.convert(Image.FORMAT_RGBA8)
+		var rgba := pixels.get_data()
+		var width := pixels.get_width()
+		var bounds := pixels.get_used_rect()
+		edges.resize(texture.get_height())
+		edges.fill(-1)
+		for y in range(bounds.position.y, bounds.end.y):
+			var row := y * width * 4 + 3
+			for x in range(bounds.position.x, bounds.end.x):
+				if rgba[row + x * 4] >= 128:
+					edges[y + offset.y] = x + offset.x
+					break
+	frame["left_edges"] = edges
+	return edges
 
 
 func boss_sprite_rect(frame: Dictionary) -> Rect2:
@@ -1771,7 +1816,9 @@ func boss_sprite_rect(frame: Dictionary) -> Rect2:
 
 func boss_impact_point(key: String, point: Vector2) -> Vector2:
 	var frame := boss_frame(key, false)
-	var edges: PackedInt32Array = frame.get("left_edges", PackedInt32Array())
+	if frame.is_empty():
+		return point
+	var edges := _boss_edges(frame)
 	if edges.is_empty():
 		return point
 	var sprite := boss_sprite_rect(frame)
