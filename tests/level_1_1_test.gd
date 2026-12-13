@@ -361,18 +361,6 @@ func _run() -> void:
 	game.parry_window = 0.19
 	game._update_enemies(0.016)
 	_expect(game.tower[1].get("parried", false) and game.parries == 1, "parked pink Stack block can be parried")
-	game.start_fight()
-	game.intro = 0.0
-	game.attack_index = 4
-	game.attack_time = game.stack_pop_times()[1] - 0.001
-	game.tower.append({"tier": 1, "pink": true})
-	game.position_in_arena = game.stack_position(1, true) + Vector2(-38, game.HERO_HEIGHT * 0.5)
-	game.parry_window = 0.19
-	game._update_enemies(0.016)
-	_expect(game.studio.stack_card_is_held() and game.parries == 0 and game.cards == 0.0,
-		"the empty travel lane cannot parry Stack's held card")
-	game._update_attack(0.002)
-	_expect(game.enemies.size() == 1 and game.enemies[0].pink, "the hidden lane parry cannot cancel the actual throw")
 	game.tower.clear()
 	game.enemies.clear()
 	game.invulnerable = 0.0
@@ -391,6 +379,18 @@ func _run() -> void:
 	_expect(game.hp == 3 and game.player_protected(), "the parry's guard covers the red shot right after it")
 	game.enemies.clear()
 	game.parry_guard = 0.0
+	game.start_fight()
+	game.intro = 0.0
+	game.attack_index = 4
+	game.attack_time = game.stack_pop_times()[1] - 0.001
+	game.tower.append({"tier": 1, "pink": true})
+	game.position_in_arena = game.stack_position(1, true) + Vector2(-38, game.HERO_HEIGHT * 0.5)
+	game.parry_window = 0.19
+	game._update_enemies(0.016)
+	_expect(game.studio.stack_card_is_held() and game.parries == 0 and game.cards == 0.0,
+		"the empty travel lane cannot parry Stack's held card")
+	game._update_attack(0.002)
+	_expect(game.enemies.size() == 1 and game.enemies[0].pink, "the hidden lane parry cannot cancel the actual throw")
 	if failures == 0:
 		print("Level 1-1: %d checks passed" % checks)
 	game.free()
