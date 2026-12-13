@@ -1,5 +1,5 @@
 from functools import lru_cache
-from math import cos, pi, radians, sin
+from math import cos, radians, sin
 from pathlib import Path
 import json
 import sys
@@ -37,8 +37,8 @@ def ramp(i, a, b):
     return ease((i-a)/(b-a))
 
 
-def register(art, x, y, rot=0, sx=1, sy=1):
-    return group(art, f"translate({x:.3f} {y:.3f}) rotate({rot:.3f}) scale({sx:.4f} {sy:.4f})")
+def register(art, x, y, rot=0, size=1):
+    return group(art, f"translate({x:.3f} {y:.3f}) rotate({rot:.3f}) scale({size:.4f})")
 
 
 def label(word, size, x, y):
@@ -51,7 +51,7 @@ def label(word, size, x, y):
 def rivet(x, y, s=1):
     part = ellipse(0, 0, 11, 12, GOLD, INK, 4)
     part += stroke("M-5 1 Q-5-6 1-7", "#f8cd76", 2.8) + stroke("M4-3 Q7 2 2 6", "#9e642e", 2)
-    return register(part, x, y, 9, s, s)
+    return register(part, x, y, 9, s)
 
 
 def snow():
@@ -73,7 +73,7 @@ def car(tail, variant):
     art += stroke("M-67-115 Q-54-127-44-129 M44 59 Q64 58 66 50", "#7390a3", 2.4)
     art += stroke("M69-104 Q83-65 74 44 Q72 60 63 68", INK, 5)
     art += stroke("M-75-109 Q-69-93-68-68 L-69 38", "#b2977e", 2.4)
-    art += register(snow(), -variant*8, -131, variant*7-4, 1-variant*.075, .88)
+    art += register(snow(), -variant*8, -131, variant*7-4, .95-variant*.075)
     art += rivet(-55, 56, .67) + rivet(53, 53, .72)
     if tail:
         art += paint("M-38-59 L52-61 49 22 Q6 36-39 28Z", CREAM, 3.6)
@@ -95,10 +95,10 @@ def engine():
     art += path("M20-149 Q72-174 174-122 L191-100 Q111-111 38-133Z", LIT, "none")
     art += stroke("M3-114 Q81-100 191-81 M181-119 Q211-65 187 73", SHADE, 6)
     art += stroke("M133-133 Q148-131 166-119 M37 70 Q62 77 87 76", "#7390a3", 2.6)
-    art += register(snow(), 116, -149, 13, 1.05, .97)
+    art += register(snow(), 116, -149, 13)
     art += paint("M34-60 L137-40 137 46 34 29Z", CREAM, 4.2)
     art += stroke("M42-55 L130-38 M41 26 L128 40", "#ae8d66", 2.1)
-    art += group(label("FIRST IN", 32, 84, -20), "skewY(9) translate(0 -13)")
+    art += group(label("FIRST IN", 32, 84, -20), "rotate(9 84 -20)")
     art += paint("M161-42 Q180-46 187-35 L183 37 Q174 44 157 42Z", SHADE, 3.5)
     art += stroke("M166-36 L162 33", "#5c7b91", 2.8)
     art += rivet(42, 60) + rivet(161, 66, .84)
@@ -112,7 +112,17 @@ def eye(x, y, h, w):
     return lid
 
 
-def face(expression, wink):
+def blink_eye(x, y, w, h, lid, glance):
+    if lid == "closed":
+        return stroke(f"M{x-w} {y+3} q{w} -10 {2*w} -1", INK, 4.2)
+    if lid == "opening":
+        return paint(f"M{x-w} {y-17} q{w} -15 {2*w} -5 q0 37 {-w} 36 q{-w} 0 {-w} -31Z", INK, 2)
+    if lid == "closing":
+        return paint(f"M{x-w} {y-12} q{w} -10 {2*w} -3 q0 29 {-w} 28 q{-w} 0 {-w} -25Z", INK, 2)
+    return eye(x+glance, y, h, w)
+
+
+def face(expression, lid, glance):
     art = paint("M-73-199 Q-33-211 3-169 Q36-132 29-78 Q22-22-30 6 Q-98 30-128-23 "
                 "Q-154-62-129-107 Q-122-171-73-199Z", PAPER, 5.5)
     art += path("M-122-72 Q-127-4-69 6 Q-15 12 11-33 Q29-72 23-102 "
@@ -137,7 +147,7 @@ def face(expression, wink):
         art += path("M-96-23 Q-92-47-69-41 Q-56-24-75-14 Q-86-14-96-23Z", RED, "none")
         art += path("M-115-66 Q-87-52-46-77 L-54-62 Q-81-44-109-52Z", CREAM, "none")
     else:
-        art += eye(-107, -119, 29*wink, 11) + eye(-56, -129, 38*wink, 17)
+        art += blink_eye(-107, -119, 11, 29, lid, glance) + blink_eye(-56, -129, 17, 38, lid, glance)
         art += stroke("M-116-151 Q-106-166-97-151 M-74-170 Q-55-188-35-167", INK, 4.3)
         art += paint("M-120-76 Q-90-46-38-76 Q-22-87-16-66 Q-24-27-70-21 Q-112-20-120-76Z", CREAM, 4.7)
         art += stroke("M-102-62 L-101-37 M-83-60 L-79-24 M-58-64 L-52-27 M-35-72 L-26-45", INK, 3.7)
@@ -179,7 +189,7 @@ def boot(x, floor, rot=0, size=1):
                 "Q49-8 34-31 Q25-44 6-42 Q-1-35-14-45Z", PAPER, 5)
     art += path("M-55-15 Q-45-4-19-4 Q17 2 37-10 L36-2 Q-2 13-37 2Z", INK, "none")
     art += stroke("M-47-24 Q-37-38-22-38", CREAM, 4) + stroke("M-11-45 Q1-33 16-39", "#967454", 4)
-    return register(art, x, floor, rot, size, size)
+    return register(art, x, floor, rot, size)
 
 
 @lru_cache
@@ -197,12 +207,12 @@ def fist(opened=False):
 
 
 def glove(x, y, angle, s=1, opened=False):
-    return register(fist(opened), x, y, angle, s, s)
+    return register(fist(opened), x, y, angle, s)
 
 
-def paint_train(head, wagons, feet, *, expression="grin", wink=1, hands=None, hat_angle=0,
-                loose_hat=None, tail_fx="", front_open=False):
-    x, y, angle, sx, sy = head
+def paint_train(head, wagons, feet, *, expression="grin", lid="open", glance=0, hands=None,
+                loose_hat=None, props="", front_open=False):
+    x, y, angle = head
     ax, ay, bx, by = hands or (x-110, y+49, x+90, y+96)
     art = ""
     for (cx, cy, cr, size), (fx, fy, fa) in reversed(list(zip(wagons, feet[2:]))):
@@ -213,39 +223,35 @@ def paint_train(head, wagons, feet, *, expression="grin", wink=1, hands=None, ha
         art += rubber(f"M{hx} {y+52} Q{fx-15} {(fy+y)/2+37} {fx} {fy-29}", 25)
         art += boot(fx, fy, fa, 1.02)
     for j, (cx, cy, cr, s) in reversed(list(enumerate(wagons))):
-        art += register(car(j == 2, j), cx, cy, cr, s, s)
+        art += register(car(j == 2, j), cx, cy, cr, s)
     unit = engine()
     if loose_hat is None:
-        unit += register(hat(), -14, -192, hat_angle)
-    unit += face(expression, wink)
+        unit += register(hat(), -14, -192)
+    unit += face(expression, lid, glance)
     unit += register(tie(), -39, 22, 6)
-    art += register(unit, x, y, angle, sx, sy)
+    art += register(unit, x, y, angle)
     art += rubber(f"M{x-65} {y+36} Q{x-114} {(y+ay)/2+44} {ax} {ay}", 27)
     art += glove(bx, by, 14, .86) + glove(ax, ay, -15, .91, front_open)
     if loose_hat:
         art += register(hat(), *loose_hat)
-    return art + tail_fx
+    return art + props
 
 
 def base_feet():
     return [(168, 617, -5), (318, 625, 5), (444, 608, -3), (551, 593, -5), (657, 573, -9)]
 
 
-def idle(i, still=False):
-    t = 0 if still else i*pi/8
-    x = 249
-    y = 426+4.6*cos(t)
-    wagons = [(cx, cy+5*cos(t-1.1*(j+1)), -2+2.15*sin(t-j*.69), s)
-              for j, (cx, cy, s) in enumerate(((451,454,1), (552,443,.94), (648,431,.88)))]
-    return paint_train((x,y,1.7*sin(t),1+.009*cos(t),1-.013*cos(t)), wagons, base_feet(),
-                       wink={10:.47, 11:.15, 12:.55}.get(i, 1) if not still else 1,
-                       hands=(x-109+3*sin(t), 487+5*cos(t-.4), x+84+5*sin(t-.5), 535+3*cos(t-.5)),
-                       hat_angle=2*sin(t-.55))
+def idle(i):
+    wagons = [(451,454,-2,1), (552,443,-2,.94), (648,431,-2,.88)]
+    lid = {8:"closing", 9:"closed", 10:"opening"}.get(i, "open")
+    glance = (0, -1, -2, -4, -6, -7, -8, -9, 0, 0, 0, 5, 4, 3, 2, 1)[i]
+    return paint_train((249,430,0), wagons, base_feet(), lid=lid, glance=glance,
+                       hands=(140,492,333,535))
 
 
 def active(load, shove=0, tail=0, hit=0, step=0, look=False):
     x = 249+19*load-39*shove+24*hit
-    y = 430+40*load-8*shove+19*hit
+    y = 430+28*load-8*shove+17*hit
     wagons = [(cx+dx*load-21*shove+14*hit, cy+dy*load-32*tail*(j/2)**2-8*hit*j,
                r+dr*load-29*tail*(j/2)**2, s)
               for j, (cx,cy,r,s,dx,dy,dr) in enumerate(((451,454,-2,1,6,15,5), (552,443,-2,.94,-5,30,-3),
@@ -254,11 +260,10 @@ def active(load, shove=0, tail=0, hit=0, step=0, look=False):
     feet[0] = (168+57*load-55*shove-22*step, 617-27*load-14*step, -5+16*load-18*step)
     feet[1] = (318+14*load+16*hit, 625, 5)
     expression = "hurt" if hit > .18 else "call" if look or shove > .25 or load > .79 else "look" if load > .3 else "grin"
-    return paint_train((x,y,17*load-12*shove+14*hit,1-.06*load+.07*shove,1-.12*load+.06*shove),
+    return paint_train((x,y,14*load-12*shove+12*hit),
                        wagons, feet, expression=expression,
                        hands=(140+51*load-65*shove+16*hit, 492-94*load+21*shove-35*hit,
                               333+16*load-23*shove, 535-29*load+32*shove-22*hit),
-                       hat_angle=13*load-16*shove-18*hit,
                        front_open=shove > .13 or (look and load > .70))
 
 
@@ -288,17 +293,16 @@ def transition(i):
         return idle(0)
     s = ramp(i,0,11)
     drop = ramp(i,1,10)
-    head = (between(409,249,s), between(242,430.6,drop)+10*sin(pi*drop), between(8,0,s),
-            between(.83,1.009,s), between(.82,.987,drop))
+    head = (between(409,249,s), between(284,430,drop), between(8,0,s))
     wagons = [(between(a,b,ramp(i,j,10+j*.32)), between(c,d,ramp(i,j,10+j*.32)),
-               between(rot,-2,ramp(i,j,10+j*.32)), between(z,f,ramp(i,j,10+j*.32)))
-              for j,(a,b,c,d,rot,z,f) in enumerate(((419,451,373,456,7,.84,1),
-                   (425,552,500,440,-3,.83,.94),(471,648,536,426,-9,.72,.88)))]
+               between(rot,-2,ramp(i,j,10+j*.32)), size)
+              for j,(a,b,c,d,rot,size) in enumerate(((419,451,386,454,7,1),
+                   (425,552,495,443,-3,.94),(471,648,536,431,-9,.88)))]
     start = [(367,400,-22),(486,407,20),(340,512,-25),(401,626,7),(506,631,-6)]
     feet = [(between(a,d,s), between(b,e,drop), between(c,f,drop))
             for (a,b,c),(d,e,f) in zip(start,base_feet())]
-    hands = (between(305,140,s), between(279,492,drop), between(530,333,s), between(266,538,drop))
-    return paint_train(head, wagons, feet, hands=hands, hat_angle=between(-7,0,s), front_open=i < 5)
+    hands = (between(305,140,s), between(279,492,drop), between(530,333,s), between(266,535,drop))
+    return paint_train(head, wagons, feet, hands=hands, front_open=i < 5)
 
 
 def at(i, knots):
@@ -308,50 +312,33 @@ def at(i, knots):
     return knots[-1][1]
 
 
-def loose_ticket(i, delay, start, end, swing):
+def loose_ticket(i, delay, start, end, turn):
     if i <= delay:
         return ""
     t = min(1, (i-delay)/(34-delay))
-    x = between(start[0], end[0], t) + swing*sin(4*pi*t)*(1-t)
-    y = between(start[1], end[1], t*t) - 86*sin(pi*t)*(1-t)
-    angle = between(-18, swing, t) + 64*sin(5*pi*t)*(1-t)
-    s = (1-.82*abs(sin(3*pi*t))*(1-t))*(.55+.45*ramp(t,0,.14))
+    x = between(start[0], end[0], t)
+    y = between(start[1], end[1], t*t) - 110*t*(1-t)
+    angle = between(-18, turn, t)
     art = paint("M-20-10 Q-7-8 18-13 L20 11 Q1 6-17 14Z", CREAM, 2.8)
     art += stroke("M-11-4 Q0-4 9-7 M-9 3 Q-3 4 3 1 M12-4 L13 4", "#bc8151", 1.7)
-    return register(art, x, y, angle, s, .9)
-
-
-def collapse_dust(i, strike, x, spread):
-    t = (i-strike)/10
-    if not 0 <= t < 1:
-        return ""
-    art = ""
-    for j, (offset, lift, scale, gray) in enumerate((
-            (-54,28,.85,"#e3cbab"), (-17,16,1,"#efd9b9"), (22,23,.73,"#f6e4c6"), (49,12,.60,"#dfc19b"))):
-        u = min(1, t*(1+j*.075))
-        cloud = paint("M-24-4 Q-13-19-4-11 Q8-23 18-11 Q31-9 26 3 Q16 11-7 6 Q-23 11-24-4Z",
-                      gray, 1.7)
-        art += group(register(cloud, x+offset*(.4+u)*spread, 617-lift*u,
-                              offset*.3*u, scale*(.38+.67*u), scale*(.38+.67*u)), alpha=(1-u)**2*.78)
-    return art
+    return register(art, x, y, angle)
 
 
 def knockout(i):
     snap = at(i, [(0,.13),(3,1),(6,.44),(10,0)])
-    sink = at(i, [(0,0),(5,0),(12,.57),(17,1),(20,.88),(24,1),(27,.975),(32,1),(35,1)])
-    head = (249+23*snap-13*sink, 430+12*snap+119*sink, 14*snap-8*sink,
-            1+.065*sink-.09*snap, 1-.31*sink-.07*snap)
+    sink = at(i, [(0,0),(5,0),(12,.57),(19,1)])
+    head = (249+23*snap-13*sink, 430+12*snap+108*sink, 14*snap-24*sink)
     feet = base_feet()
     wagons = []
     for j, (cx, cy, fx, fy, size, final_x, final_y, final_r) in enumerate((
             (451,454,444,608,1,419,499,22), (552,443,551,593,.94,515,516,-23),
             (648,431,657,573,.88,628,536,16))):
         delay = 3*j
-        buckle = at(i-delay, [(0,0),(5,0),(9,.57),(13,1),(17,.91),(21,1),(25,.981),(29,1)])
-        bounce = at(i-delay, [(0,0),(4,0),(10,1),(14,0),(17,.2),(21,0)])
+        buckle = at(i-delay, [(0,0),(5,0),(9,.57),(16,1)])
+        lift = at(i-delay, [(0,0),(4,0),(10,1),(16,0)])
         kick = at(i-delay, [(0,0),(5,0),(11,1),(16,.18),(20,.08),(24,0)])
         wagons.append((between(cx, final_x, buckle)+14*snap*(1-j*.25),
-                       between(cy, final_y, buckle)-28*bounce, -2+final_r*buckle+26*bounce*(-1)**j, size))
+                       between(cy, final_y, buckle)-28*lift, -2+final_r*buckle+26*lift*(-1)**j, size))
         feet[j+2] = (fx+(8+5*j)*buckle+23*kick, between(fy,621,buckle)-56*kick, -4+22*buckle+41*kick)
     feet[0] = (168-24*sink+29*snap, between(617,623,sink)-21*snap, -5-19*snap+5*sink)
     feet[1] = (318+25*sink, 625-19*snap, 5+29*sink)
@@ -360,31 +347,27 @@ def knockout(i):
     hat_t = max(0, min(1, (i-3)/20))
     loose_hat = None
     if i >= 3:
-        r = radians(at(3, [(0,0),(3,14)]))
-        hat_x = 272-14*cos(r)+178*sin(r)
-        hat_y = 442-14*sin(r)-178*cos(r)
-        hx = between(hat_x, 104, hat_t) - 22*sin(pi*hat_t)
-        hy = between(hat_y, 596, hat_t**2) - 125*sin(pi*hat_t)
-        spin = 18-420*(hat_t**1.14)
+        r = radians(14)
+        hat_x = 272-14*cos(r)+192*sin(r)
+        hat_y = 442-14*sin(r)-192*cos(r)
+        hx = between(hat_x, 110, 1-(1-hat_t)**2)
+        hy = between(hat_y, 604, hat_t**2) - 415*hat_t*(1-hat_t)
+        spin = 14-398*hat_t
         if i >= 23:
-            hx = at(i, [(23,104),(28,100),(34,99),(35,99)])
-            hy = at(i, [(23,596),(27,560),(31,594),(33,590),(35,593)])
-            spin = at(i, [(23,-402),(28,-372),(32,-387),(35,-384)])
-        hs = between(.96,.77,hat_t)
-        loose_hat = (hx,hy,spin,hs,hs)
-    props = loose_ticket(i, 9, (337,443), (199,612), -31)
-    props += loose_ticket(i, 11, (497,420), (552,624), 34)
-    props += loose_ticket(i, 13, (616,387), (725,613), 16)
-    props += collapse_dust(i,17,301,1)
-    props += collapse_dust(i,20,492,1.2)
-    props += collapse_dust(i,23,623,.83)
+            hx = at(i, [(23,110),(31,104),(35,102)])
+            hy = at(i, [(23,604),(26,580),(32,604)])
+            spin = at(i, [(23,-384),(32,-393),(35,-394)])
+        loose_hat = (hx,hy,spin)
+    props = loose_ticket(i, 9, (337,443), (199,612), -391)
+    props += loose_ticket(i, 11, (497,420), (552,624), 394)
+    props += loose_ticket(i, 13, (616,387), (725,613), 376)
     if 2 <= i < 12:
         t = (i-2)/10
-        props += group(star(157-22*t,319-19*t,13*(1-.55*t), "#ffe39a")
-                       + star(131-15*t,351+15*t,7*(1-.4*t), "#efbe71"), alpha=1-t)
+        props += group(star(157-22*t,319-19*t,13, "#ffe39a")
+                       + star(131-15*t,351+15*t,7, "#efbe71"), alpha=1-t)
     expression = "hurt" if i < 5 else "look" if i < 10 else "down"
     return paint_train(head, wagons, feet, expression=expression, front_open=5 <= i < 20,
-                       hands=(ax,ay,bx,by), hat_angle=9*snap, loose_hat=loose_hat, tail_fx=props)
+                       hands=(ax,ay,bx,by), loose_hat=loose_hat, props=props)
 
 
 CLIPS = {

@@ -1,5 +1,4 @@
 from ctypes import CDLL, c_char_p, c_double, c_int, c_size_t, c_void_p, string_at
-from math import cos, pi, sin
 from pathlib import Path
 import json
 import sys
@@ -108,8 +107,10 @@ def porter_body(blink, charge):
     art += path("M31 43 Q48 39 66 43 L65 79 Q48 84 28 78Z", "#ead7a9", INK, 2)
     art += path("M31 46 L62 44 M29 75 Q47 79 63 76", "none", "#a27c52", 1)
     for x in (36, 52):
-        art += ellipse(x, 56, 5.5, max(0.8, 9*blink))
-        if blink > .5:
+        if blink:
+            art += path(f"M{x-5} 57 q5 -4 10 0", "none", INK, 1.6)
+        else:
+            art += ellipse(x, 56, 5.5, 9)
             art += path(f"M{x-5} 54 l4 2 -4 4Z", CREAM, "none")
     art += path("M34 68 Q45 72 56 64 Q52 77 44 76 Q38 75 34 68Z", INK, INK, 1.1)
     art += path("M37 69 Q46 71 53 67 L50 71 Q43 74 37 69", "#fff5dd", "none")
@@ -126,57 +127,45 @@ def porter_body(blink, charge):
 
 
 def porter(mode, i):
+    reach = recoil = body_x = body_y = tilt = 0
     if mode == "walk":
-        a = i*pi/4
-        reach, body_x = 0, sin(a)*1.8
-        body_y, tilt = -2.5 + 2.5*cos(2*a), 4*sin(a)
-        blink = .2 if i == 6 else 1
+        swing = (-5, -3, 0, 3, 5, 3, 0, -3)[i]
+        lift = (0, 2, 3, 2, 0, -2, -3, -2)[i]
     else:
-        a = 0
-        t = (i / 13 if mode == "charge" else 1-i/7)
-        reach = ease(t*1.33)
-        recoil = sin(pi*i/7) * (1-i/7) if mode == "recoil" else 0
-        body_x, body_y, tilt = -5*reach+19*recoil, 5*reach-18*recoil, -8*reach+21*recoil
-        blink = .45 if mode == "recoil" and i in (1,2) else 1
+        swing = lift = 0
+        reach = ease(i/13) if mode == "charge" else (1,.83,.61,.43,.27,.14,.045,0)[i]
+        recoil = (0,1,.82,.57,.32,.16,.05,0)[i] if mode == "recoil" else 0
+        body_x, body_y, tilt = -3*reach+8*recoil, 3*reach-5*recoil, -7*reach+12*recoil
     art = ""
     for back, hip in ((True, 62), (False, 42)):
-        stride = a + (pi if back else 0)
-        x = hip + (14*sin(stride) if mode == "walk" else (4 if back else -5)*reach)
-        lift = 7*max(0, cos(stride)) if mode == "walk" else 0
-        y = 125-lift
-        art += limb(f"M{hip+body_x} {93+body_y} Q{(hip+x)/2+5} {111-lift/2} {x} {y}", back)
-        art += shoe(x, y, 12*lift/7, back)
-    rx, ry = 79 + 3*cos(a) + body_x*.6, 80 + 9*sin(a) + body_y
-    art += limb(f"M70 {65+body_y} Q86 {65+body_y} {rx} {ry}", True)
+        dx, raise_ft, angle = 0, 0, 0
+        if mode == "walk":
+            dx, raise_ft, angle = ((-12,0,0),(-6,0,0),(0,0,0),(6,0,0),
+                                   (12,0,0),(9,7,12),(0,12,2),(-9,7,-10))[(i+4*back)%8]
+        x, y = hip+dx, 125-raise_ft
+        art += limb(f"M{hip+body_x} {93+body_y} Q{(hip+x)/2+4} {111-raise_ft/2} {x} {y}", back)
+        art += shoe(x, y, angle, back)
+    rx, ry = 80 - swing*.5 + body_x*.6, 81 - lift + body_y
+    art += limb(f"M70 {65+body_y} Q82 {68+body_y} {rx} {ry}", True)
     art += glove(rx, ry, -38, True)
-    art += group(porter_body(blink, reach),
+    art += group(porter_body(mode == "recoil" and i in (1,2), reach),
                  f"translate({body_x} {body_y}) rotate({tilt} 50 96)")
-    ax = 20 - (5*reach if mode != "walk" else 7*sin(a))
-    ay = 89 - (34*reach if mode != "walk" else 9*sin(a))
-    art += limb(f"M{26+body_x} {79+body_y} Q{11-3*reach} {94-23*reach} {ax} {ay}")
-    art += glove(ax, ay, -24-26*reach)
-    if mode == "charge" and i >= 4:
-        u = (i-4)/9
-        for j in range(3):
-            phase = i*.49 + j*2*pi/3
-            art += star(14+9*cos(phase), 50+11*sin(phase), (2+3*u)*(1+.2*sin(phase)), GOLD)
-        art += group(path("M6 48 Q9 43 16 44 M4 57 Q6 59 10 59", "none", CREAM, 1.8),
-                     alpha=.35+.65*u)
-    if mode == "recoil" and i < 4:
-        art += group(path("M5 48 Q12 46 18 48 M3 55 L12 54", "none", GOLD, 2),
-                     f"translate({-i} {-i})", 1-i/4)
-    return group(art, "translate(52 132) scale(.93 1) translate(-52 -132)")
+    ax, ay = 24+swing-3*reach+body_x*.25, 89+lift-34*reach-4*recoil
+    art += limb(f"M{26+body_x} {79+body_y} Q{12+body_x} {94-23*reach} {ax} {ay}")
+    art += glove(ax, ay, -24-23*reach)
+    if mode == "charge" and i >= 7:
+        marks = path("M13 40 l-4 -3 M18 35 l-1 -5 M24 33 l2 -4", "none", GOLD, 1.8)
+        art += group(marks, f"translate({ax-21} {ay-54})", (i-6)/7)
+    return art
 
 
 def freight(i):
-    t = i*pi/4
-    art = ""
-    for j, (x, y) in enumerate(((96, 54), (106, 48), (101, 58), (108, 54))):
-        u = (i+2*j) % 8 / 8
-        art += group(path("M-6 1 Q-2-5 3-3 Q8-1 5 2 Q-1 4-6 1Z", "#dec49d", "none"),
-                     f"translate({x+5*u} {y-6*u}) scale({.55+.65*u})", 1-u)
-    art += path("M13 47 Q32 48 53 47 L102 47 Q103 52 97 54 L23 54 Q16 54 13 47Z", "#54434a")
-    art += path("M10 48 Q13 55 30 57 L81 57 M47 60 L69 60", "none", "#fff2ce", 1.9)
+    art = path("M13 47 Q32 48 53 47 L102 47 Q103 52 97 54 L23 54 Q16 54 13 47Z", "#54434a")
+    for j, x in enumerate((74, 89)):
+        t = (i + 4*j) % 8
+        if t < 4:
+            art += group(path("M0 0 l3 -2 M5 0 l1 -1", "none", GOLD, 1.6),
+                         f"translate({x+4*t} {57-t})", 1-.2*t)
     body = path("M17 28 Q21 12 31 11 L81 9 Q95 9 101 22 L99 44 Q98 49 91 50 L28 51 Q19 50 17 43Z", RED, INK, 3.2)
     body += path("M17 28 Q21 12 31 11 L81 9 Q95 9 101 22 L94 31 L24 32Z", "#ea7050", INK, 2.6)
     body += path("M92 28 L101 22 99 44 Q98 48 91 50Z", "#8d2f33", INK, 2.2)
@@ -191,17 +180,11 @@ def freight(i):
                  "none", "#ffd195", 1.25)
     for x, y in ((28,37), (74,36), (27,44), (72,44), (94,43)):
         body += ellipse(x, y, 1.1, 1.2, GOLD)
-    art += group(body, f"rotate({1.9*sin(t)} 60 50) translate(0 {-abs(cos(t))*.8})")
-    u = (i % 4)/4
-    art += group(star(16-4*u, 52, 5-2*u, GOLD), alpha=1-u)
-    return art
+    return art + body
 
 
 def parcel(i, pink):
-    t = i*pi/3
     bright, dark, light = (PINK, "#b83878", "#ffb4d6") if pink else ("#dc653f", "#983631", "#f5a365")
-    art = group(path("M37 29 Q53 27 64 30 M38 34 Q54 37 66 36 M39 40 Q51 43 62 43",
-                     "none", bright, 2), f"translate({2*cos(t)} {2*sin(t)})", .70)
     package = path("M20 25 L46 22 54 28 53 48 29 52 21 46Z", dark, INK, 2.8)
     package += path("M20 25 L46 22 54 28 30 32Z", light, INK, 1.8)
     package += path("M30 32 L54 28 53 48 29 52Z", bright, INK, 2)
@@ -209,10 +192,7 @@ def parcel(i, pink):
     package += path("M37 39 l3 -2 M40 40 l4 -2 M23 27 L27 28 M49 45 L51 44", "none", dark, 1)
     package += path("M21 40 L29 44 53 40 M39 24 L46 30 45 49", "none", "#74483d", 1.5)
     package += ellipse(44.9, 41.6, 2.4, 2.1, "#ffe2a1", INK, 1)
-    art += group(package, f"translate(38 36) rotate({60*i-12}) scale(1 {1+.06*cos(t)}) translate(-38 -36)")
-    for x, y, s in ((15, 19, 5), (12, 44, 4)):
-        art += group(star(x, y+2*sin(t), s, light), alpha=.57+.36*cos(t+x))
-    return art
+    return group(package, f"translate(36 36) rotate({60*i-12}) translate(-38 -36)")
 
 
 CLIPS = {
