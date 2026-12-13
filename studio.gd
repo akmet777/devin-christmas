@@ -812,13 +812,18 @@ func draw_stack_tower(pink: bool) -> void:
 		var p: Vector2 = game.stack_position(item.tier, top)
 		if item.pink != pink or item.get("parried", false):
 			continue
-		if top and item.pink and not _stack_tell_frame(boss_reel("stack"), game.attack_index, game.attack_time).is_empty():
+		if top and item.pink and stack_card_is_held():
 			continue
 		if top:
 			draw_arc(p, 21, 0, TAU, 24, GOLD, 3.0, true)
 		draw_stack_block("stack_block", p, item.tier, item.pink)
 		if item.pink:
 			star(p + Vector2(22, 0), 6, GOLD)
+
+
+func stack_card_is_held() -> bool:
+	return game.phase == 0 and game.attack_index == 4 and game.attack_windup() > 0.0 \
+		and not _stack_tell_frame(boss_reel("stack"), game.attack_index, game.attack_time).is_empty()
 
 
 func draw_combat_layers() -> void:

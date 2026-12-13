@@ -1596,7 +1596,10 @@ func _update_enemies(dt: float) -> void:
 	if parry_window > 0.0:
 		for block in tower:
 			if block.pink and not block.get("parried", false):
-				var point := stack_position(block.tier, block == tower.back() and attack_windup() > 0.0)
+				var top: bool = block == tower.back()
+				if top and studio.stack_card_is_held():
+					continue
+				var point := stack_position(block.tier, top and attack_windup() > 0.0)
 				if center.distance_to(point) < 52.0:
 					block.parried = true
 					_confirm_parry(point)
