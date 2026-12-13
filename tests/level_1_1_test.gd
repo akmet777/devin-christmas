@@ -984,6 +984,13 @@ func _check_tree_sweep_warning(game: Node) -> void:
 	game.starting_phase = 2
 	game.start_fight()
 	game.intro = 0.0
+	game._update_attack(game.TREE_SHOOT[0])
+	var release: Dictionary = game.studio.boss_reels.binary_tree.frame("attack_nodes", 0.0, 4)
+	var launch: Vector2 = game.studio.boss_sprite_rect(release).position + Vector2(120, 324) * 0.5
+	_expect(game.studio.boss_frame("binary_tree", false) == release and game.enemies.back().p == launch,
+		"the first Tree seed launches at the painted point on cast cel five")
+	game.start_fight()
+	game.intro = 0.0
 	game.attack_cycle = 1
 	game.attack_index = 1
 	game.attack_time = game.TREE_SHOOT[1] - game.TREE_SWEEP_WINDUP - 0.01

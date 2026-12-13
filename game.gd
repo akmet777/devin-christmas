@@ -70,6 +70,7 @@ const FLOOR_TELL := 0.60
 const TREE_ROOT_TIME := 1.17
 const TREE_CYCLE := 7.50
 const TREE_SHOOT := [0.90, 2.85]
+const TREE_SEED_ORIGIN := Vector2(BOSS.x - 148.0, GROUND - 153.0)
 const TREE_SEED_SPEED := 206.0
 const TREE_SWEEP_SPEED := 160.0
 const TREE_SWEEP_WINDUP := 0.60
@@ -1385,7 +1386,7 @@ func _next_attack_cycle() -> void:
 func tree_socket(index: int) -> Vector2:
 	if tree_is_sweep(index):
 		return Vector2(743, QUEUE_ENTRY.y)
-	return Vector2(681, 305 + index * 38 + (13 if attack_cycle % 2 == 1 else 0))
+	return TREE_SEED_ORIGIN
 
 
 func tree_is_sweep(index: int) -> bool:

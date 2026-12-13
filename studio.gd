@@ -1016,7 +1016,7 @@ func draw_enemy(e: Dictionary) -> void:
 				draw_line(e.p + Vector2(k * 8, 15), e.p + Vector2(k * 8 + tilt, 24), INK, 4, true)
 	elif e.kind == "seed":
 		var sprite := "tree_parry_node" if e.pink else "tree_red_node"
-		var drawn := draw_projectile("", e.p, e.v.angle(), "tree_seed_spin_pink" if e.pink else "tree_seed_spin", e.age, 1.0, 2.0) if e.stage == 0 else \
+		var drawn := draw_projectile("", e.p, e.v.angle(), "tree_seed_spin_pink" if e.pink else "tree_seed_spin", e.age) if e.stage == 0 else \
 			draw_fx("tree_child_seed_pink" if e.pink else "tree_child_seed", e.p, 0.0, e.v.angle(), 1.0, e.pink)
 		if not drawn and not draw_fx(sprite, e.p, 0.0, e.v.angle(), 1.0, e.pink):
 			draw_line(e.p, e.p - e.v.normalized() * 21.0, c.darkened(0.2), 7, true)
@@ -1577,6 +1577,10 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 	var pose := "idle"
 	var age: float = game.clock
 	var windup: float = game.attack_windup()
+	var seed_release := -1.0
+	var seed_frames: Array = clips.clips.get("attack_nodes", {}).get("frames", [])
+	if key == "binary_tree" and game.attack_index > 0 and not game.tree_is_sweep(game.attack_index - 1) and seed_frames.size() == 10:
+		seed_release = game.attack_time - game.TREE_SHOOT[game.attack_index - 1] + seed_frames[3].end
 	if defeated:
 		pose = "boss_knockout"
 		age = game.KNOCKOUT_DURATION[game.phase] - game.victory_timer
@@ -1589,6 +1593,9 @@ func boss_frame(key: String, defeated: bool) -> Dictionary:
 		if key == "queue" and game.phase != game.starting_phase:
 			intro_duration = game.NEXT_QUESTION_DURATION
 		age = intro_duration - game.intro
+	elif seed_release >= 0.0 and seed_release < clips.clips["attack_nodes"].duration:
+		pose = "attack_nodes"
+		age = seed_release
 	elif not game.floor_marks.is_empty() and game.floor_marks[0].kind != "seed_landing":
 		var mark: Dictionary = game.floor_marks[0]
 		pose = {"overflow": "attack_overflow", "root": "attack_root", "stomp": "attack_stomp"}[mark.kind]
